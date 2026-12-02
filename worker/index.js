@@ -194,7 +194,7 @@ function serveAsset(path, method) {
   });
 }
 
-const LEDGER_URL = 'https://api.github.com/repos/sl1n137956/verdict/contents/data/model-comparison.json?ref=main';
+const LEDGER_URL = 'https://raw.githubusercontent.com/sl1n137956/verdict/main/data/model-comparison.json';
 let syncedLedger;
 
 async function serveModelLedger(request, env) {
@@ -204,10 +204,9 @@ async function serveModelLedger(request, env) {
     if (syncedLedger?.expiresAt > Date.now()) return snapshotResponse(syncedLedger.body);
     const upstream = await fetch(LEDGER_URL, {
       headers: {
-        accept: 'application/vnd.github.raw+json',
+        accept: 'application/json',
         authorization: 'Bearer ' + env.VERDICT_LEDGER_GITHUB_TOKEN,
         'user-agent': 'Verdict-Model-Ledger',
-        'x-github-api-version': '2022-11-28',
       },
       redirect: 'error', signal: AbortSignal.timeout(7000),
     });
