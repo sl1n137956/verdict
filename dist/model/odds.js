@@ -1,6 +1,6 @@
 /** Odds primitives from the Verdict v226 model spec. American odds only. */
 
-export const HARD_FLOOR = -250;
+export const HARD_FLOOR = -150;
 export const DOG_MAX = 250;
 export const G_EDGE = 0.025;
 export const MODEL_MIN_EDGE = 0.015;

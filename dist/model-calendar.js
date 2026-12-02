@@ -190,15 +190,17 @@ export function summarizeModelPlays(plays) {
   let wins = 0;
   let losses = 0;
   let pending = 0;
+  let staked = 0;
   for (const play of plays) {
-    if (play.result === 'Won') {
-      wins += 1;
-      const decimal = americanToDecimal(play.odds);
-      if (Number.isFinite(decimal)) profit += decimal - 1;
-    } else if (play.result === 'Lost') losses += 1;
-    else pending += 1;
+    if (play.result === 'Won') wins += 1;
+    else if (play.result === 'Lost') losses += 1;
+    else { pending += 1; continue; }
+    const decimal = americanToDecimal(play.odds);
+    if (!Number.isFinite(decimal)) continue;
+    staked += 1;
+    profit += play.result === 'Won' ? decimal - 1 : -1;
   }
-  return { wins, losses, pending, voids: 0, units: profit - losses, count: plays.length };
+  return { wins, losses, pending, voids: 0, units: profit, staked, roi: staked ? profit / staked : null, count: plays.length };
 }
 
 export function summarizeTickets(tickets) {
@@ -220,7 +222,9 @@ export function summaryLabel(summary) {
   const record = `${summary.wins}–${summary.losses}`;
   const units = formatUnits(summary.units);
   const extra = [summary.pending ? `${summary.pending} open` : '', summary.voids ? `${summary.voids} void` : ''].filter(Boolean).join(' · ');
-  const line = [record, units, extra].filter(Boolean).join(' · ');
+  const roi = Number.isFinite(summary.roi) ? `${(summary.roi * 100).toFixed(1)}% ROI` : '';
+  const staked = summary.staked ? `${summary.staked}u staked` : '';
+  const line = [record, units + ' net P&L', roi, staked, extra].filter(Boolean).join(' · ');
   const tone = summary.units > 0.004 ? 'is-up' : summary.units < -0.004 ? 'is-down' : '';
   return { record, units, extra, line, tone, aria: line };
 }
@@ -239,6 +243,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
         <span class="ledger-record">${escape(label.record)}</span>
         <span class="ledger-units">${escape(label.units)}</span>
         ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
+        ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
       </button>`;
     }
     if (info.missed) {

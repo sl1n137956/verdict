@@ -1176,6 +1176,7 @@ function verdictText(play) {
 
 function modelPlayCard(play) {
   const result = play.result || 'Pending';
+  const { units, staked } = summarizeModelPlays([play]);
   const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
   const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
   return `<article class="ledger-play">
@@ -1187,6 +1188,7 @@ function modelPlayCard(play) {
       <div><dt>Model</dt><dd>${e(asPercent(play.probability, 1))}</dd></div>
       <div><dt>Fair</dt><dd>${play.fair == null ? '—' : e(asPercent(play.fair, 1))}</dd></div>
       <div><dt>Result</dt><dd class="${resultClass}">${e(result)}</dd></div>
+      <div><dt>Net P&amp;L</dt><dd class="${resultClass}">${staked ? (units > 0 ? '+' : '') + units.toFixed(2) + 'u' : '—'}</dd></div>
     </dl>
   </article>`;
 }
@@ -1237,7 +1239,7 @@ function modelLedgerHtml() {
   return renderLedgerCalendar({
     scope: 'model',
     title: 'Model Learning calendar',
-    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades them here.',
+    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades results at one unit per priced decision. Watch and pass returns are hypothetical.',
     monthKey: month,
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
@@ -1307,7 +1309,7 @@ function modelPage() {
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} ${selectedModel === 'all' ? 'combines every sport the games model grades.' : 'prices come from sportsbooks only.'} DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} ${selectedModel === 'all' ? 'combines every sport the games model grades.' : 'prices come from sportsbooks only.'} DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −150, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
   </div>`;
 }
 

@@ -14,7 +14,7 @@ export function applyPriceFloor(play, band = BAND_DEFAULT) {
   if (play.started || play.verdict !== 'good') return play;
   const lo = Math.max(band.lo ?? HARD_FLOOR, HARD_FLOOR);
   const hi = band.hi ?? null;
-  if (play.price < HARD_FLOOR) return { ...play, verdict: 'watch', reason: '−250 floor' };
+  if (play.price < HARD_FLOOR) return { ...play, verdict: 'watch', reason: '−150 floor' };
   if (play.price < lo) return { ...play, verdict: 'watch', reason: 'Too little to win for the risk' };
   if (hi != null && play.price > hi) return { ...play, verdict: 'watch', reason: 'Longer shot than this model makes money on' };
   return play;

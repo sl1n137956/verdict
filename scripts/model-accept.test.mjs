@@ -19,7 +19,7 @@ test('odds primitives match the v226 reference values', () => {
   assert.ok(Math.abs(fair[0] - 0.5) < 1e-9 && Math.abs(fair[1] - 0.5) < 1e-9);
   assert.equal(Math.round(probToAm(0.6)), -150);
   assert.equal(playable(0.60, 0.025), -135);
-  assert.equal(playable(0.75, 0.025), -250);
+  assert.equal(playable(0.75, 0.025), -150);
   assert.ok(Math.abs(units('win', -150) - 2 / 3) < 1e-4);
 });
 
@@ -45,10 +45,10 @@ test('analyzeMarket prefers Pinnacle, then consensus, then a single book', () =>
   assert.equal(single.sides.home.edge, null);
 });
 
-test('the -250 floor and +250 dog cap block prices that are too short or too long', () => {
+test('the -150 floor and +250 dog cap block prices that are too short or too long', () => {
   const floored = applyPriceFloor({ verdict: 'good', price: -260, started: false });
   assert.equal(floored.verdict, 'watch');
-  assert.match(floored.reason, /−250 floor/);
+  assert.match(floored.reason, /−150 floor/);
   const dog = v212EvalModelPlay({
     price: 260, started: false, mk: 'ml', side: 'home', sport: 'nba', nv: 0.42, fxLoaded: true,
     conf: 90, F: [{ key: 'stats', pts: 1 }, { key: 'form', pts: 1 }, { key: 'rest', pts: 1 }, { key: 'model', pts: 1 }],
@@ -230,17 +230,17 @@ test('star strength follows the fair-line gap: 5 at 4%+, 4 from 1.8%, 3 for a le
 });
 
 test('research shows qualified bets before a lean, and a fallback skips longshot flyers', () => {
-  const game = slateGame('g', 448, -180);
+  const game = slateGame('g', 448, -145);
   const longshot = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'watch', stars: 4, expectedReturn: 0.12, edge: 0.12, probability: 0.28, odds: 448, reason: 'Longshot' };
-  const lock = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.004, edge: -0.004, probability: 0.66, odds: -180, reason: 'Best available lock' };
-  const short = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'watch', stars: 5, expectedReturn: 0.02, edge: 0.02, probability: 0.8, odds: -320, reason: '−250 floor' };
+  const lock = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.004, edge: -0.004, probability: 0.66, odds: -145, reason: 'Best available lock' };
+  const short = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'watch', stars: 5, expectedReturn: 0.02, edge: 0.02, probability: 0.8, odds: -320, reason: '−150 floor' };
   const lean = chooseResearchCard([longshot, lock, short], [game], slateBooks);
   assert.equal(lean.lean, true);
   assert.equal(lean.badge, 'Best available lock');
   assert.equal(lean.related.length, 1);
   assert.equal(lean.related[0].option.id, 'home');
   assert.equal(lean.related[0].best.book.name, 'DraftKings');
-  assert.equal(lean.related[0].best.odds, -180);
+  assert.equal(lean.related[0].best.odds, -145);
   assert.equal(lean.related[0].stars, 3);
   assert.match(lean.note, /didn't clear the model's strict top-tier bar/);
   assert.match(lean.note, /best available lock of the day/);

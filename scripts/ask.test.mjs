@@ -141,7 +141,7 @@ test('a direct moneyline and spread return a Verdict card, and a missing team is
 
 test('ranked questions return real cards, including a lean when nothing is a strict bet', async () => {
   const games = [
-    game('1', 'Dallas Mavericks', 'Boston Celtics', [moneyline('Dallas Mavericks', 'Boston Celtics', 150, -170)]),
+    game('1', 'Dallas Mavericks', 'Boston Celtics', [moneyline('Dallas Mavericks', 'Boston Celtics', 150, -145)]),
     game('2', 'Denver Nuggets', 'Los Angeles Lakers', [moneyline('Denver Nuggets', 'Los Angeles Lakers', 130, -150), {
       id: 'total:225.5', type: 'total', label: 'Total 225.5', line: 225.5,
       options: [
