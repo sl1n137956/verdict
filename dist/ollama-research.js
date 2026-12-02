@@ -97,7 +97,7 @@ export function canUseResearchAI(answer) {
     || ![answer.summary, ...asArray(answer.points)].some(belowPlayFloor);
 }
 
-export function buildResearchAIContext({ answer, games = [], books = [], scope = [], snapshot } = {}) {
+export function buildResearchAIContext({ answer, games = [], books = [], scope = [], snapshot, matchups = [] } = {}) {
   const lines = [];
   if (answer && !canUseResearchAI(answer)) appendContext(lines, LOOKUP_ONLY_SCOPE);
   if (answer?.ticket || asArray(answer?.related).length) appendContext(lines, MARKET_SCOPE);
@@ -115,6 +115,25 @@ export function buildResearchAIContext({ answer, games = [], books = [], scope =
   appendContext(lines, ticketLine(answer?.ticket));
   const booksById = new Map(asArray(books).filter((book) => book?.id).map((book) => [book.id, book]));
   for (const entry of asArray(answer?.related).slice(0, 8)) appendContext(lines, quotedSelection(entry, booksById));
+  for (const matchup of asArray(matchups).filter(item => item?.matched).slice(0, 4)) {
+    for (const team of asArray(matchup.teams).slice(0, 2)) {
+      const name = safeLine(team.name, 70);
+      const record = safeLine(asArray(team.records).find(row => row.label === 'Overall')?.summary, 20);
+      const recent = asArray(team.recent).slice(0, 5).flatMap(row => {
+        const opponent = safeLine(row.opponent, 55);
+        return opponent && Number.isFinite(row.scoreFor) && Number.isFinite(row.scoreAgainst)
+          ? [`${row.result === 'W' ? 'Win' : row.result === 'L' ? 'Loss' : 'Draw'} vs ${opponent} ${row.scoreFor}–${row.scoreAgainst}`] : [];
+      });
+      if (name && (record || recent.length)) appendContext(lines, `ESPN team form | ${name}${record ? ' record ' + record : ''}${recent.length ? ' · ' + recent.join('; ') : ''}`);
+    }
+    for (const note of asArray(matchup.notes).slice(0, 6)) {
+      const title = safeLine(note.title, 115);
+      const team = safeLine(note.team, 65);
+      if (title && ['injury', 'lineup', 'news'].includes(note.type)) {
+        appendContext(lines, `ESPN ${note.type} | ${team ? team + ' · ' : ''}${title}`);
+      }
+    }
+  }
   for (const point of asArray(answer?.points).slice(0, 8)) {
     const detail = safeLine(point, 340);
     if (detail) appendContext(lines, `Verified detail | ${detail}`);

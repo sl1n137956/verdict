@@ -584,7 +584,7 @@ async function refreshMatchupContext(turn, game) {
   const data = await loadMatchupContext(game);
   if (turn.matchupContexts.has(key)) return;
   turn.matchupContexts.set(key, data);
-  updateChatReply(turn);
+  if (!turn.researchStage) updateChatReply(turn);
 }
 
 function chatDisclosure(turn, label, content, card = false, index = 0) {
@@ -598,7 +598,7 @@ function chatDisclosure(turn, label, content, card = false, index = 0) {
 
 function chatReply(turn) {
   const { answer, ai } = turn;
-  if (!answer) return chatTyping('Looking up the odds…');
+  if (turn.researchStage || !answer) return chatTyping(turn.researchStage || 'Checking live odds…');
   const related = (answer.related ?? []).filter(({ best }) => best?.book);
   const entries = matchupEntries(related);
   const points = Array.isArray(answer.points) ? answer.points : [];
@@ -657,7 +657,7 @@ function chatReply(turn) {
     notes, credits,
   ].join('');
   const more = chatDisclosure(turn, hasMarkets ? 'Odds and sources' : 'More details', details);
-  return `${message}${more}${turn.aiPending ? chatTyping('Writing a reply…') : ''}`;
+  return `${message}${more}`;
 }
 
 function chatTurn(turn) {
@@ -819,8 +819,9 @@ async function addOllamaReply(turn) {
   const { games, books } = researchData(allSports);
   const context = buildResearchAIContext({
     answer: turn.answer, games, books, scope: allSports, snapshot: turn.snapshot,
+    matchups: [...(turn.matchupContexts?.values() ?? [])].filter(Boolean),
   });
-  turn.aiPending = true;
+  turn.researchStage = 'Writing the researched reply…';
   updateChatReply(turn);
   try {
     const ai = await requestResearchAI({
@@ -833,9 +834,7 @@ async function addOllamaReply(turn) {
       updateAIStatus();
     }
   } finally {
-    turn.aiPending = false;
     if (state.aiController === controller) state.aiController = null;
-    updateChatReply(turn);
   }
 }
 
@@ -1011,7 +1010,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
   const interpretation = interpretResearch(clean, { games: known.games, books: known.books });
   const query = interpretation.question;
   const priority = [...new Set([...interpretation.sports, ...researchScope(query), state.sport])];
-  const turn = { id: ++state.nextMessageId, question: clean, answer: null, snapshot: null, priority };
+  const turn = { id: ++state.nextMessageId, question: clean, answer: null, snapshot: null, priority, researchStage: 'Checking live odds…' };
   const offline = answerWithoutOdds(query, prior?.answer, interpretation);
   const forecast = !offline && !interpretation.ambiguity?.length && isForecastQuestion(query);
   const pending = !offline && !interpretation.ambiguity?.length ? refreshResearchSources(priority) : null;
@@ -1030,6 +1029,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     if (lookup) turn.ready = lookup;
   }
 
+  const indicatorVisible = new Promise(resolve => setTimeout(resolve, 200));
   state.chat.push(turn);
   if (state.chat.length > 20) state.chat.shift();
   if (fromComposer) state.draft = '';
@@ -1051,16 +1051,25 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     choosePage('research', { focus: true });
   }
 
-  if (turn.ready) {
+  try {
     await turn.ready;
+    const games = [...new Map(matchupEntries(turn.answer?.related)
+      .map(({ game }) => [matchupContextKey(game), game])).values()];
+    if (games.length) {
+      turn.researchStage = 'Checking team form, injuries, and matchup news…';
+      updateChatReply(turn);
+      await Promise.allSettled(games.slice(0, 8).map(game => refreshMatchupContext(turn, game)));
+    }
+    await addOllamaReply(turn);
+  } catch (error) {
+    console.warn('Verdict research failed', error.message);
+    turn.answer ??= { title: 'Research unavailable', summary: 'Could not complete the research. Please try again.', related: [] };
+  } finally {
     turn.ready = null;
+    await indicatorVisible;
+    turn.researchStage = null;
     updateChatReply(turn);
   }
-  const entries = matchupEntries(turn.answer?.related);
-  if (state.page === 'research') {
-    for (const { game } of entries) void refreshMatchupContext(turn, game);
-  }
-  void addOllamaReply(turn);
 }
 
 function refreshModelSlates(force = false) {
