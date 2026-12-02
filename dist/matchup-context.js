@@ -26,6 +26,7 @@ const CONTEXT_MAX_BYTES = 3 * 1024 * 1024;
 const MAX_TIME_DIFFERENCE = 90 * 60 * 1000;
 const contextBoards = new Map();
 const contextDetails = new Map();
+const contextTeamSchedules = new Map();
 const contextBoardMetadata = new WeakMap();
 
 function contextList(value) {
@@ -352,16 +353,25 @@ export function sameScheduledMatchup(left, right) {
     || (sameScheduledTeams(left.away, right.home, sport) && sameScheduledTeams(left.home, right.away, sport));
 }
 
-function findContextEvent(events, away, home, time) {
+function findContextEvent(events, away, home, time, sport) {
   const matches = events.flatMap((event) => {
     const [first, second] = event.teams;
-    const direct = first.aliases.includes(away) && second.aliases.includes(home);
-    const reversed = first.aliases.includes(home) && second.aliases.includes(away);
+    const score = (team, name) => {
+      if (team.aliases.includes(name)) return 2;
+      return [team.shortName, team.abbreviation].some(label => contextNameKey(label, sport) === name) ? 1 : 0;
+    };
+    const [firstAway, firstHome, secondAway, secondHome] = [score(first, away), score(first, home), score(second, away), score(second, home)];
+    const direct = firstAway && secondHome ? firstAway + secondHome : 0;
+    const reversed = firstHome && secondAway ? firstHome + secondAway : 0;
+    const quality = Math.max(direct, reversed);
     const difference = Math.abs(Date.parse(event.startsAt) - time);
-    return (direct || reversed) && difference <= MAX_TIME_DIFFERENCE ? [{ event, difference }] : [];
-  }).sort((left, right) => left.difference - right.difference);
-  if (matches.length > 1 && matches[1].difference - matches[0].difference < 5 * 60 * 1000) return null;
-  return matches[0]?.event ?? null;
+    return quality && direct !== reversed && difference <= MAX_TIME_DIFFERENCE
+      ? [{ event, difference, quality, awayId: direct > reversed ? first.id : second.id }]
+      : [];
+  }).sort((left, right) => right.quality - left.quality || left.difference - right.difference);
+  const [best, next] = matches;
+  if (next && next.quality === best.quality && next.difference - best.difference < 5 * 60 * 1000) return null;
+  return best ?? null;
 }
 
 function finiteContextScore(value) {
@@ -463,6 +473,47 @@ function contextSummary(event, sport) {
     async () => verifiedContextSummary(await contextJSON(url), event, sport));
 }
 
+function teamSchedule(event, team) {
+  const url = `${ESPN_API}/${event.summaryPath}/teams/${team.id}/schedule`;
+  return contextCache(contextTeamSchedules, url, 300_000, 64, async () => {
+    const payload = await contextJSON(url);
+    if (contextId(payload?.team?.id) !== team.id || !Array.isArray(payload.events)) {
+      throw new Error('ESPN schedule did not match this team.');
+    }
+    return payload.events;
+  });
+}
+
+async function fillRecentGames(event, team, fromSummary) {
+  if (fromSummary.length >= 5) return fromSummary;
+  const schedule = await teamSchedule(event, team).catch(() => []);
+  const recent = new Map(fromSummary.map(game => [game.id, game]));
+  const before = Math.min(Date.parse(event.startsAt), Date.now());
+  for (const row of schedule) {
+    const id = contextId(row?.id);
+    const competition = contextList(row?.competitions).find(entry => contextId(entry?.id) === id);
+    const date = contextDate(competition?.date ?? row?.date);
+    const state = competition?.status?.type;
+    if (!id || id === event.id || recent.has(id) || !date || Date.parse(date) >= before
+      || state?.state !== 'post' || state.completed !== true
+      || /postpon|cancel|suspend|forfeit|abandon/i.test([state.name, state.description].join(' '))) continue;
+    const entries = contextList(competition.competitors);
+    if (entries.length !== 2) continue;
+    const own = entries.find(entry => contextId(entry.team?.id) === team.id);
+    const opponent = entries.find(entry => entry !== own);
+    const name = contextText(opponent?.team?.displayName, 100);
+    const opponentId = contextId(opponent?.team?.id);
+    const scores = [own, opponent].map(entry => finiteContextScore(entry?.score?.value ?? entry?.score));
+    const [scoreFor, scoreAgainst] = scores;
+    const side = own?.homeAway;
+    if (!name || !opponentId || opponentId === team.id || !['home', 'away'].includes(side) || scores.includes(null)) continue;
+    const result = scoreFor === scoreAgainst ? 'T' : scoreFor > scoreAgainst ? 'W' : 'L';
+    const url = contextGameLink(contextLinks(row?.links), id);
+    recent.set(id, { id, opponent: name, date, side, scoreFor, scoreAgainst, result, url: url ?? null });
+  }
+  return [...recent.values()].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 5);
+}
+
 function contextResponse(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -481,28 +532,32 @@ export async function handleMatchupContext(request) {
   const sport = params.get('sport');
   const awayName = params.get('away');
   const homeName = params.get('home');
+  const eventId = contextId(params.get('eventId'));
   const startsAt = contextDate(params.get('startsAt'));
   const fields = ['sport', 'away', 'home', 'startsAt'];
   if (fields.some((field) => params.getAll(field).length !== 1) || !/^[a-z]{2,12}$/.test(sport ?? '')
+    || (params.has('eventId') && (!eventId || params.getAll('eventId').length !== 1))
     || !startsAt || [awayName, homeName].some((name) => !name || name.length > 100 || /[\u0000-\u001f\u007f]/.test(name))) {
     return contextResponse({ error: 'Enter one supported sport, both team names, and an ISO start time.' }, 400);
   }
   const names = [awayName, homeName].map((name) => contextNameKey(name, sport));
-  if (names.some((name) => name.length <= 3) || names[0] === names[1]) {
-    return contextResponse({ error: 'Enter two distinct full team names.' }, 400);
+  if (names.some((name) => name.length < 2) || names[0] === names[1]) {
+    return contextResponse({ error: 'Enter two distinct team names or abbreviations.' }, 400);
   }
   const config = Object.hasOwn(SUPPORTED_CONTEXT, sport) ? SUPPORTED_CONTEXT[sport] : null;
   const source = { name: 'ESPN', url: config ? `${ESPN_WEB}/${config.web}/scoreboard` : ESPN_WEB };
   const unavailable = (reason, status = 200) => contextResponse({ source, matched: false, reason, teams: [], notes: [] }, status);
   if (!config) return unavailable('unsupported_sport');
   const time = Date.parse(startsAt);
-  let event;
-  try {
-    event = findContextEvent(await contextBoard(sport, config, easternContextDay(time)), ...names, time);
-  } catch {
-    return unavailable('source_unavailable', 503);
-  }
-  if (!event) return unavailable('no_matching_event');
+  const days = scheduleDates(time - MAX_TIME_DIFFERENCE, time + MAX_TIME_DIFFERENCE);
+  const boards = await Promise.allSettled(days.map(day => contextBoard(sport, config, day)));
+  const events = [...new Map(boards.flatMap(board => board.status === 'fulfilled' ? board.value : [])
+    .map(event => [event.id, event])).values()];
+  const hint = eventId ? events.find(event => event.id === eventId) : null;
+  const match = (hint && findContextEvent([hint], ...names, time, sport)) ?? findContextEvent(events, ...names, time, sport);
+  if (!match) return boards.some(board => board.status === 'rejected')
+    ? unavailable('source_unavailable', 503) : unavailable('no_matching_event');
+  const { event, awayId } = match;
 
   let details = null;
   try {
@@ -510,10 +565,11 @@ export async function handleMatchupContext(request) {
   } catch {
     // The exact scoreboard match still supplies records when the ESPN summary is missing.
   }
-  const teams = event.teams.toSorted((left, right) => left.side.localeCompare(right.side))
-    .map(({ aliases, ...team }) => ({
-      ...team, requestedSide: aliases.includes(names[0]) ? 'away' : 'home', recent: details?.recent[team.id] ?? [],
-    }));
+  const teams = await Promise.all(event.teams.toSorted((left, right) => left.side.localeCompare(right.side))
+    .map(async ({ aliases, ...team }) => ({
+      ...team, requestedSide: team.id === awayId ? 'away' : 'home',
+      recent: await fillRecentGames(event, team, details?.recent[team.id] ?? []),
+    })));
   return contextResponse({
     source: { name: 'ESPN', url: event.source }, matched: true, detailsAvailable: Boolean(details),
     event: { id: event.id, startsAt: event.startsAt, status: event.status, venue: event.venue },

@@ -90,9 +90,9 @@ function marketSplit(evidence) {
     <div class="matchup-meter-labels">${labels}</div></div>`;
 }
 
-function factorPanel(kind, emoji, label, notes) {
+function factorPanel(kind, label, notes) {
   if (!notes.length) return '';
-  return `<section class="matchup-factor is-${kind}"><h4><span aria-hidden="true">${emoji}</span> ${label}</h4>
+  return `<section class="matchup-factor is-${kind}"><h4>${label}</h4>
     <ul>${notes.map(note => `<li>${escape(note)}</li>`).join('')}</ul></section>`;
 }
 
@@ -199,7 +199,7 @@ function contextSection(context, entry, index, panels, inline = false) {
   const injuryBlock = injuries.length
     ? `<section class="form-block"><h4>Injury reports</h4><ul class="form-injury-list">${injuries.map(injuryRow).join('')}</ul></section>`
     : recent || otherNotes.length
-      ? `<section class="form-block"><h4>Injury reports</h4><p class="form-empty">No injury reports listed.</p></section>` : '';
+      ? `<section class="form-block"><h4>Injury reports</h4><p class="form-empty">${context?.detailsAvailable === false ? 'ESPN injury reports are unavailable.' : 'No injury reports listed.'}</p></section>` : '';
   const sourceLink = providerLink(source?.url, 'ESPN matchup page');
   const body = context?.matched
     ? `<div class="form-panel">${event?.venue ? `<p class="form-venue"><span>${escape(event.venue)}</span></p>` : ''}${total}${recent}${injuryBlock}${otherNotes.join('')}
@@ -225,8 +225,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
       <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
   const analysis = `${marketSplit(evidence)}
-    <div class="matchup-evidence">${factorPanel('support', '📊', 'Market signals', evidence.supporting)}
-      ${factorPanel('risk', '⚠️', 'Risk checks', evidence.cautions)}</div>
+    <div class="matchup-evidence">${factorPanel('support', 'Market signals', evidence.supporting)}
+      ${factorPanel('risk', 'Risk checks', evidence.cautions)}</div>
     ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
   const prices = quoteList(evidence, index, panels);
   const offers = quoteMarkup(evidence);
@@ -296,9 +296,11 @@ function boardForm(entry, context) {
   }).filter(Boolean);
   const support = [];
   const risks = [];
-  if (teams.length !== 2) return { support, risks, take: context === undefined
+  if (!teams.length) return { support, risks, take: context === undefined
     ? 'Checking recent results and team news…' : 'Recent team results are unavailable for a form-based read.' };
+  const form = team => `${team.name} won ${team.wins} of its last ${team.rows.length} and averaged ${team.scored.toFixed(1)} scored and ${team.allowed.toFixed(1)} allowed.`;
   const [first, second] = teams;
+  if (!second) return { support, risks, take: `${form(first)} Recent results are only available for this team.` };
   const option = entry?.option;
   const line = option?.line ?? entry?.market.line;
   const totals = entry?.market.type === 'total' && Number.isFinite(line);
@@ -309,7 +311,6 @@ function boardForm(entry, context) {
   }
   const selected = teams.find(team => (team.requestedSide ?? team.side) === option?.id);
   const other = teams.find(team => team !== selected);
-  const form = team => `${team.name} won ${team.wins} of its last ${team.rows.length} and averaged ${team.scored.toFixed(1)} scored and ${team.allowed.toFixed(1)} allowed.`;
   if (selected) {
     (selected.scored >= selected.allowed ? support : risks).push(form(selected));
     (other.scored > other.allowed ? risks : support).push(form(other));
@@ -349,8 +350,8 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
     <section class="matchup-insight verdict-take"><h4>✦ Verdict read</h4><p>${escape(take)}</p></section>
     ${evidence?.outcomes.length || support.length || risks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
       ${evidence ? marketSplit(evidence) : ''}
-      ${factorPanel('support', '✓', 'Reasons to consider it', support)}
-      ${factorPanel('risk', '!', 'What could go wrong', risks)}
+      ${factorPanel('support', 'Reasons to consider it', support)}
+      ${factorPanel('risk', 'What could go wrong', risks)}
     </section>` : ''}
     ${details ? detailPanel('additional', 'Additional odds', details, 0, panels) : ''}
     ${game ? contextSection(context, entry, 0, panels) : ''}

@@ -576,7 +576,7 @@ function matchupAction({ game, market, option, best }) {
 }
 
 async function requestMatchupData(path) {
-  const response = await fetch(path, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const response = await fetch(path, { signal: AbortSignal.timeout(16_000) }).catch(() => null);
   if (response && response.status < 500) return response.ok ? response.json() : null;
   // ESPN supports credential-free cross-origin requests when the hosted proxy is unreachable.
   const { handleMatchupContext } = await import('./matchup-context.js');
@@ -591,6 +591,7 @@ async function loadMatchupContext(game) {
   if (record?.expiresAt > Date.now()) return record.value;
   if (!record?.pending) {
     const params = new URLSearchParams({ sport: game.sport, away: game.away.name, home: game.home.name, startsAt: game.startsAt });
+    if (game.espnId) params.set('eventId', game.espnId);
     record = { pending: (async () => {
       try {
         const data = await requestMatchupData(`/api/matchup-context?${params}`);
