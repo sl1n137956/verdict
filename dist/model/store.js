@@ -519,7 +519,7 @@ function toEvaluation(row) {
     odds: row.lpr ?? row.pr, book: 'DraftKings',
     probability: row.p, expectedReturn: row.e, verdict: row.v, reason: row.reason || '',
     recordedAt: new Date(row.at || Date.now()).toISOString(),
-    result, mk: row.mk, fair: row.nv, edge: row.e, stars: row.stars,
+    result, mk: row.mk, point: row.pt ?? null, fair: row.nv, edge: row.e, stars: row.stars,
     playableText: row.playableText, ms: row.ms, cooled: cooled(row),
     lock: row.lkd ? { price: row.lpr ?? row.pr, call: row.sv, mins: row.lmn } : null,
     day: pacificDayKey(row.t || row.at),

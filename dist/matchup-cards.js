@@ -253,7 +253,7 @@ function playRating(game, context, side, quote) {
     <small>${escape(explanation)}</small></div>`;
 }
 
-function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice } = {}) {
+function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice, preferEdge } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';
@@ -296,7 +296,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
       <div class="matchup-price-stack"><strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
       ${entry.fairLabel ? `<small class="matchup-fair">${escape(entry.fairLabel)}</small>` : ''}</div>
-    </div>${strengthMarkup(entry, gapPercentagePoints)}`;
+    </div>${preferEdge?.(game.sport) ? (modelGap !== null ? `<p class="verdict-strength"><strong>Model edge ${points.format(modelGap*100)} pp</strong></p>` : '') : strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
   const quick = disclose
@@ -332,22 +332,22 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   </section>`;
 }
 
-export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false, readPrice }) {
+export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false, readPrice, preferEdge }) {
   if (!entries.length) return '';
   if (disclose && (showAll || entries.length > 1)) {
     const legs = entries.map((entry, index) =>
-      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose, readPrice })).join('');
+      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose, readPrice, preferEdge })).join('');
     return `<div class="matchup-card-stack" aria-label="${showAll ? 'Parlay legs' : 'Picks'}">${legs}</div>`;
   }
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {
     const index = offset + 1;
-    const card = renderCard(entry, books, readContext(entry.game), action, index, panels, { readPrice });
+    const card = renderCard(entry, books, readContext(entry.game), action, index, panels, { readPrice, preferEdge });
     return `<details class="matchup-section matchup-more" data-matchup-extra="${index}"${panels.has('extra:' + index) ? ' open' : ''}>
       <summary>${escape(entry.option.label)} · ${escape(formatOdds(entry.best.odds))}</summary>${card}</details>`;
   }).join('');
   return renderCard(first, books, readContext(first.game), action, 0, panels, {
-    disclose, readPrice, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
+    disclose, readPrice, preferEdge, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
   });
 }
 

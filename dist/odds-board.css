@@ -392,3 +392,9 @@ dialog.matchup-dialog {
 .verdict-case .matchup-factor.is-risk { border-inline-start: 3px solid var(--negative); }
 .verdict-board-take .matchup-dialog-toolbar { margin: .8rem 0; }
 .verdict-board-take .matchup-dialog-markets { margin-bottom: .55rem; }
+
+.odds-model-call { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:.81rem; }
+.odds-model-call small, .odds-model-reason { color:var(--mut); font-size:.75rem; }
+.odds-model-status { border:1px solid var(--line2); border-radius:999px; padding:.08rem .4rem; }
+.odds-model-status.is-bet { color:var(--positive); }
+.odds-model-status.is-watch { color:#f3c36c; }

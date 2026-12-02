@@ -1,3 +1,4 @@
+import { impliedProbability, formatOdds } from './engine.js';
 import { summarizeModelPlays, summaryLabel } from './model-calendar.js';
 
 const models = ['Earlier Elo', 'Current Verdict'];
@@ -15,14 +16,67 @@ export function readComparison(data) {
       && (!pick.result || ['Won','Lost','Push'].includes(pick.result)))}));
 }
 
+export function marketBenchmark(picks) {
+  const events = Map.groupBy(picks, pick => [pick.sport, pick.startsAt, pick.home, pick.away].join('|'));
+  const errors = [0,0,0];
+  let sample = 0;
+  for (const rows of events.values()) {
+    const paired = ['home', 'away'].map(side => models.map(model => rows.find(row => row.side === side && row.model === model)));
+    const quotes = paired.find(entries => entries.every(row => row && ['Won','Lost'].includes(row.result)
+      && Number.isFinite(row.probability) && Number.isFinite(row.pinnacle)));
+    if (!quotes || quotes[0].result !== quotes[1].result) continue;
+    const outcome = Number(quotes[0].result === 'Won');
+    [quotes[0].probability, quotes[1].probability, quotes[0].pinnacle].forEach((chance,index) => errors[index] += (chance-outcome)**2);
+    sample++;
+  }
+  return {sample, scores: sample ? errors.map(error => error/sample) : []};
+}
+
+function closeLine(rows) {
+  const compared = rows.filter(row => row.decision === 'Bet' && ['Won','Lost','Push'].includes(row.result)
+    && Number.isFinite(impliedProbability(row.closingOdds)));
+  const differences = compared.map(row => impliedProbability(row.closingOdds) - impliedProbability(row.odds));
+  return { count: compared.length, beat: differences.filter(edge => edge > 0).length,
+    average: compared.length ? differences.reduce((sum, edge) => sum+edge, 0) / compared.length : null };
+}
+
+function ratedGroups(picks) {
+  return Map.groupBy(picks.filter(pick => pick.verdict === 'good' && !pick.cooled
+    && ['Won','Lost','Push'].includes(pick.result) && Number.isInteger(pick.stars) && pick.stars>=1 && pick.stars<=5
+    && Number.isFinite(impliedProbability(pick.odds))), pick => pick.stars);
+}
+
+export function preferEdgeToStars(picks) {
+  const groups = ratedGroups(picks);
+  const top = groups.get(5) ?? [];
+  const mid = groups.get(3) ?? [];
+  return top.length >= 30 && mid.length >= 30 && summarizeModelPlays(top).roi <= summarizeModelPlays(mid).roi;
+}
+
+export function renderStarPerformance(picks) {
+  const groups = ratedGroups(picks);
+  return `<section class="panel model-panel"><h2>Results by star rating</h2>
+    <p>Settled model bets only. Ratings with fewer than 30 settled bets show as a small sample. ${preferEdgeToStars(picks) ? 'Five-star bets have not outperformed three-star bets in this sample. Cards use the estimated edge instead.' : ''}</p>
+    ${groups.size ? `<div class="model-table"><table><thead><tr><th>Rating</th><th>Settled</th><th>Record</th><th>Average odds</th><th>ROI</th></tr></thead><tbody>
+      ${[...groups.entries()].sort((a,b)=>b[0]-a[0]).map(([stars, rows]) => {
+        const summary = summarizeModelPlays(rows);
+        const average = rows.reduce((sum, row)=>sum+impliedProbability(row.odds),0)/rows.length;
+        const odds = Math.round(average>=.5 ? -100*average/(1-average) : 100*(1-average)/average);
+        return `<tr><td>${stars}/5</td><td>${rows.length}${rows.length<30 ? ' · Small sample' : ''}</td><td>${summaryLabel(summary).record}</td><td>${formatOdds(odds)}</td><td>${(100*summary.roi).toFixed(1)}%</td></tr>`;
+      }).join('')}</tbody></table></div>` : '<p>No settled bets with a recorded rating yet.</p>'}
+  </section>`;
+}
+
 export function renderComparison(runs, mode, show, sport, notice) {
   const selected = runs.filter(run => run.mode === mode && (sport === 'all' || sport === run.sport));
   const all = selected.flatMap(run => run.picks);
   const recent = selected.map(run => run.time).sort().at(-1);
   const graded = all.map(pick => pick.settledAt).filter(value => Number.isFinite(Date.parse(value))).sort().at(-1);
   const missing = selected.filter(run => run.quoted === 0).length;
+  const benchmark = marketBenchmark(all);
   const cards = models.map(model => {
     const rows = all.filter(pick => pick.model === model && (show === 'all' || pick.decision === 'Bet'));
+    const close = closeLine(rows);
     const summary = summarizeModelPlays(rows);
     const line = summaryLabel(summary);
     return `<article class="panel model-panel"><h3>${model}</h3>
@@ -32,6 +86,7 @@ export function renderComparison(runs, mode, show, sport, notice) {
       <div><dt>Open</dt><dd>${summary.pending}</dd></div>
       <div><dt>Net P&amp;L</dt><dd>${summary.staked ? line.units : '—'}</dd></div>
       <div><dt>ROI</dt><dd>${summary.roi === null ? '—' : (summary.roi * 100).toFixed(1) + '%'}</dd></div></dl>
+      <p>${close.count ? `Beat the last pregame quote ${close.beat}/${close.count} · Average move ${(close.average*100).toFixed(1)} pp` : 'No settled bets with a later pregame quote yet.'}</p>
       ${!rows.length ? '<p>No qualifying bets in this sample.</p>' : ''}</article>`;
   }).join('');
   const control = (key, value, text, active) => `<button type="button" class="chip${active ? ' active' : ''}" data-comparison-${key}="${value}" aria-pressed="${active}">${text}</button>`;
@@ -43,6 +98,7 @@ export function renderComparison(runs, mode, show, sport, notice) {
     ${graded ? `<p>Latest grading: ${escape(new Date(graded).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'}))}</p>` : ''}
     ${missing ? `<p>${missing} captured ${missing === 1 ? 'slate had' : 'slates had'} no usable pregame moneylines.</p>` : ''}
     <div class="model-grid">${cards}</div>
+    <p><strong>Against Pinnacle no-vig</strong> · ${benchmark.sample ? `${benchmark.sample} matched games · Brier score (lower is better): Elo ${benchmark.scores[0].toFixed(3)}, Verdict ${benchmark.scores[1].toFixed(3)}, Pinnacle ${benchmark.scores[2].toFixed(3)}.` : 'Waiting for settled games with both model estimates and Pinnacle prices.'}</p>
     <div class="model-comparison-actions">
       <button type="button" class="button compact" data-action="import-comparison">Import results</button>
       <a class="button subtle compact" href="https://github.com/sl1n137956/verdict/blob/main/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Ledger on GitHub</a>

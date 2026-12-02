@@ -1,4 +1,5 @@
-import { readComparison, renderComparison } from './model-comparison.js';
+import { slateDecisions } from './model-board-plays.js';
+import { readComparison, renderComparison, renderStarPerformance, preferEdgeToStars } from './model-comparison.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
@@ -48,7 +49,7 @@ const navigation = [
 const pageLabels = Object.fromEntries(navigation.map(([id, name]) => [id, name]));
 const allSports = SPORTS.map(({ id }) => id);
 const state = {
-  page: 'odds', sport: 'nba', oddsSport: 'all', oddsHours: 24, matchup: null,
+  page: 'odds', sport: 'nba', oddsSport: 'all', oddsHours: 24, playsOnly: false, matchup: null,
   chat: [], draft: '', nextMessageId: 0, board: new Map(), errors: new Map(), loading: new Map(), lastRequested: new Map(),
   slateRequest: null,
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
@@ -205,9 +206,11 @@ async function pumpModelQueue() {
       console.warn('Verdict model', error);
     });
     if (state.page === 'models' && (selectedModel === job.sport || selectedModel === 'all')) syncLedger('model');
+    if (state.page === 'odds' && slateSports().includes(job.sport)) refreshView(job.sport);
     await new Promise(resolve => setTimeout(resolve, 0));
   }
   modelPump = null;
+  if (state.page === 'odds' && state.playsOnly) refreshView();
   if (modelQueue.length) modelPump = pumpModelQueue();
 }
 
@@ -257,7 +260,7 @@ function teamMark(team) {
   return `<span class="odds-team-mark">${logo ? `<img src="${e(logo)}" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer">` : e(team.code)}</span>`;
 }
 
-function oddsGameCard(game) {
+function oddsGameCard(game, play) {
   const books = state.board.get(game.sport)?.books ?? [];
   const lookup = state.winnerLookups.get(slateGameKey(game));
   const fresh = lookup?.expires > Date.now();
@@ -287,7 +290,7 @@ function oddsGameCard(game) {
     return record ? [`<span>${e(game[side].code)} ${e(record)}</span>`] : [];
   }).join('');
   const lookupNeeded = !fresh && (!signal.source || signal.impliedOnly) && !game.inPlay && state.schedules.get(game.sport)?.supported;
-  return renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded });
+  return renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded, play });
 }
 
 function oddsRing(value, label, description) {
@@ -297,13 +300,15 @@ function oddsRing(value, label, description) {
   </span>` : '<span class="odds-win-ring is-unpriced" role="img" aria-label="Win estimate unavailable"><span><strong>—</strong><small>No line</small></span></span>';
 }
 
-function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded }) {
+function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded, play }) {
   const time = Date.parse(game.startsAt);
   const start = Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '';
   return `<button type="button" class="odds-game-card" data-game="${e(slateGameKey(game))}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
+    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong> ${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>DraftKings</small></span>` : ''}
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
+    ${play?.reason ? `<span class="odds-model-reason">${e(play.reason)}</span>` : ''}
     ${records ? `<span class="odds-team-records">${records}</span>` : ''}
     <span class="odds-game-footer"><span>${e(marketLabel)}</span><span>View matchup</span></span>
   </button>`;
@@ -315,7 +320,10 @@ function slate(hours) {
     const pending = state.slateRequest || slateSports().some(sport => state.scheduleLoading.has(sport));
     return `<p class="panel notice" role="status">${pending ? 'Checking schedules and sportsbooks…' : 'The connected feeds have no matchups in this window.'}</p>`;
   }
-  return slateSections(games, oddsGameCard);
+  const calls = slateDecisions(games, teamModels.all.snapshot().evaluations, sport => state.board.get(sport));
+  const visible = state.playsOnly ? games.filter(game => calls.get(slateGameKey(game))?.label === 'Bet') : games;
+  if (!visible.length) return `<p class="panel notice" role="status">${modelPump || modelQueue.length || state.slateRequest ? 'Checking the slate for qualifying plays…' : 'No qualifying plays in this window.'}</p>`;
+  return slateSections(visible, game => oddsGameCard(game, calls.get(slateGameKey(game))));
 }
 
 function watchWinnerLookups() {
@@ -404,7 +412,9 @@ function marketBoard(game, markets, allBooks, showAllBooks) {
 function openBoardMatchup(id) {
   const game = slateFixtures().find(fixture => slateGameKey(fixture) === id);
   if (!game) return;
-  const selected = { game, type: 'moneyline', pick: '', showAllBooks: false };
+  const play = slateDecisions([game], teamModels.all.snapshot().evaluations, sport => state.board.get(sport)).get(id);
+  const selected = { game, type: play?.type ?? 'moneyline',
+    pick: play ? JSON.stringify([play.market.id,play.option.id]) : '', playBook: play?.book, showAllBooks: false };
   state.matchup = selected;
   renderMatchupDialog();
   void loadMatchupContext(game).then(context => {
@@ -427,8 +437,10 @@ function renderMatchupDialog(focusSelector) {
   const type = types.includes(selected.type) ? selected.type : types[0];
   const markets = game.markets.filter(market => market.type === type);
   const picks = markets.flatMap(market => market.options.flatMap(option => {
-    const best = liveBestPrice(option, books);
-    return best ? [{ key: JSON.stringify([market.id, option.id]), game, market, option, best }] : [];
+    const key = JSON.stringify([market.id, option.id]);
+    const best = key === selected.pick && selected.playBook
+      ? liveBestPrice(option, [selected.playBook]) ?? liveBestPrice(option, books) : liveBestPrice(option, books);
+    return best ? [{ key, game, market, option, best }] : [];
   }));
   const entry = picks.find(pick => pick.key === selected.pick) ?? picks[0];
   const panels = new Set([...$dialog.querySelectorAll('[data-matchup-panel][open]')].map(panel => '0:' + panel.dataset.matchupPanel));
@@ -486,7 +498,10 @@ function odds() {
   const windows = `<div class="chips odds-window" aria-label="Upcoming time window">${[24, 48].map(hours =>
     `<button type="button" class="chip ${state.oddsHours === hours ? 'active' : ''}" aria-pressed="${state.oddsHours === hours}" data-hours="${hours}">Next ${hours}h</button>`).join('')}</div>`;
   return `${pageTitle('Odds board', 'Sportsbook odds')}
-    <div class="odds-toolbar">${windows}${sportFilters(true)}</div>
+    <div class="odds-toolbar">${windows}<div class="chips" aria-label="Filter by model call">
+      <button type="button" class="chip${state.playsOnly ? '' : ' active'}" data-plays-filter="all" aria-pressed="${!state.playsOnly}">All games</button>
+      <button type="button" class="chip${state.playsOnly ? ' active' : ''}" data-plays-filter="plays" aria-pressed="${state.playsOnly}">Plays only</button>
+    </div>${sportFilters(true)}</div>
     ${feedStatus(slateSports())}${slate(state.oddsHours)}`;
 }
 
@@ -620,7 +635,7 @@ function chatReply(turn) {
   const credits = attribution + source;
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, readPrice: entry => turn.priceChecks?.get(priceCheckKey(entry)), panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
+    action: matchupAction, preferEdge: sport => preferEdgeToStars(teamModels[sport]?.snapshot().evaluations ?? []), readPrice: entry => turn.priceChecks?.get(priceCheckKey(entry)), panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
     disclose: (research, index) => {
       const narrative = index ? '' : [
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
@@ -637,7 +652,7 @@ function chatReply(turn) {
     },
   });
   const matchupLabel = turn.focusMatchup ? `<p class="model-pick-label">${e(turn.focusMatchup.away.name)} vs ${e(turn.focusMatchup.home.name)}</p>` : '';
-  const message = `<div class="chat-reply">${matchupLabel}<p class="chat-reply-text">${e(opening)}</p></div>`;
+  const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p>${matchupLabel}</div>`;
   const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
   const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
     ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
@@ -1343,6 +1358,7 @@ function modelPage() {
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${renderComparison(comparison.runs, comparison.mode, comparison.show, selectedModel, comparison.notice)}
+    ${renderStarPerformance(activeLearning().snapshot().evaluations)}
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
@@ -1438,6 +1454,12 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
+  if (button.dataset.playsFilter && state.page === 'odds') {
+    state.playsOnly = button.dataset.playsFilter === 'plays';
+    render();
+    $app.querySelector(`[data-plays-filter="${state.playsOnly ? 'plays' : 'all'}"]`)?.focus({preventScroll:true});
+    return;
+  }
   if (handleLedgerClick(button)) return;
   if (button.dataset.action === 'import-comparison') {
     $app.querySelector('#model-comparison-file')?.click();

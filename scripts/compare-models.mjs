@@ -3,7 +3,7 @@ import { attachEspnScoreboard } from '../dist/espn-board.js';
 import { normalizeOddsBoard } from '../dist/live-odds.js';
 import { loadNbaModelResults, loadNflModelResults, loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
 import { createModelLearning as createVerdict } from '../dist/model/store.js';
-import { americanToDecimal, isPlayableOdds } from '../dist/engine.js';
+import { americanToDecimal, impliedProbability, isPlayableOdds } from '../dist/engine.js';
 
 const [mode, output, ...inputs] = process.argv.slice(2);
 if (!['backtest', 'forward', 'settle'].includes(mode) || !output) {
@@ -48,6 +48,14 @@ function earlierElo(history, slate, now, config) {
   }).sort((a,b)=>b.margin-a.margin);
 }
 
+function pinnacleChance(market, side, books) {
+  const pinnacle = books.find(book => book.id === 'pinnacle' || /^pinnacle$/i.test(book.name));
+  if (!pinnacle || market.options.length !== 2) return null;
+  const values = market.options.map(option => impliedProbability(option.odds?.[pinnacle.id]));
+  const index = market.options.findIndex(option=>option.id===side);
+  return index >= 0 && values.every(Number.isFinite) ? values[index] / (values[0] + values[1]) : null;
+}
+
 async function compare(payload, loadHistory, now) {
   const board = normalizeOddsBoard(payload);
   const games = board.games.filter(game => !game.inPlay && Date.parse(game.startsAt) > now
@@ -74,7 +82,8 @@ async function compare(payload, loadHistory, now) {
         ['Current Verdict', verdictDecision, verdict?.reason ?? 'No qualifying recommendation for this side', verdict?.probability, process.env.GITHUB_SHA || 'verdict-v226'],
       ]) {
         picks.push({model:modelName,modelVersion,decision,reason,probability,side,odds,sport:game.sport,home:game.home.name,away:game.away.name,
-          startsAt:game.startsAt,gameId:game.id,recordedAt:board.fetchedAt});
+          startsAt:game.startsAt,gameId:game.id,recordedAt:board.fetchedAt,
+          pinnacle: pinnacleChance(game.markets[0],side,board.books), stars: modelName === 'Current Verdict' ? verdict?.stars : undefined});
       }
     }
   }
@@ -120,6 +129,16 @@ if (mode !== 'settle') {
       catch { return config.results(now); }
     },now);
     const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side].join('|');
+    const latest = new Map(comparison.picks.map(pick => [identity(pick), pick]));
+    if (mode === 'forward') {
+      for (const pick of previous.flatMap(run => run.picks)) {
+        const quote = latest.get(identity(pick));
+        const minutes = (Date.parse(pick.startsAt) - now) / 60_000;
+        if (!quote || minutes <= 0 || minutes > 90 || now <= Date.parse(pick.recordedAt) || now <= (Date.parse(pick.closingAt) || 0)) continue;
+        pick.closingOdds = quote.odds;
+        pick.closingAt = payload.generated_at;
+      }
+    }
     const captured = new Set(previous.flatMap(run => run.picks.map(identity)));
     comparison.picks = comparison.picks.filter(pick => !captured.has(identity(pick)));
     if (!previous.length || comparison.picks.length) {
