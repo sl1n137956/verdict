@@ -199,12 +199,17 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
   if (disclose) {
     const detail = disclose(priceSection, analysis + alternates + form + extraResearch, index);
-    return `<section class="matchup-card is-chat-result is-pick-compact" data-matchup-index="${index}" aria-label="${label} research">
-      <button type="button" class="matchup-card-hit" data-open-research-pick aria-haspopup="dialog" aria-label="View details for ${label}"></button>
-      ${head}${intro}${offer}
-      <p class="matchup-details-cue" aria-hidden="true">Details</p>
+    const expanded = Boolean(panels?.has?.(index + ':open'));
+    const cue = expanded ? 'Hide details' : 'Details';
+    return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" aria-label="${label} research">
+      <div class="matchup-pick-header">
+        <button type="button" class="matchup-card-hit" data-research-pick-toggle aria-expanded="${expanded}" aria-label="${cue} for ${label}"></button>
+        ${head}${intro}
+      </div>
+      ${offer}
+      <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
-      <template class="research-pick-template"><div class="matchup-card research-pick-sheet">${head}${intro}${statGrid}${offer}${quick}${detail}</div></template>
+      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">${statGrid}${detail}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
