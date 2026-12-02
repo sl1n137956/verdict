@@ -1,8 +1,9 @@
 /** Shared model log. My Board storage is never read or written here. */
 
 import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
+import { liveBestPrice } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
-import { pacificDayKey, units, PROPS_PAUSE_AT } from './odds.js';
+import { pacificDayKey, units, dec, PROPS_PAUSE_AT } from './odds.js';
 import { defaultLearnState, summarizeRows, mainRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
 import { seedHistory } from './specialists.js';
 import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
@@ -213,6 +214,89 @@ function toRow(play, now) {
   };
 }
 
+const RESEARCH_MARKETS = { ml: 'moneyline', sp: 'spread', spread: 'spread', total: 'total', moneyline: 'moneyline' };
+
+function researchRank(plays) {
+  return [...plays].sort((a, b) =>
+    Number(Boolean(a.cooled)) - Number(Boolean(b.cooled))
+    || (b.stars || 0) - (a.stars || 0)
+    || (b.expectedReturn ?? -Infinity) - (a.expectedReturn ?? -Infinity)
+    || (b.probability || 0) - (a.probability || 0)
+    || String(a.gameId).localeCompare(String(b.gameId))
+    || String(a.side).localeCompare(String(b.side)));
+}
+
+function marketForPlay(game, play) {
+  const type = RESEARCH_MARKETS[play.mk] || play.mk;
+  const matching = market => (market.options || []).filter(option => option.id === play.side);
+  const markets = (game?.markets || []).filter(market => market.type === type && matching(market).length);
+  if (!markets.length) return null;
+  const point = Number(play.point);
+  const sameLine = option => Number.isFinite(point) && (Number(option.line) === point || Number(option.line) === -point);
+  const market = Number.isFinite(point)
+    ? markets.find(item => matching(item).some(sameLine)) || markets[0]
+    : markets[0];
+  const option = matching(market).find(sameLine) || matching(market)[0];
+  return { market, option };
+}
+
+function postedBest(option, books, odds) {
+  const list = Array.isArray(books) ? books : [];
+  const dk = list.find(book => book?.id === 'draftkings' || /draft\s*kings/i.test(book?.name || ''));
+  const fromOption = dk ? Number(option?.odds?.[dk.id]) : NaN;
+  const price = Number.isFinite(Number(odds)) ? Number(odds) : fromOption;
+  const decimal = dec(price);
+  if (dk && Number.isFinite(decimal)) return { book: dk, odds: price, decimal };
+  return liveBestPrice(option, list.filter(book => !book?.kind || book.kind === 'sportsbook'));
+}
+
+function quoteForPlay(play, games, books, lean) {
+  const game = (games || []).find(item => item && String(item.id) === String(play.gameId));
+  const found = marketForPlay(game, play);
+  if (!found) return null;
+  const best = postedBest(found.option, books, play.odds);
+  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal)) return null;
+  return {
+    game, market: found.market, option: found.option, best,
+    modelProbability: play.probability,
+    expectedReturn: play.expectedReturn,
+    reason: play.reason || '',
+    playableText: play.playableText || '',
+    ...(lean || {}),
+  };
+}
+
+function quotesForPlays(plays, games, books, lean) {
+  return plays.map(play => quoteForPlay(play, games, books, lean)).filter(Boolean);
+}
+
+/** Rank today's slate for Research. Bets stay bets. A thin slate still returns one full pick card. */
+export function chooseResearchCard(evaluations, games, books) {
+  const slateIds = new Set((games || []).filter(game => game && !game.inPlay).map(game => String(game.id)));
+  const onSlate = (evaluations || []).filter(play => slateIds.has(String(play.gameId)));
+  const isBet = play => play.verdict === 'good' || play.verdict === 'qualified';
+  const bets = researchRank(onSlate.filter(isBet));
+  const watches = researchRank(onSlate.filter(play => play.verdict === 'watch'));
+  const rest = researchRank(onSlate.filter(play => !isBet(play) && play.verdict !== 'watch'));
+  const betQuotes = quotesForPlays(bets, games, books);
+  if (betQuotes.length) {
+    return { related: betQuotes, lean: false, badge: '', note: '', probability: betQuotes[0].modelProbability, reason: betQuotes[0].reason, playableText: betQuotes[0].playableText };
+  }
+  const leanPlays = [
+    ...watches.map(play => ({ play, badge: 'Top Lean', note: 'Highest-ranked watch on this slate — a lean, not a strict qualified Bet.' })),
+    ...rest.map(play => ({ play, badge: 'Best on Slate', note: 'Best available side on this slate — a lean, not a strict qualified Bet.' })),
+  ];
+  for (const item of leanPlays) {
+    const related = quotesForPlays([item.play], games, books, { slateBadge: item.badge, slateNote: item.note });
+    if (!related.length) continue;
+    return {
+      related, lean: true, badge: item.badge, note: item.note,
+      probability: related[0].modelProbability, reason: related[0].reason, playableText: related[0].playableText,
+    };
+  }
+  return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '' };
+}
+
 function toEvaluation(row) {
   const result = row.res === 'win' ? 'Won' : row.res === 'loss' ? 'Lost' : row.res === 'push' ? 'Push' : row.res === 'void' ? 'Void' : '';
   return {
@@ -352,19 +436,31 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
 
   async function dailyPlay({ games, books }) {
     const snap = await recordSlate({ games, books });
-    const choice = snap.evaluations.filter(play => play.verdict === 'good')
-      .sort((a, b) => (b.expectedReturn || 0) - (a.expectedReturn || 0))[0];
-    if (!choice) return { title: 'No model play today', summary: `No ${config.label} side cleared the DraftKings price, the −250 floor, and the fair-line bar.`, related: [] };
+    const choice = chooseResearchCard(snap.evaluations, games, books);
+    if (!choice.related.length) {
+      return {
+        title: 'Slate prices unavailable',
+        summary: `${config.label} could not match a ranked side to a posted price on this slate.`,
+        related: [],
+      };
+    }
+    const best = choice.related[0].best;
+    const breakEven = Number.isFinite(best?.decimal) ? 1 / best.decimal : null;
+    const estimate = Number.isFinite(choice.probability) && Number.isFinite(breakEven)
+      ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
+      : '';
     return {
-      title: 'Model play of the day',
-      summary: `${config.label} rates this the strongest DraftKings price versus the no-vig fair line.`,
+      title: choice.lean ? choice.badge : 'Model play of the day',
+      summary: choice.lean
+        ? choice.note
+        : `${config.label} rates this the strongest DraftKings price versus the no-vig fair line.`,
       modelLabel: `${config.label} games model`,
       modelProbability: choice.probability,
-      related: [],
-      points: [
-        choice.playableText || '',
-        choice.reason || '',
-      ].filter(Boolean),
+      lean: choice.lean,
+      badge: choice.badge,
+      note: choice.note,
+      related: choice.related,
+      points: [choice.playableText, choice.reason, estimate].filter(Boolean),
     };
   }
 

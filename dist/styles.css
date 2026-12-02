@@ -179,6 +179,8 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .prediction-row li strong{padding:3px 8px;border-radius:999px;color:var(--acc-hi);background:var(--acc-dim);border:1px solid rgba(59,130,246,.28);white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.prediction-row{gap:8px;padding:10px}.prediction-row>.button{font-size:.74rem}}
 .model-toolbar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-block:10px 16px;color:var(--mut);font-size:12.5px}
+.model-stack{display:flex;flex-direction:column;gap:15px;min-width:0}
+.model-stack>*{min-width:0;margin-top:0;margin-bottom:0}
 .model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .model-panel{padding:clamp(12px,2.5vw,22px);min-width:0}
 .model-panel h2{font-family:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-weight:650;letter-spacing:-.02em;margin-bottom:.45rem}
@@ -198,10 +200,11 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .model-method summary{cursor:pointer;font-weight:650}
 .model-method p{margin-top:.65rem}
 .model-pick-label{margin:0 0 .45rem;padding:.45rem .65rem;border-left:3px solid var(--good);border-radius:8px;color:#60be99;background:var(--good-bg)}
+.model-pick-label.is-lean{color:#e3c27a;background:var(--watch-bg);border-left-color:var(--watch)}
 .model-pick-label span{display:block;font-size:.82rem}
 @media(max-width:850px){.model-grid{grid-template-columns:minmax(0,1fr)}}
 .model-tabs{margin:.25rem 0 1rem;flex-wrap:wrap;overflow:visible}
-.learn-tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.learn-tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:15px}
 .learn-track{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;background:rgba(255,255,255,.02)}
 .learn-track p,.learn-log{color:var(--mut);overflow-wrap:anywhere}
 .learn-log{margin:.4rem 0 0;padding-left:1.1rem}
@@ -234,6 +237,11 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .model-calendar-results { margin-top: .95rem; padding-top: .9rem; border-top: 1px solid var(--line); }
 .model-calendar-results > p:last-child { margin-top: .65rem; font-size: .82rem; }
 .ledger-cal { margin: .9rem 0; padding: clamp(12px, 2.5vw, 18px); min-width: 0; }
+.model-stack > .panel,
+.model-stack > .ledger-cal,
+.model-stack > .model-toolbar,
+.model-stack > .model-tabs,
+.model-stack > .model-grid { margin-top: 0; margin-bottom: 0; }
 .ledger-cal h2 { font-size: 1.05rem; letter-spacing: -.02em; }
 .ledger-cal p, .ledger-head p { color: var(--mut); font-size: 12.5px; line-height: 1.55; margin-top: .35rem; }
 .ledger-filters { flex-wrap: wrap; overflow: visible; margin: .75rem 0 .35rem; }
