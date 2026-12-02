@@ -1,7 +1,7 @@
 /** Shared model log. My Board storage is never read or written here. */
 
 import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
-import { liveBestPrice } from '../live-analysis.js';
+import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
 import { starsFromEdge } from './strength.js';
@@ -340,6 +340,92 @@ export function chooseResearchCard(evaluations, games, books) {
   return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
 }
 
+function cardFromQuotes(quotes, lean) {
+  const top = quotes[0];
+  if (!top) return null;
+  return {
+    related: [top],
+    lean,
+    badge: lean ? 'Best available lock' : '',
+    note: lean ? FALLBACK_NOTE : '',
+    probability: top.modelProbability,
+    reason: top.reason,
+    playableText: top.playableText,
+    stars: top.stars,
+  };
+}
+
+/** One DraftKings card for a named game. A side that misses the strict Bet bar stays a lean. */
+export function chooseTeamCard(evaluations, games, books, request = {}) {
+  const slateIds = new Set((games || []).filter(game => game && !game.inPlay).map(game => String(game.id)));
+  const onSlate = (evaluations || []).filter(play => slateIds.has(String(play.gameId)));
+  const marketOf = play => RESEARCH_MARKETS[play.mk] || play.mk;
+  let pool = onSlate;
+  if (request.market) {
+    const matched = pool.filter(play => marketOf(play) === request.market);
+    if (matched.length) pool = matched;
+  }
+  if (request.side) {
+    const matched = pool.filter(play => play.side === request.side);
+    if (matched.length) pool = matched;
+  }
+  if (request.line != null && Number.isFinite(Number(request.line))) {
+    const line = Number(request.line);
+    const matched = pool.filter(play => {
+      const point = Number(play.point);
+      return point === line || (request.market === 'spread' && point === -line);
+    });
+    if (matched.length) pool = matched;
+  }
+  const isBet = play => play.verdict === 'good' || play.verdict === 'qualified';
+  const bet = cardFromQuotes(quotesForPlays(researchRank(pool.filter(isBet)), games, books), false);
+  if (bet) return bet;
+  for (const play of fallbackLocks(pool.filter(play => !isBet(play)))) {
+    const quote = quotesForPlays([play], games, books, { slateBadge: 'Best available lock', slateNote: FALLBACK_NOTE });
+    const card = cardFromQuotes(quote, true);
+    if (card) return card;
+  }
+  if (pool !== onSlate) return chooseTeamCard(evaluations, games, books, {});
+  return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
+}
+
+function requestedSideQuote(game, books, { market, side, line } = {}) {
+  if (!game || !market) return null;
+  const markets = (game.markets || []).filter(item => item.type === market);
+  if (!markets.length) return null;
+  const numericLine = Number(line);
+  const exact = Number.isFinite(numericLine)
+    ? markets.find(item => (item.options || []).some(option => (!side || option.id === side)
+      && (Number(option.line) === numericLine || (market === 'spread' && Number(option.line) === -numericLine))))
+    : null;
+  const selectedMarket = exact || markets[0];
+  const option = (selectedMarket.options || []).find(item => item.id === side) || selectedMarket.options?.[0];
+  if (!option) return null;
+  const best = postedBest(option, books, Number(option.odds?.draftkings));
+  if (!best || !isDraftKingsBook(best.book)) return null;
+  const comparable = (books || []).filter(book => selectedMarket.options.every(item => Number.isFinite(Number(item.odds?.[book.id]))));
+  const probability = liveConsensus(selectedMarket, option.id, comparable.length ? comparable : [best.book], game);
+  const edge = Number.isFinite(probability) && Number.isFinite(best.decimal) ? probability - (1 / best.decimal) : null;
+  const stars = starsFromEdge(edge);
+  return {
+    related: [{
+      game, market: selectedMarket, option, best,
+      modelProbability: Number.isFinite(probability) ? probability : null,
+      expectedReturn: edge,
+      edge, stars,
+      reason: 'Requested DraftKings side',
+      playableText: '',
+    }],
+    lean: true,
+    badge: 'Best available lock',
+    note: FALLBACK_NOTE,
+    probability: Number.isFinite(probability) ? probability : null,
+    reason: 'Requested DraftKings side',
+    playableText: '',
+    stars,
+  };
+}
+
 function toEvaluation(row) {
   const result = row.res === 'win' ? 'Won' : row.res === 'loss' ? 'Lost' : row.res === 'push' ? 'Push' : row.res === 'void' ? 'Void' : '';
   return {
@@ -421,7 +507,14 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     }
   }
 
-  async function recordSlate({ games, books } = {}, force = false) {
+  let recordQueue = Promise.resolve();
+  async function recordSlate(input, force = false) {
+    const run = recordQueue.then(() => recordSlateNow(input, force));
+    recordQueue = run.then(() => {}, () => {});
+    return run;
+  }
+
+  async function recordSlateNow({ games, books } = {}, force = false) {
     if (!Array.isArray(games) || !Array.isArray(books)) return snapshot();
     if (sport === 'mma' || sport === 'tennis') return snapshot();
     await refresh(force);
@@ -508,6 +601,42 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     };
   }
 
+  async function teamPlay({ games, boardGames, books, market, side, line }) {
+    const slate = Array.isArray(boardGames) && boardGames.length ? boardGames : games;
+    const snap = await recordSlate({ games: slate, books });
+    const ranked = chooseTeamCard(snap.evaluations, games, books, { market, side, line });
+    const requested = requestedSideQuote(games?.[0], books, { market, side, line });
+    const rankedSide = ranked.related[0];
+    const sameSide = rankedSide && (!market || rankedSide.market?.type === market) && (!side || rankedSide.option?.id === side);
+    const choice = requested && !sameSide ? requested : ranked;
+    if (!choice.related.length) {
+      return {
+        title: 'Slate prices unavailable',
+        summary: `${config.label} has no DraftKings price for that matchup on the current slate.`,
+        related: [],
+        teamPick: true,
+      };
+    }
+    const best = choice.related[0].best;
+    const breakEven = Number.isFinite(best?.decimal) ? 1 / best.decimal : null;
+    const estimate = Number.isFinite(choice.probability) && Number.isFinite(breakEven)
+      ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
+      : '';
+    return {
+      title: choice.lean ? 'Best available lock' : 'Verdict pick',
+      summary: choice.lean ? choice.note : `${config.label} rates this DraftKings price against the no-vig fair line.`,
+      modelLabel: `${config.label} games model`,
+      modelProbability: choice.probability,
+      lean: choice.lean,
+      badge: choice.badge,
+      note: choice.note,
+      stars: choice.stars,
+      teamPick: true,
+      related: choice.related,
+      points: [choice.playableText, choice.reason, estimate].filter(Boolean),
+    };
+  }
+
   function rollback() {
     const prev = bag.state.learn.prev;
     if (!prev) return snapshot();
@@ -527,7 +656,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     return snapshot();
   }
 
-  return { refresh, dailyPlay, recordSlate, snapshot, rollback, unlock, sport };
+  return { refresh, dailyPlay, teamPlay, recordSlate, snapshot, rollback, unlock, sport };
 }
 
 export function shadowProp(input, now = Date.now()) {

@@ -17,11 +17,12 @@
   font-size:16px;color:var(--txt);background:var(--bg)
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{min-width:320px;font-size:14px;line-height:1.5;background:transparent}
 body::before{content:"";position:absolute;left:0;right:0;top:0;height:640px;z-index:0;pointer-events:none;background:radial-gradient(1100px 520px at 50% -170px,rgba(59,122,235,.16),transparent 70%),radial-gradient(720px 380px at 100% 0,rgba(120,179,226,.06),transparent 55%)}
 ::selection{background:rgba(59,130,246,.35)}
 button,input,select,textarea{font:inherit;color:inherit}
+input,textarea,select{font-size:16px}
 button{cursor:pointer}
 button:disabled{cursor:default;opacity:.55}
 button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
@@ -295,7 +296,7 @@ button.ledger-day:hover { border-color: var(--acc-hi); }
   .model-prop-form { grid-template-columns: 1fr; }
 }
 .model-prop-form label{display:grid;gap:.28rem;font-size:11.5px;color:var(--mut)}
-.model-prop-form :is(input,select){width:100%;min-width:0;min-height:40px;border:1px solid var(--line2);border-radius:14px;padding:.45rem .7rem;background:var(--inset);color:var(--txt)}
+.model-prop-form :is(input,select){width:100%;min-width:0;min-height:40px;border:1px solid var(--line2);border-radius:14px;padding:.45rem .7rem;background:var(--inset);color:var(--txt);font-size:16px}
 .model-prop-form :is(input,select):focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
 .model-prop-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem}
 .model-prop-results{margin-top:1rem}

@@ -57,6 +57,24 @@ async function readSnapshot(response, sport) {
   return body;
 }
 
+async function withEspnScoreboard(payload, sport) {
+  try {
+    return await attachEspnScoreboard(payload, sport, { fetch, timeout: 8_000 });
+  } catch (cause) {
+    console.warn('ESPN scoreboard merge failed', sport, cause.message);
+    return { ...payload, espn: { status: 'unavailable' } };
+  }
+}
+
+async function espnOnlyBoard(sport) {
+  const shell = { sport_key: sport, fixtures: [], generated_at: new Date().toISOString() };
+  const merged = await withEspnScoreboard(shell, sport);
+  if (merged?.espn?.status !== 'merged' || !Array.isArray(merged.fixtures) || !merged.fixtures.length) return null;
+  const body = JSON.stringify(merged);
+  snapshots.set(sport, { body, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
+  return snapshotResponse(body);
+}
+
 async function serveOdds(url) {
   const [sport, ...duplicates] = url.searchParams.getAll('sport');
   if (!SPORTS.has(sport) || duplicates.length) {
@@ -84,6 +102,8 @@ async function serveOdds(url) {
     upstreamStatus = upstream.status;
     if (upstreamStatus === 429) {
       await upstream.body?.cancel().catch(() => {});
+      const espnOnly = await espnOnlyBoard(sport);
+      if (espnOnly) return espnOnly;
       const delay = Number(upstream.headers.get('retry-after'));
       const retryAfter = Number.isInteger(delay) && delay > 0 ? Math.min(delay, 120) : 15;
       const message = 'OddsLink is limiting requests. Try again shortly.';
@@ -93,14 +113,20 @@ async function serveOdds(url) {
     if (!upstream.ok) {
       console.warn('OddsLink response was unavailable', sport, upstreamStatus);
       await upstream.body?.cancel().catch(() => {});
+      const espnOnly = await espnOnlyBoard(sport);
+      if (espnOnly) return espnOnly;
       return error('OddsLink is temporarily unavailable. Try refreshing shortly.', 502);
     }
 
-    const body = await readSnapshot(upstream, sport);
+    const parsed = JSON.parse(await readSnapshot(upstream, sport));
+    const merged = await withEspnScoreboard(parsed, sport);
+    const body = JSON.stringify(merged);
     snapshots.set(sport, { body, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
     return snapshotResponse(body);
   } catch (cause) {
     console.warn('OddsLink request failed', sport, upstreamStatus ?? 'request', cause.message);
+    const espnOnly = await espnOnlyBoard(sport);
+    if (espnOnly) return espnOnly;
     return signal.aborted
       ? error('OddsLink took too long to respond. Try refreshing shortly.', 504)
       : error('Could not read the OddsLink board. Try refreshing shortly.', 502);
