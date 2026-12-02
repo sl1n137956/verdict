@@ -13,6 +13,7 @@ import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from '.
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
 import { createModelLearning, TEAM_MODELS } from './model-learning.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
+import { createModelCalendar, renderModelCalendar, setModelCalendar } from './model-calendar.js';
 
 const iconPaths = {
   odds: '<path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-6"/><path d="M17 6h3v3"/>',
@@ -61,6 +62,7 @@ const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
 const teamModels = { nba: createModelLearning(), nfl: createModelLearning({ sport: 'nfl' }) };
 let selectedModel = 'nba';
+const modelCalendar = createModelCalendar();
 let propStudy = { pending: false, data: null, error: '' };
 let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
 let winnerObserver;
@@ -1227,6 +1229,7 @@ function propsModelPage() {
   return `<section class="panel model-panel"><h2>NBA player props</h2>
     <p>Enter a line and optionally your quoted odds. The model updates its Over/Under estimate from the player’s most recent eight completed appearances.</p>
     ${form}<p role="status">${e(pending ? 'Loading ESPN game logs…' : error || data?.tracking || '')}</p>${summary}</section>
+    ${renderModelCalendar(modelCalendar, picks.map(pick => ({ ...pick, label: `Player ${pick.player} · ${PROP_STATS[pick.stat]} ${pick.side} ${pick.line}` })), 'NBA player props')}
     <div class="model-grid model-prop-results">
     <section class="panel model-panel"><h2>Backtest</h2><p>Tests the entered line using earlier games only. Historical prices are unavailable.</p>
     <dl><div><dt>Games</dt><dd>${tests.length}</dd></div><div><dt>Accuracy</dt><dd>${tests.length ? asPercent(tests.filter(row => row.result === 'Won').length / tests.length, 1) : '—'}</dd></div></dl>
@@ -1268,6 +1271,7 @@ function modelPage() {
     <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
       : lastLoaded ? `${evaluated.trained} completed games · ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'ESPN results'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+    ${renderModelCalendar(modelCalendar, picks.map(pick => ({ ...pick, label: pick.selection })), label)}
     <div class="model-grid">
       <section class="panel model-panel"><h2>Backtest</h2><p>Past ${testDays} days of ${label} winner predictions. Each day uses ratings from earlier days. This test measures prediction accuracy and uses game results only.</p>
         <dl><div><dt>Games</dt><dd>${history.length}</dd></div><div><dt>Accuracy</dt><dd>${history.length ? asPercent(correct / history.length, 1) : '—'}</dd></div>
@@ -1493,6 +1497,16 @@ document.addEventListener('click', (event) => {
     render();
     refreshModelPage();
     $app.querySelector(`[data-model="${model}"]`)?.focus({ preventScroll: true });
+  }
+  if (state.page === 'models') {
+    const calendarControl = [['view', button.dataset.calendarView], ['move', button.dataset.calendarMove],
+      ['select', button.dataset.calendarSelect]].find(([, value]) => value !== undefined);
+    if (calendarControl) {
+      const [command, value] = calendarControl;
+      setModelCalendar(modelCalendar, command, value);
+      render();
+      $app.querySelector(`[data-calendar-${command}="${CSS.escape(value)}"]`)?.focus({ preventScroll: true });
+    }
   }
   if (allSports.includes(sport) || sport === 'all') {
     state.oddsSport = sport;

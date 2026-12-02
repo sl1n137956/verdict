@@ -203,6 +203,30 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .model-tabs{margin:.25rem 0 1rem}
 .model-panel .model-won{color:#60be99}
 .model-panel .model-lost{color:#d57871}
+.model-calendar { margin: .9rem 0; }
+.model-calendar-views { margin: .75rem 0; }
+.model-calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .45rem 0 .7rem; }
+.model-calendar-nav h3, .model-calendar-results h3 { margin: 0; font-size: .95rem; }
+.model-calendar-period { margin: 0 0 .55rem; font-size: .8rem; }
+.model-calendar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.model-calendar-grid.is-daily { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.model-calendar-weekday { color: var(--mut); text-align: center; font-size: .72rem; }
+.model-calendar-cell {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .25rem;
+  min-width: 0; min-height: 3.45rem; padding: .35rem clamp(.16rem, 1vw, .55rem); border: 1px solid var(--line);
+  border-radius: .45rem; background: var(--inset); color: var(--txt); font-size: .78rem; text-align: left;
+}
+.model-calendar-cell:hover { border-color: var(--acc-hi); }
+.model-calendar-cell[aria-current="date"] > span { color: var(--acc-hi); font-weight: 750; }
+.model-calendar-cell[aria-pressed="true"] { border-color: var(--acc-hi); }
+.model-calendar-cell small { color: var(--mut); overflow-wrap: anywhere; }
+.model-calendar-cell strong { font-size: clamp(.65rem, 1.5vw, .88rem); font-variant-numeric: tabular-nums; }
+.model-calendar-cell.is-up { background: var(--good-bg); }
+.model-calendar-cell.is-down { background: rgba(213, 120, 113, .13); }
+.model-calendar .is-up strong, .model-calendar-results .is-up { color: #60be99; }
+.model-calendar .is-down strong, .model-calendar-results .is-down { color: #e28a82; }
+.model-calendar-results { margin-top: .95rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.model-calendar-results > p:last-child { margin-top: .65rem; font-size: .82rem; }
 .model-prop-form{display:grid;grid-template-columns:minmax(12rem,2fr) repeat(3,minmax(7rem,1fr));align-items:end;gap:.65rem;margin:.8rem 0}
 .model-prop-form label{display:grid;gap:.28rem;font-size:11.5px;color:var(--mut)}
 .model-prop-form :is(input,select){width:100%;min-width:0;min-height:40px;border:1px solid var(--line2);border-radius:14px;padding:.45rem .7rem;background:var(--inset);color:var(--txt)}
