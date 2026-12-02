@@ -177,47 +177,33 @@
   white-space: nowrap;
 }
 
-.odds-game-meter {
+.odds-game-main.has-ring {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(6px, 2vw, 13px);
+}
+.odds-win-ring {
   display: grid;
-  gap: 5px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: .74rem;
-}
-
-.odds-game-meter-label {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 10px;
-  line-height: 1.35;
-}
-
-.odds-game-meter-label strong {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.odds-game-meter-label b {
-  margin-inline-start: .2rem;
-  color: var(--positive);
+  width: clamp(2.85rem, 11vw, 3.8rem);
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(from -90deg, var(--positive) var(--chance), var(--negative) 0);
+  box-shadow: 0 0 15px #63f0af25;
   font-variant-numeric: tabular-nums;
 }
-
-.odds-game-meter-track {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #344963;
+.odds-win-ring > span {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  background: var(--dark);
+  text-align: center;
+  line-height: 1.15;
 }
-
-.odds-game-meter-track > span {
-  display: block;
-  width: var(--chance);
-  height: 100%;
-  border-radius: inherit;
-  background: var(--positive);
+.odds-win-ring strong { font-size: .85rem; }
+.odds-win-ring small { font-size: .65rem; color: var(--muted); }
+.matchup-dialog .matchup-ring {
+  background: conic-gradient(from -90deg, var(--positive) var(--chance), var(--negative) 0);
 }
 
 .odds-game-footer {

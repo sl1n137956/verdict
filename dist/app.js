@@ -11,6 +11,7 @@ import { parseSlipText, readSlipImage } from './slip.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
+import { createModelLearning } from './model-learning.js';
 
 const iconPaths = {
   brand: '<path d="m3 16 5-5 4 4 8-9m-5 0h5v5"/>',
@@ -36,6 +37,7 @@ const icon = (key) => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" 
 const sportsIcons = { all: 'layers', nba: 'basketball', nfl: 'football', mlb: 'baseball', nhl: 'hockey', soccer: 'ball', ncaaf: 'football', ncaab: 'basketball', wnba: 'basketball', mma: 'star', tennis: 'ball' };
 const navigation = [
   ['odds', 'Odds board', 'odds'], ['research', 'Research', 'chat'],
+  ['models', 'Model Learning', 'layers'],
   ['board', 'My board', 'ticket'],
 ];
 const pageLabels = Object.fromEntries(navigation.map(([id, name]) => [id, name]));
@@ -57,6 +59,7 @@ const IN_PLAY_REFRESH_MS = 30_000;
 const $app = document.querySelector('#app');
 const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
+const modelLearning = createModelLearning();
 let toastTimeout;
 
 function e(value) {
@@ -91,6 +94,7 @@ function choosePage(page, options = {}) {
     void loadAIStatus();
   }
   if (page === 'odds') refreshOddsPage();
+  if (page === 'models') refreshModelPage();
   window.scrollTo(0, 0);
 }
 
@@ -205,9 +209,10 @@ function oddsGameCard(game) {
   }).join('');
   const draw = priceFor('draw');
   const homeChance = market ? liveConsensus(market, 'home', books, game) : null;
-  const meter = Number.isFinite(homeChance) ? `<span class="odds-game-meter">
-    <span class="odds-game-meter-label"><span>Market estimate</span><strong>${e(game.home.name)} <b>${asPercent(homeChance, 0)}</b></strong></span>
-    <span class="odds-game-meter-track" aria-hidden="true"><span style="--chance:${(homeChance * 100).toFixed(2)}%"></span></span>
+  const ring = Number.isFinite(homeChance) ? `<span class="odds-win-ring"
+    aria-label="${e(game.home.name)} market win estimate ${asPercent(homeChance)}"
+    style="--chance:${(homeChance * 100).toFixed(2)}%">
+    <span><strong>${asPercent(homeChance)}</strong><small>Home</small></span>
   </span>` : '';
   const count = game.bookIds?.length ?? 0;
   const coverage = draw ? `Draw ${formatOdds(draw.odds)} · ` : '';
@@ -217,7 +222,7 @@ function oddsGameCard(game) {
   return `<button type="button" class="odds-game-card" data-game="${e(slateGameKey(game))}" aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
-    <span class="odds-game-main"><span class="odds-game-teams">${rows}</span>${meter}</span>
+    <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
     <span class="odds-game-footer"><span>${e(marketLabel)}</span><span>View matchup</span></span>
   </button>`;
 }
@@ -596,7 +601,7 @@ function chatReply(turn) {
   const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, panels: turn.matchupPanels,
+    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
     disclose: stats => {
       const notes = [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
@@ -609,7 +614,9 @@ function chatReply(turn) {
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
-  if (cards) return `${ticket || quotedPayout ? message : ''}${parlay}${cards}`;
+  const modelTag = Number.isFinite(answer.modelProbability)
+    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>NBA Elo · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${parlay}${cards}`;
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -929,6 +936,25 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
     }
     recordSnapshot();
   };
+  if (!offline && /\b(?:play|pick|bet|lock) of (?:the )?(?:day|night)\b|\b(?:best bet|top play) (?:today|tonight)\b/i.test(question)
+    && !/\b(?:parlay|prediction markets?|polymarket|kalshi)\b/i.test(question)) {
+    const scope = researchScope(question);
+    if ((scope.length && !scope.includes('nba')) || interpretation.teams.some(team => team.sport !== 'nba')) {
+      finish({ title: 'Model coverage', summary: 'Verdict’s learning model currently covers NBA moneylines.', related: [] });
+      return;
+    }
+    const nba = boards.find(board => board.sport === 'nba');
+    const requested = liveBookRequest(question, books);
+    const names = interpretation.teams.map(team => team.name);
+    const eligible = (nba?.games ?? []).filter(game => names.every(name => [game.home.name, game.away.name].includes(name)));
+    const priceAge = Date.now() - Date.parse(nba?.fetchedAt);
+    if (!Number.isFinite(priceAge) || priceAge > 300_000 || requested.missing) {
+      finish({ title: 'Current model prices unavailable',
+        summary: requested.missing ? `The current board has no quotes from ${requested.missing}.` : 'Verdict needs a recent NBA odds snapshot to rank today’s picks.', related: [] });
+      return;
+    }
+    return modelLearning.dailyPlay({ games: eligible, books: requested.book ? requested.books : books }).then(finish);
+  }
   if (forecast && !interpretation.ambiguity?.length) {
     const sport = interpretation.sports[0] ?? researchScope(question)[0] ?? turn.priority[0] ?? 'nba';
     return answerForecast(question, { games, sport }).then(finish);
@@ -993,9 +1019,55 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     turn.ready = null;
     updateChatReply(turn);
   }
-  const firstGame = matchupEntries(turn.answer?.related)[0]?.game;
-  if (firstGame && state.page === 'research') void refreshMatchupContext(turn, firstGame);
+  const entries = matchupEntries(turn.answer?.related);
+  if (state.page === 'research') {
+    for (const { game } of turn.answer?.ticket ? entries : entries.slice(0, 1)) void refreshMatchupContext(turn, game);
+  }
   void addOllamaReply(turn);
+}
+
+function refreshModelPage(force = false) {
+  const refresh = modelLearning.refresh(force);
+  render();
+  void refresh.then(() => {
+    if (state.page === 'models') render();
+  });
+}
+
+function modelPage() {
+  const { evaluated, picks, won, graded, units, error, pending, lastLoaded } = modelLearning.snapshot();
+  const history = evaluated?.backtest ?? [];
+  const correct = history.filter(game => game.winner === game.prediction).length;
+  const brier = history.length ? history.reduce((sum, game) =>
+    sum + (game.probability - Number(game.winner === 'home')) ** 2, 0) / history.length : null;
+  const test = history.length ? `<div class="model-table" tabindex="0" aria-label="Backtest game results">
+    <table><thead><tr><th>Game</th><th>Model pick</th><th>Win estimate</th><th>Result</th></tr></thead>
+    <tbody>${history.toReversed().map(game => `<tr>
+      <td><a href="${e(game.source)}" target="_blank" rel="noopener noreferrer">${e(game.away.name)} at ${e(game.home.name)}</a><small>${dateLabel.format(new Date(game.startsAt))}</small></td>
+      <td>${e(game[game.prediction].name)}</td>
+      <td>${asPercent(game.prediction === 'home' ? game.probability : 1 - game.probability, 1)}</td>
+      <td class="${game.winner === game.prediction ? 'model-won' : 'model-lost'}">${game.winner === game.prediction ? 'Won' : 'Lost'}</td>
+    </tr>`).join('')}</tbody></table></div>` : '<p>Backtest results appear once both teams have enough completed games.</p>';
+  const forward = picks.length ? `<div class="model-table" tabindex="0" aria-label="Forward test game results">
+    <table><thead><tr><th>Selection</th><th>Recorded price</th><th>Win estimate</th><th>Result</th></tr></thead>
+    <tbody>${picks.map(pick => `<tr><td>${e(pick.selection)}<small>${dateLabel.format(new Date(pick.recordedAt))} · ${e(pick.away)} at ${e(pick.home)}</small></td>
+      <td>${e(formatOdds(pick.odds))}<small>${e(pick.book)}</small></td><td>${asPercent(pick.probability, 1)}</td>
+      <td class="${pick.result === 'Won' ? 'model-won' : pick.result === 'Lost' ? 'model-lost' : ''}">${typeof pick.source === 'string' && pick.source.startsWith('https://www.espn.com/')
+        ? `<a href="${e(pick.source)}" target="_blank" rel="noopener noreferrer">${e(pick.result)}</a>` : e(pick.result || 'Pending')}</td></tr>`).join('')}</tbody>
+    </table></div>` : '<p>Ask Research for the play of the day to start recording model picks here.</p>';
+  return `${pageTitle('Model Learning', 'NBA Elo moneylines · results, ratings, and tracked picks')}
+    <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
+      : lastLoaded ? `${evaluated.trained} completed games · ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'ESPN results'}</p>
+      <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+    <div class="model-grid">
+      <section class="panel model-panel"><h2>Backtest</h2><p>Past 21 days of NBA winner predictions. Each day uses ratings from earlier days. This test measures prediction accuracy and uses game results only.</p>
+        <dl><div><dt>Games</dt><dd>${history.length}</dd></div><div><dt>Accuracy</dt><dd>${history.length ? asPercent(correct / history.length, 1) : '—'}</dd></div>
+        <div><dt>Brier score</dt><dd>${brier === null ? '—' : brier.toFixed(3)}</dd></div></dl>${test}</section>
+      <section class="panel model-panel"><h2>Forward test</h2><p>Each selection is recorded before tipoff with its original OddsLink price. ESPN final results grade the picks saved in this browser.</p>
+        <dl><div><dt>Graded picks</dt><dd>${graded}</dd></div><div><dt>Win rate</dt><dd>${graded ? asPercent(won / graded, 1) : '—'}</dd></div>
+        <div><dt>Net units</dt><dd>${graded ? `${units > 0 ? '+' : ''}${units.toFixed(2)}u` : '—'}</dd></div></dl>${forward}</section>
+    </div>
+    <details class="panel model-panel model-method"><summary>How the model learns</summary><p>Team ratings start at 1500 and update after each completed game using the difference between the predicted and actual result. Verdict uses the most recent 35 days of ESPN results. A team needs three completed games to qualify. The daily pick is the NBA moneyline with the highest positive estimated return at odds of −150 or better.</p></details>`;
 }
 
 function rail() {
@@ -1014,11 +1086,11 @@ function render() {
     if (turn) turn.detailsOpen = details.open;
   }
   const body = ({
-    odds, research,
+    odds, research, models: modelPage,
     board: workspaces.renderBoard,
   })[page]();
   const chat = page === 'research';
-  const boardOnly = page === 'odds';
+  const boardOnly = page === 'odds' || page === 'models';
   const heading = chat
     ? `<h1 id="chat-title">Research</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span><span class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</span>`
     : `<div class="crumb"><span class="crumb-root">Workspace</span><span aria-hidden="true" class="separator">/</span><strong>${pageLabels[page]}</strong></div>`;
@@ -1212,6 +1284,7 @@ document.addEventListener('click', (event) => {
     if (state.page === 'research') void refreshResearchSources([], true);
     else refreshOddsPage(true);
   }
+  if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
   if (action === 'more-predictions') { state.predictionLimit += 12; render(); }
   if (action === 'books' && state.matchup) {
     state.matchup.showAllBooks = !state.matchup.showAllBooks;
@@ -1306,8 +1379,9 @@ window.addEventListener('popstate', () => {
     void refreshResearchSources();
   }
   if (state.page === 'odds') refreshOddsPage();
+  if (state.page === 'models') refreshModelPage();
 });
-if (['#home', '#models'].includes(location.hash)) history.replaceState(null, '', '#odds');
+if (location.hash === '#home') history.replaceState(null, '', '#odds');
 if (Object.hasOwn(pageLabels, location.hash.slice(1))) state.page = location.hash.slice(1);
 render();
 
@@ -1315,6 +1389,7 @@ if (state.page === 'research') {
   void refreshResearchSources();
   void loadAIStatus();
 } else if (state.page === 'odds') refreshOddsPage();
+else if (state.page === 'models') refreshModelPage();
 setInterval(() => {
   if (document.hidden) return;
   if (state.page === 'research') void refreshResearchSources();

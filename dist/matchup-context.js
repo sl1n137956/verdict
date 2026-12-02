@@ -131,8 +131,10 @@ function normalizeContextEvent(event, sport, config) {
     : config.labels.map(contextKey);
   const scheduled = state?.state === 'pre' && state.completed !== true && competition?.timeValid !== false
     && !/tbd|postpon|cancel|suspend|delay/i.test([state?.name, status].join(' '));
+  const winner = state?.completed === true && state.state === 'post' && !/postpon|cancel|suspend|forfeit/i.test(status ?? '')
+    ? competition.competitors.find(team => team.winner === true)?.homeAway : null;
   return {
-    id, startsAt, status, scheduled, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
+    id, startsAt, status, scheduled, winner, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
     summaryPath: leagueCode ? `soccer/${leagueCode}` : config.path,
   };
 }
@@ -185,13 +187,13 @@ function easternContextDay(time) {
   return `${date.year}${date.month}${date.day}`;
 }
 
-function contextBoard(sport, config, day) {
+function contextBoard(sport, config, day, ttl = 60_000) {
   const url = new URL(`${ESPN_API}/${config.path}/scoreboard`);
   const limit = config.groups ? 240 : 150;
   url.searchParams.set('dates', day);
   url.searchParams.set('limit', limit);
   if (config.groups) url.searchParams.set('groups', config.groups);
-  return contextCache(contextBoards, url.href, 60_000, 20, async () => {
+  return contextCache(contextBoards, url.href, ttl, 64, async () => {
     const payload = await contextJSON(url);
     if (!Array.isArray(payload?.events)) throw new Error('Unexpected ESPN scoreboard format.');
     const events = payload.events.map((event) => normalizeContextEvent(event, sport, config)).filter(Boolean);
@@ -280,6 +282,25 @@ export async function loadMatchupSchedule(sport, { now = Date.now(), hours = 48,
     fetchedAt: metadata.map((entry) => entry?.fetchedAt).filter(Boolean).sort()[0] ?? null,
     status: !boards.length ? 'unavailable' : partial ? 'partial' : 'available',
   };
+}
+
+export async function loadNbaModelResults(now = Date.now()) {
+  const today = easternContextDay(now);
+  const noon = Date.parse(`${today.slice(0, 4)}-${today.slice(4, 6)}-${today.slice(6)}T12:00:00Z`);
+  const days = Array.from({ length: 36 }, (_, index) => easternContextDay(noon - index * 86_400_000));
+  const boards = [];
+  for (let index = 0; index < days.length; index += 6) {
+    const batch = await Promise.all(days.slice(index, index + 6).map((day, offset) =>
+      contextBoard('nba', SUPPORTED_CONTEXT.nba, day, index + offset < 2 ? 60_000 : 3_600_000)));
+    boards.push(...batch);
+  }
+  if (boards.some(board => contextBoardMetadata.get(board)?.capped)) throw new Error('NBA results were incomplete.');
+  return [...new Map(boards.flat().filter(event => ['home', 'away'].includes(event.winner) && Date.parse(event.startsAt) < now)
+    .map(event => [event.id, {
+      id: event.id, startsAt: event.startsAt, day: easternContextDay(Date.parse(event.startsAt)), source: event.source,
+      home: event.teams.find(team => team.side === 'home'), away: event.teams.find(team => team.side === 'away'),
+      winner: event.winner, sport: 'nba',
+    }])).values()];
 }
 
 export function sameScheduledTeams(first, second, sport) {

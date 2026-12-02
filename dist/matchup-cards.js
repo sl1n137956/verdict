@@ -188,7 +188,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, sc
   </section>`;
 }
 
-export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose }) {
+export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false }) {
   if (!entries.length) return '';
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {
@@ -197,8 +197,12 @@ export function renderMatchupCards(entries, { books, readContext, action, panels
     return `<details class="matchup-section matchup-more" data-matchup-extra="${index}"${panels.has('extra:' + index) ? ' open' : ''}>
       <summary>${escape(entry.option.label)} · ${escape(formatOdds(entry.best.odds))}</summary>${card}</details>`;
   }).join('');
-  return renderCard(first, books, readContext(first.game), action, 0, panels, { disclose: stats =>
+  const lead = renderCard(first, books, readContext(first.game), action, 0, panels, { disclose: stats =>
     disclose(stats + (more ? `<div class="matchup-card-stack">${more}</div>` : '')) });
+  if (!showAll || !rest.length) return lead;
+  const legs = rest.map((entry, offset) => renderCard(entry, books, readContext(entry.game), action, offset + 1,
+    panels, { disclose: () => '' })).join('');
+  return `<div class="matchup-card-stack" aria-label="Parlay legs">${lead}${legs}</div>`;
 }
 
 export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set() } = {}) {

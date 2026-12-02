@@ -1,6 +1,6 @@
-:root{color-scheme:dark;--bg:#0a1221;--surface:#121e32;--surface-raised:#192940;--text:#edf4ff;--muted:#a2b3cc;--line:#2a3e58;--accent:#8dbaff;--accent-soft:#1a3151;--dark:#0c1728;--highlight:#a3c8ff;--on-accent:#0e2038;--positive:#72e5ba;--positive-soft:#14372f;--negative:#ffa4a4;--negative-soft:#472633;--warning:#edc780;--warning-soft:#403424;--radius:15px;font-family:"DM Sans",system-ui,sans-serif;font-size:16px;color:var(--text);background:var(--bg)}
+:root{color-scheme:dark;--bg:#0a1221;--surface:#121e32;--surface-raised:#192940;--text:#edf4ff;--muted:#a2b3cc;--line:#2a3e58;--accent:#9acbff;--accent-soft:#1a3151;--dark:#0c1728;--highlight:#b5d9ff;--on-accent:#0e2038;--positive:#63f0af;--positive-soft:#14372f;--negative:#ff8794;--negative-soft:#472633;--warning:#ffd176;--warning-soft:#403424;--radius:15px;font-family:"DM Sans",system-ui,sans-serif;font-size:16px;color:var(--text);background:var(--bg)}
 *{box-sizing:border-box}
-body{margin:0;min-width:320px;background:radial-gradient(ellipse at 80% 0,#12243e 0,transparent 42rem),var(--bg)}
+body{margin:0;min-width:320px;background:radial-gradient(ellipse at 80% 0,#183763 0,transparent 48rem),var(--bg)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{cursor:default;opacity:.55}
@@ -22,7 +22,7 @@ svg.icon{width:19px;height:19px;flex:none;vertical-align:middle}
 .nav-label{color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.125em;padding:0 10px;margin:0 0 6px}
 .nav-button{display:flex;align-items:center;gap:11px;padding:11px 10px;border:1px solid transparent;border-radius:9px;color:#c8d8f0;background:none;text-align:left;font-weight:650;font-size:.91rem;min-height:45px;white-space:nowrap}
 .nav-button:hover{background:var(--surface-raised);color:white}
-.nav-button[aria-current="page"]{color:#d7e8ff;background:#1c3557;border-color:#32557e}
+.nav-button[aria-current="page"]{color:#d7e8ff;background:#244575;border-color:#527eb5}
 .nav-button .icon{width:18px;height:18px}
 .sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:17px 8px 0;display:grid;gap:13px}
 .sidebar-bottom .meta{color:var(--muted);font-size:.75rem}
@@ -142,3 +142,26 @@ main,.right{min-width:0}
 .prediction-row li{display:flex;gap:7px;align-items:center;min-width:0;font-size:.875rem}
 .prediction-row li strong{padding:3px 6px;border-radius:6px;color:var(--accent);background:var(--accent-soft);white-space:nowrap}
 @media(max-width:560px){.prediction-row{gap:8px;padding:10px}.prediction-row>.button{font-size:.74rem}}
+
+.model-toolbar { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:12px; margin-block:10px 16px; color:var(--muted); }
+.model-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.model-panel { padding:clamp(12px,2.5vw,22px); min-width:0; }
+.model-panel h2 { font-family:Manrope,sans-serif; margin-bottom:.45rem; }
+.model-panel p { color:var(--muted); line-height:1.5; }
+.model-panel dl { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+.model-panel dl > div { padding:.5rem .7rem; border-radius:.55rem; background:var(--accent-soft); }
+.model-panel dt { color:var(--muted); font-size:.8rem; }
+.model-panel dd { margin:0; color:var(--accent); font-weight:800; font-variant-numeric:tabular-nums; }
+.model-table { overflow:auto; max-height:30rem; }
+.model-table table { width:100%; border-collapse:collapse; font-size:.86rem; text-align:left; }
+.model-table thead { position:sticky; top:0; background:var(--surface); }
+.model-table :is(td,th) { padding:.55rem; border-bottom:1px solid var(--line); }
+.model-table small { display:block; margin-top:.2rem; color:var(--muted); }
+.model-table .model-won, .model-table .model-won a { color:var(--positive); }
+.model-table .model-lost, .model-table .model-lost a { color:var(--negative); }
+.model-method { margin-top:15px; }
+.model-method summary { cursor:pointer; font-weight:750; }
+.model-method p { margin-top:.65rem; }
+.model-pick-label { margin:0 0 .45rem; padding:.45rem .65rem; border-left:3px solid var(--positive); border-radius:.35rem; color:var(--positive); background:var(--positive-soft); }
+.model-pick-label span { display:block; font-size:.82rem; }
+@media(max-width:850px){.model-grid{grid-template-columns:minmax(0,1fr)}}
