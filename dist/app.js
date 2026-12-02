@@ -1426,6 +1426,10 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (handleLedgerClick(button)) return;
+  if (button.dataset.action === 'import-comparison') {
+    $app.querySelector('#model-comparison-file')?.click();
+    return;
+  }
   if (button.dataset.comparisonMode || button.dataset.comparisonShow) {
     const key = button.dataset.comparisonMode ? 'mode' : 'show';
     const value = button.dataset.comparisonMode ?? button.dataset.comparisonShow;
@@ -1541,7 +1545,10 @@ document.addEventListener('change', async (event) => {
     } catch {
       comparison.notice = 'Choose a valid Verdict ledger JSON file.';
     }
-    if (state.page === 'models') render();
+    if (state.page === 'models') {
+      render();
+      $app.querySelector('[data-action="import-comparison"]')?.focus({ preventScroll: true });
+    }
     return;
   }
   if (event.target.id === 'board-matchup-pick' && state.matchup) {

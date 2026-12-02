@@ -304,3 +304,16 @@ input[type=checkbox]{accent-color:var(--acc)}
 select{appearance:none;-webkit-appearance:none;background-color:var(--inset);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'><rect width='22' height='22' rx='7' fill='%231e3a66'/><path fill='%237dd3fc' d='M6.2 8.6l4.8 4.8 4.8-4.8 1.4 1.4-6.2 6.2-6.2-6.2z'/></svg>");background-repeat:no-repeat;background-position:right 8px center;background-size:22px 22px;border:1px solid var(--line2);border-radius:999px;padding:8px 42px 8px 14px;color:var(--txt);font-weight:600;cursor:pointer}
 select:hover{border-color:rgba(59,130,246,.45)}
 select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px rgba(59,130,246,.14)}
+
+.model-comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .8rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+}
+.model-comparison-actions a.button { text-decoration: none; }
+.model-comparison-notice:empty { margin: 0; }
+.model-comparison-notice:not(:empty) { margin: .45rem 0 0; font-size: .8rem; }

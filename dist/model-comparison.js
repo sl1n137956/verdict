@@ -39,7 +39,11 @@ export function renderComparison(runs, mode, show, sport, notice) {
     <div class="chips" aria-label="Decision type">${control('show','bets','Bets',show==='bets')}${control('show','all','All decisions',show==='all')}</div>
     <p>${show==='all' ? 'Returns for watches and passes are hypothetical. ' : ''}${recent ? 'Latest snapshot shown: ' + escape(new Date(recent).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'})) : 'No snapshots in this view.'}</p>
     <div class="model-grid">${cards}</div>
-    <p role="status">${escape(notice)}</p><p><a href="https://github.com/sl1n137956/verdict/blob/main/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Latest private ledger on GitHub</a></p>
-    <label>Load an updated ledger <input type="file" id="model-comparison-file" accept="application/json,.json"></label>
+    <div class="model-comparison-actions">
+      <button type="button" class="button compact" data-action="import-comparison">Import results</button>
+      <a class="button subtle compact" href="https://github.com/sl1n137956/verdict/blob/main/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Ledger on GitHub</a>
+      <input type="file" id="model-comparison-file" accept="application/json,.json" hidden>
+    </div>
+    <p class="model-comparison-notice" role="status">${escape(notice)}</p>
   </section>`;
 }
