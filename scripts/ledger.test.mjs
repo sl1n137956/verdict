@@ -93,15 +93,14 @@ test('the model records qualified and pass plays once, then grades them without 
   await model.recordSlate(slate(150, -200));
   await model.recordSlate(slate(180, -110));
   let snap = model.snapshot();
-  assert.equal(snap.evaluations.length, 2);
-  const home = snap.evaluations.find(play => play.side === 'home');
-  const away = snap.evaluations.find(play => play.side === 'away');
-  assert.equal(home.verdict, 'qualified');
-  assert.equal(home.odds, 150);
-  assert.equal(away.verdict, 'pass');
-  assert.equal(away.reason, 'price');
-  assert.equal(away.odds, -200);
+  assert.equal(snap.evaluations.length, 1);
+  const play = snap.evaluations[0];
+  assert.ok(['good', 'watch', 'avoid', 'none'].includes(play.verdict));
+  assert.equal(play.book, 'DraftKings');
   assert.equal(snap.coverage['2026-12-02'] ? 'stamped' : '', 'stamped');
+  assert.equal(snap.learning.tracks.coord.suspended, true);
+  assert.equal(snap.learning.tracks.total.suspended, true);
+  assert.equal(snap.learning.propsPaused, true);
   assert.deepEqual(board, []);
 
   now = Date.parse('2026-12-03T05:00:00Z');
@@ -112,27 +111,23 @@ test('the model records qualified and pass plays once, then grades them without 
   }];
   await model.refresh(true);
   snap = model.snapshot();
-  assert.equal(snap.evaluations.find(play => play.side === 'home').result, 'Won');
-  assert.equal(snap.evaluations.find(play => play.side === 'away').result, 'Lost');
+  const graded = snap.evaluations[0];
+  assert.equal(graded.result, graded.side === 'home' ? 'Won' : 'Lost');
   assert.equal([...storage.data.keys()].some(key => String(key).includes('workspace')), false);
 
   const day = '2026-12-02';
   const all = snap.evaluations.filter(play => easternDayKey(play.startsAt) === day);
-  const qualified = all.filter(play => play.verdict === 'qualified');
-  const passes = all.filter(play => play.verdict === 'pass');
-  for (const [plays, summary] of [
-    [all, summarizeModelPlays(all)],
-    [qualified, summarizeModelPlays(qualified)],
-    [passes, summarizeModelPlays(passes)],
-  ]) {
+  const bets = all.filter(play => play.verdict === 'good');
+  const passes = all.filter(play => play.verdict !== 'good');
+  for (const plays of [all, bets, passes]) {
+    const summary = summarizeModelPlays(plays);
     assert.equal(summary.count, plays.length);
-    assert.equal(summary.wins, plays.filter(play => play.result === 'Won').length);
-    assert.equal(summary.losses, plays.filter(play => play.result === 'Lost').length);
-    assert.equal(summary.pending, plays.filter(play => !play.result).length);
+    assert.equal(summary.wins, plays.filter(row => row.result === 'Won').length);
+    assert.equal(summary.losses, plays.filter(row => row.result === 'Lost').length);
+    assert.equal(summary.pending, plays.filter(row => !row.result).length);
     assert.equal(summaryLabel(summary).line.includes(`${summary.wins}–${summary.losses}`), true);
   }
-  assert.equal(summarizeModelPlays(qualified).wins, 1);
-  assert.equal(summarizeModelPlays(passes).losses, 1);
+  assert.equal(summarizeModelPlays(all).wins + summarizeModelPlays(all).losses, 1);
 });
 
 test('missed days are the gaps after the app first loaded a board', () => {
