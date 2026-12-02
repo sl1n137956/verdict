@@ -228,7 +228,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/model-ledger') return serveModelLedger(request, env);
-    if (url.pathname === '/api/research-ai') return handleResearchAi(request, env);
     if (url.pathname === '/api/matchup-context') return handleMatchupContext(request);
     if (url.pathname === '/api/odds' || url.pathname === '/api/predictions') {
       if (request.method !== 'GET') {

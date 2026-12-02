@@ -6,7 +6,6 @@ import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from 
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
-import { buildResearchAIContext, canUseResearchAI, requestResearchAI } from './ollama-research.js';
 import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
@@ -54,7 +53,6 @@ const state = {
   slateRequest: null,
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
   directPredictions: null, targetedPredictions: new Map(), predictionRequest: null, predictionRequestedAt: 0, researchRequest: null,
-  aiStatus: null, aiStatusRequest: null, aiController: null,
   matchupContexts: new Map(), winnerLookups: new Map(),
 };
 const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
@@ -106,7 +104,6 @@ function choosePage(page, options = {}) {
   if (page === 'research') {
     scrollChat();
     void refreshResearchSources();
-    void loadAIStatus();
   }
   if (page === 'odds') refreshOddsPage();
   if (page === 'models') refreshModelPage();
@@ -598,7 +595,7 @@ function chatDisclosure(turn, label, content, card = false, index = 0) {
 }
 
 function chatReply(turn) {
-  const { answer, ai } = turn;
+  const { answer } = turn;
   if (turn.researchStage || !answer) return chatTyping(turn.researchStage || 'Checking live odds…');
   const related = (answer.related ?? []).filter(({ best }) => best?.book);
   const entries = matchupEntries(related);
@@ -611,22 +608,21 @@ function chatReply(turn) {
   const hasSnapshot = (related.length || answer.marketData || answer.title === 'Arbitrage scan') && Number.isFinite(updated.valueOf());
   const source = hasSnapshot ? `<p class="chat-source">OddsLink · <time datetime="${e(updated.toISOString())}">${e(dateLabel.format(updated))}, ${e(timeLabel.format(updated))} ET</time></p>` : '';
   const hasMarkets = Boolean(related.length || sources.length || hasSnapshot);
-  const showResult = (!ai || quotedPayout) && !ticket && points.length > 0
+  const showResult = !ticket && points.length > 0
     && (related.length > 1 || sources.length > 0 || (related.length === 1 && !summary.includes(formatOdds(related[0].best.odds))));
   const ticketText = ticket
     ? `${answer.title} · ${formatOdds(ticket.odds)} theoretical combined odds.${Number.isFinite(ticket.payout) ? ` A ${chatDollars.format(ticket.stake)} practice stake would return ${chatDollars.format(ticket.payout)} if every leg wins.` : ''}`
     : '';
   const answerText = showResult ? points[0] : summary;
-  const [opening, continuation] = chatOpening(ticketText || (quotedPayout ? answerText : ai?.text || answerText));
-  const context = ai || ticket || showResult ? summary : '';
+  const [opening, continuation] = chatOpening(ticketText || answerText);
+  const context = ticket || showResult ? summary : '';
   const remainingPoints = showResult && !continuation ? points.slice(1) : points;
-  const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
+  const credits = attribution + source;
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
     action: matchupAction, readPrice: entry => turn.priceChecks?.get(priceCheckKey(entry)), panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
     disclose: (research, index) => {
       const narrative = index ? '' : [
-        ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
       ].join('');
       const cited = index ? source : credits;
@@ -648,7 +644,10 @@ function chatReply(turn) {
   const fallbackWarning = answer.lean
     ? `<p class="verdict-fallback-warning">${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
     : '';
-  if (cards) return `${ticket || quotedPayout ? message : ''}${ticket || quotedPayout ? '' : matchupLabel}${modelTag}${fallbackWarning}${cards}`;
+  if (cards) {
+    const wantsBreakdown = /\b(?:breakdown|break down|team form|injur(?:y|ies)|lineups?|news)\b/i.test(turn.question);
+    return `${ticket || quotedPayout || wantsBreakdown ? message : matchupLabel}${modelTag}${fallbackWarning}${cards}`;
+  }
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -703,45 +702,6 @@ function resizeComposer(input) {
   if (!input?.style || CSS.supports?.('field-sizing', 'content')) return;
   input.style.height = 'auto';
   input.style.height = `${input.scrollHeight}px`;
-}
-
-function aiStatusLabel() {
-  if (state.aiStatus?.connected) return `Ollama · ${state.aiStatus.model}`;
-  if (state.aiStatus?.configured) return state.aiStatus.failed ? 'Ollama unavailable' : 'Ollama configured';
-  return state.aiStatus ? 'Odds search' : '';
-}
-
-function updateAIStatus() {
-  const label = $app.querySelector('.chat-ai-state');
-  if (label) label.textContent = aiStatusLabel();
-}
-
-async function loadAIStatus() {
-  if (state.aiStatus) return state.aiStatus;
-  if (state.aiStatusRequest) return state.aiStatusRequest;
-  const work = (async () => {
-    try {
-      const result = await fetch('/api/research-ai', {
-        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5_000),
-      });
-      if (result.ok) {
-        const status = await result.json();
-        if (typeof status.configured === 'boolean') {
-          state.aiStatus = { configured: status.configured, model: status.model };
-          updateAIStatus();
-        }
-      }
-    } catch {
-      // Live price research remains available.
-    }
-    return state.aiStatus;
-  })();
-  state.aiStatusRequest = work;
-  try {
-    return await work;
-  } finally {
-    state.aiStatusRequest = null;
-  }
 }
 
 function updateChatReply(turn) {
@@ -809,35 +769,6 @@ function onMatchupToggle({ target }) {
   if (!target.open || !parent.open) return;
   const game = matchupEntries(turn.answer?.related)[index]?.game;
   if (game) void refreshMatchupContext(turn, game);
-}
-
-async function addOllamaReply(turn) {
-  if (!canUseResearchAI(turn.answer)) return;
-  const status = await loadAIStatus();
-  if (!status?.configured || state.chat.at(-1) !== turn) return;
-  state.aiController?.abort();
-  const controller = new AbortController();
-  state.aiController = controller;
-  const { games, books } = researchData(allSports);
-  const context = buildResearchAIContext({
-    answer: turn.answer, games, books, scope: allSports, snapshot: turn.snapshot,
-    matchups: [...(turn.matchupContexts?.values() ?? [])].filter(Boolean),
-  });
-  turn.researchStage = 'Writing the researched reply…';
-  updateChatReply(turn);
-  try {
-    const ai = await requestResearchAI({
-      question: turn.question, context, history: state.chat.slice(-3, -1), signal: controller.signal,
-    });
-    if (!controller.signal.aborted) {
-      if (ai) turn.ai = ai;
-      state.aiStatus.connected = Boolean(ai);
-      state.aiStatus.failed = !ai;
-      updateAIStatus();
-    }
-  } finally {
-    if (state.aiController === controller) state.aiController = null;
-  }
 }
 
 function priceCheckKey({game, market, option}) {
@@ -1123,7 +1054,6 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
       updateChatReply(turn);
       await Promise.allSettled(games.slice(0, 8).map(game => refreshMatchupContext(turn, game)));
     }
-    await addOllamaReply(turn);
   } catch (error) {
     console.warn('Verdict research failed', error.message);
     turn.answer ??= { title: 'Research unavailable', summary: 'Could not complete the research. Please try again.', related: [] };
@@ -1433,7 +1363,7 @@ function render() {
   })[page]();
   const chat = page === 'research';
   const heading = chat
-    ? `<h1 id="chat-title">Verdict</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span><span class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</span>`
+    ? `<h1 id="chat-title">Verdict</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span>`
     : `<div class="crumb"><span class="crumb-root">Workspace</span><span aria-hidden="true" class="separator">/</span><strong>${pageLabels[page]}</strong></div>`;
   const refresh = chat
     ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
@@ -1485,7 +1415,6 @@ function showDialog(title, content, matchup = false) {
 function showAbout() {
   showDialog('Method & sources', `<p>Sportsbook quotes come from the <a href="https://oddslink.app/docs/api-reference/operations/publicboard/" target="_blank" rel="noopener noreferrer">OddsLink public board</a>. The feed aggregates sportsbook prices and reports snapshot and sportsbook update times. Upcoming prices cover up to 36 hours where available.</p>
     <p>The full daily slate also uses the <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> scoreboard. DraftKings moneyline, spread, and total are posted for games the OddsLink board does not list, and OddsLink’s other sportsbooks stay on the games both feeds share. Verdict quotes sportsbooks only, in American odds.</p>
-    <p>Verdict uses the connected Ollama model to explain verified prices when the server is reachable. The exact source quotes stay attached to the answer.</p>
     <p>Matchup cards use exact-line sportsbook quotes for their market estimates. Team form and event updates come from <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> when a matching event is available.</p>
     <p>Suggested plays require −150 or better for each selection.</p>
     <p>Break-even probability equals one divided by decimal odds. No-vig consensus removes each book’s margin before averaging the available probabilities. Prices are grouped by identical outcomes and handicap. The sportsbook controls the price available to a customer.</p>
@@ -1673,7 +1602,6 @@ render();
 
 if (state.page === 'research') {
   void refreshResearchSources();
-  void loadAIStatus();
 } else if (state.page === 'odds') refreshOddsPage();
 else if (state.page === 'models') refreshModelPage();
 refreshModelSlates();

@@ -56,10 +56,9 @@ async function build(outputRoot) {
 
   const workerPath = join(outputRoot, 'dist/server/index.js');
   const manifestOutput = join(outputRoot, manifestPath);
-  const [source, predictionSource, ollamaSource, matchupSource, espnSource] = await Promise.all([
+  const [source, predictionSource, matchupSource, espnSource] = await Promise.all([
     readFile(join(projectRoot, 'worker/index.js'), 'utf8'),
     readFile(join(projectRoot, 'worker/polymarket.js'), 'utf8'),
-    readFile(join(projectRoot, 'worker/ollama.js'), 'utf8'),
     readFile(join(clientRoot, 'matchup-context.js'), 'utf8'),
     readFile(join(clientRoot, 'espn-board.js'), 'utf8'),
   ]);
@@ -68,7 +67,6 @@ async function build(outputRoot) {
     `const ${entry} = (() => {\n${code.replace(/^export (?=(?:async )?function |const )/gm, '')}\nreturn ${entry};\n})();\n`;
   const bundle = `const EMBEDDED_ASSETS = ${JSON.stringify(assets)};\n`
     + scopedSource('fetchPolymarket', predictionSource)
-    + scopedSource('handleResearchAi', ollamaSource)
     + scopedSource('handleMatchupContext', matchupSource)
     + scopedSource('attachEspnScoreboard', espnSource)
     + source;
@@ -85,11 +83,7 @@ async function serve(workerPath, port) {
   const { default: worker } = await import(pathToFileURL(workerPath));
   const origin = `http://127.0.0.1:${port}`;
   const runtime = {
-    VERDICT_OLLAMA_LOCAL: true,
     VERDICT_LEDGER_GITHUB_TOKEN: process.env.VERDICT_LEDGER_GITHUB_TOKEN,
-    VERDICT_OLLAMA_URL: process.env.VERDICT_OLLAMA_URL ?? process.env.LINECRAFT_OLLAMA_URL ?? 'http://127.0.0.1:11434',
-    VERDICT_OLLAMA_TOKEN: process.env.VERDICT_OLLAMA_TOKEN ?? process.env.LINECRAFT_OLLAMA_TOKEN,
-    VERDICT_OLLAMA_MODEL: process.env.VERDICT_OLLAMA_MODEL ?? process.env.LINECRAFT_OLLAMA_MODEL,
   };
   const server = createServer(async (incoming, outgoing) => {
     try {

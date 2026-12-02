@@ -12,14 +12,6 @@ node scripts/build.mjs /tmp/verdict-local --serve 8787
 
 The local server requires outbound HTTPS access to OddsLink and the public Polymarket Gamma and CLOB APIs. The public board does not require an API key.
 
-## Ollama
-
-Set `VERDICT_OLLAMA_URL` to your Ollama server address to enable AI replies. The local server defaults to `http://127.0.0.1:11434` and model `qwen3.5:9b`. Set `VERDICT_OLLAMA_MODEL` to another exact tag from `ollama list` as needed.
-
-For the hosted private Site, configure `VERDICT_OLLAMA_URL` with a reachable HTTPS Ollama relay and store its bearer credential as the server-side `VERDICT_OLLAMA_TOKEN` secret. The hosted worker has no route to the Tailscale-only address. Market research and the practice tracker work when Ollama is unavailable.
-
-The model sees the question, a short conversation excerpt, and the market facts needed to explain the answer. The app renders the original quotes with the answer.
-
 ## Workflows
 
 - **Odds board** shows upcoming games in rolling 24- and 48-hour windows and groups confirmed live games separately. Each matchup shows sportsbook moneylines and matching exchange asks in cents per $1 contract side by side when both are available. Open a matchup to see source names, other markets, and team context. OddsLink supplies sportsbook quotes and ESPN supplements schedules where supported. Individual live quotes outside −10,000 to +10,000 American odds are filtered.
