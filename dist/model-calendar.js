@@ -191,16 +191,18 @@ export function summarizeModelPlays(plays) {
   let losses = 0;
   let pending = 0;
   let staked = 0;
+  let pushes = 0;
   for (const play of plays) {
     if (play.result === 'Won') wins += 1;
     else if (play.result === 'Lost') losses += 1;
+    else if (play.result === 'Push') pushes += 1;
     else { pending += 1; continue; }
     const decimal = americanToDecimal(play.odds);
     if (!Number.isFinite(decimal)) continue;
     staked += 1;
-    profit += play.result === 'Won' ? decimal - 1 : -1;
+    profit += play.result === 'Won' ? decimal - 1 : play.result === 'Lost' ? -1 : 0;
   }
-  return { wins, losses, pending, voids: 0, units: profit, staked, roi: staked ? profit / staked : null, count: plays.length };
+  return { wins, losses, pending, pushes, voids: 0, units: profit, staked, roi: staked ? profit / staked : null, count: plays.length };
 }
 
 export function summarizeTickets(tickets) {
@@ -219,12 +221,12 @@ export function summarizeTickets(tickets) {
 }
 
 export function summaryLabel(summary) {
-  const record = `${summary.wins}–${summary.losses}`;
+  const record = summary.wins + summary.losses + (summary.pushes || 0) ? `${summary.wins}–${summary.losses}${summary.pushes ? `–${summary.pushes}` : ''}` : 'No settled results';
   const units = formatUnits(summary.units);
   const extra = [summary.pending ? `${summary.pending} open` : '', summary.voids ? `${summary.voids} void` : ''].filter(Boolean).join(' · ');
   const roi = Number.isFinite(summary.roi) ? `${(summary.roi * 100).toFixed(1)}% ROI` : '';
   const staked = summary.staked ? `${summary.staked}u staked` : '';
-  const line = [record, units + ' net P&L', roi, staked, extra].filter(Boolean).join(' · ');
+  const line = [record, summary.staked || summary.staked === undefined ? units + ' net P&L' : '', roi, staked, extra].filter(Boolean).join(' · ');
   const tone = summary.units > 0.004 ? 'is-up' : summary.units < -0.004 ? 'is-down' : '';
   return { record, units, extra, line, tone, aria: line };
 }
@@ -241,7 +243,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
         <span class="ledger-num">${number}</span>
         <span class="ledger-record">${escape(label.record)}</span>
-        <span class="ledger-units">${escape(label.units)}</span>
+        ${info.summary.staked || info.summary.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
         ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
         ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
       </button>`;

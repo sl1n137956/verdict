@@ -105,14 +105,14 @@ test('the model records qualified and pass plays once, then grades them without 
 
   now = Date.parse('2026-12-03T05:00:00Z');
   results = [...trainingGames(), {
-    id: 'final', day: '20261202', startsAt: '2026-12-02T23:00:00Z', winner: 'home', sport: 'nba',
+    id: 'final', day: '20261202', startsAt: '2026-12-02T23:00:00Z', winner: 'away', sport: 'nba',
     source: 'https://www.espn.com/nba/game/_/gameId/401999999',
     home: { id: 'bos', name: 'Boston Celtics' }, away: { id: 'nyk', name: 'New York Knicks' },
   }];
   await model.refresh(true);
   snap = model.snapshot();
   const graded = snap.evaluations[0];
-  assert.equal(graded.result, graded.side === 'home' ? 'Won' : 'Lost');
+  assert.equal(graded.result, graded.side === 'away' ? 'Won' : 'Lost');
   assert.equal([...storage.data.keys()].some(key => String(key).includes('workspace')), false);
 
   const day = '2026-12-02';
@@ -125,7 +125,7 @@ test('the model records qualified and pass plays once, then grades them without 
     assert.equal(summary.wins, plays.filter(row => row.result === 'Won').length);
     assert.equal(summary.losses, plays.filter(row => row.result === 'Lost').length);
     assert.equal(summary.pending, plays.filter(row => !row.result).length);
-    assert.equal(summaryLabel(summary).line.includes(`${summary.wins}–${summary.losses}`), true);
+    assert.equal(summaryLabel(summary).record, summary.wins + summary.losses ? [summary.wins, summary.losses].join('–') : 'No settled results');
   }
   assert.equal(summarizeModelPlays(all).wins + summarizeModelPlays(all).losses, 1);
 });

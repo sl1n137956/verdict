@@ -148,10 +148,15 @@ function normalizeContextEvent(event, sport, config) {
     : config.labels.map(contextKey);
   const scheduled = state?.state === 'pre' && state.completed !== true && competition?.timeValid !== false
     && !/tbd|postpon|cancel|suspend|delay/i.test([state?.name, status].join(' '));
+  const completed = state?.completed === true && state.state === 'post'
+    && !/postpon|cancel|suspend|forfeit/i.test(status ?? '');
+  const scores = Object.fromEntries(competition.competitors.map(team =>
+    [team.homeAway, finiteContextScore(team.score?.value ?? team.score)]));
+  const regulation = !/aet|extra time|penalt/i.test([state?.description, state?.detail, state?.shortDetail].join(' '));
   const winner = state?.completed === true && state.state === 'post' && !/postpon|cancel|suspend|forfeit/i.test(status ?? '')
     ? competition.competitors.find(team => team.winner === true)?.homeAway : null;
   return {
-    id, startsAt, status, scheduled, winner, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
+    id, startsAt, status, scheduled, winner, completed, scores, regulation, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
     moneyline: scheduled ? espnMoneyline(competition.odds, sport) : null,
     summaryPath: leagueCode ? `soccer/${leagueCode}` : config.path,
   };
@@ -300,6 +305,21 @@ export async function loadMatchupSchedule(sport, { now = Date.now(), hours = 48,
     fetchedAt: metadata.map((entry) => entry?.fetchedAt).filter(Boolean).sort()[0] ?? null,
     status: !boards.length ? 'unavailable' : partial ? 'partial' : 'available',
   };
+}
+
+export async function loadModelScoreboardResults(sport, now = Date.now()) {
+  const config = SUPPORTED_CONTEXT[sport];
+  const days = Array.from(new Set(Array.from({ length: 8 }, (_, index) =>
+    easternContextDay(now - index * 86_400_000))));
+  const batches = await Promise.allSettled(days.map((day, index) =>
+    contextBoard(sport, config, day, index < 2 ? 60_000 : 900_000)));
+  if (batches.every(batch => batch.status === 'rejected')) throw new Error('ESPN results unavailable.');
+  return [...new Map(batches.flatMap(batch => batch.status === 'fulfilled' ? batch.value : [])
+    .filter(event => event.completed && Date.parse(event.startsAt) < now)
+    .map(event => [event.id, {
+      id: event.id, sport, startsAt: event.startsAt, winner: event.winner, scores: event.scores, regulation: event.regulation,
+      home: event.teams.find(team => team.side === 'home'), away: event.teams.find(team => team.side === 'away'),
+    }])).values()];
 }
 
 export async function loadNbaModelResults(now = Date.now()) {

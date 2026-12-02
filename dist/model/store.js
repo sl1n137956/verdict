@@ -1,6 +1,6 @@
 /** Shared model log. My Board storage is never read or written here. */
 
-import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
+import { loadModelScoreboardResults, sameScheduledTeams } from '../matchup-context.js';
 import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
@@ -15,15 +15,10 @@ export const MODEL_SPORTS = ['nba', 'wnba', 'ncaab', 'nfl', 'ncaaf', 'nhl', 'mlb
 const STORAGE_KEY = 'verdict.verdict-model.v226';
 const sessions = new WeakMap();
 
-const FETCH = {
-  nba: loadNbaModelResults,
-  nfl: loadNflModelResults,
-};
-
 export const TEAM_MODELS = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, {
   label: sport.toUpperCase() === 'NCAAB' ? 'NCAAB' : sport.toUpperCase() === 'NCAAF' ? 'NCAAF' : sport.toUpperCase(),
   testDays: sport === 'nfl' ? 56 : 21,
-  fetchResults: FETCH[sport] || (async () => []),
+  fetchResults: now => loadModelScoreboardResults(sport, now),
 }]));
 TEAM_MODELS.nba.label = 'NBA';
 TEAM_MODELS.nfl.label = 'NFL';
@@ -195,24 +190,42 @@ function slateSignature(games) {
   return hash >>> 0;
 }
 
-function namesMatch(row, result) {
-  const home = result.home?.name || result.home;
-  const away = result.away?.name || result.away;
-  return String(home || '').toLowerCase() === String(row.home || '').toLowerCase()
-    && String(away || '').toLowerCase() === String(row.away || '').toLowerCase();
-}
-
 function gradeRows(rows, results) {
   for (const row of rows) {
-    if (row.res || row.b === 'props') continue;
-    const match = (results || []).find(result => namesMatch(row, result) && result.winner);
-    if (!match) continue;
-    if (row.mk !== 'ml') continue;
-    const won = (row.side === match.winner);
-    row.res = won ? 'win' : 'loss';
-    row.y = won ? 1 : 0;
-    row.g = row.g || Date.now();
-    row.act = match.winner;
+    if (row.b === 'props' || row.res === 'void') continue;
+    const candidates = results.flatMap(result => {
+      if (result.sport && result.sport !== row.sport) return [];
+      const gap = Math.abs(Date.parse(result.startsAt) - row.t);
+      if (!(gap <= 90 * 60_000)) return [];
+      const same = (side, other) => sameScheduledTeams(result[side], row[other], row.sport);
+      if (same('home', 'home') && same('away', 'away')) return [{ result, gap, reversed: false }];
+      if (same('home', 'away') && same('away', 'home')) return [{ result, gap, reversed: true }];
+      return [];
+    }).sort((a, b) => a.gap - b.gap);
+    const [match, other] = candidates;
+    if (!match || other && other.gap - match.gap < 5 * 60_000) continue;
+    const { result, reversed } = match;
+    if (row.sport === 'soccer' && result.regulation === false) continue;
+    const side = row.side ?? row.sd;
+    const actualSide = reversed && ['home', 'away'].includes(side) ? (side === 'home' ? 'away' : 'home') : side;
+    const { home, away } = result.scores ?? {};
+    const scored = Number.isFinite(home) && Number.isFinite(away);
+    let delta;
+    if (row.mk === 'ml' && ['home', 'away', 'draw'].includes(side)) {
+      if (result.winner) delta = Number(actualSide === result.winner) * 2 - 1;
+      else if (scored && home === away) delta = row.sport === 'soccer' ? actualSide === 'draw' ? 1 : -1 : 0;
+    } else if (scored && Number.isFinite(row.pt) && Number.isInteger(row.pt * 2)) {
+      if (row.mk === 'total' && ['under', 'over'].includes(side)) {
+        delta = (home + away - row.pt) * (side === 'over' ? 1 : -1);
+      } else if (['sp', 'spread'].includes(row.mk) && ['home', 'away'].includes(side)) {
+        delta = (home - away) * (actualSide === 'home' ? 1 : -1) + row.pt;
+      }
+    }
+    if (!Number.isFinite(delta)) continue;
+    row.res = delta > 0 ? 'win' : delta < 0 ? 'loss' : 'push';
+    row.y = delta === 0 ? null : Number(delta > 0);
+    row.g ||= Date.now();
+    row.act = result.winner;
   }
 }
 
@@ -596,7 +609,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
 
   async function refresh(force = false) {
     if (!fetchResults) return null;
-    if (pending) return null;
+    if (pending || !force && lastLoaded && clock() - lastLoaded < 90_000) return null;
     pending = true;
     try {
       results = await fetchResults(clock());
