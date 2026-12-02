@@ -185,6 +185,11 @@
   white-space: nowrap;
 }
 
+@media (max-width: 390px) {
+  .odds-game-team:has(.is-paired) { grid-template-columns: auto minmax(0, 1fr); row-gap: 3px; }
+  .odds-game-team > .is-paired { grid-column: 2; justify-self: start; }
+}
+
 .odds-game-main.has-ring {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

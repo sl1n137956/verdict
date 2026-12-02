@@ -360,32 +360,32 @@ function boardForm(entry, context) {
   return { support, risks, take };
 }
 
-function renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask, winSignal }) {
+function renderBoardTake(game, { entry, books, context, action, panels, details, ask, winSignal, contracts }) {
   const evidence = entry ? buildMatchupEvidence(entry, books) : null;
   const signal = winSignal ?? (game ? matchupWinSignal(game, books, { context }) : null);
   const [favorite, chance] = Object.entries(signal?.chances ?? {}).sort((left, right) => right[1] - left[1])[0] ?? [];
-  const teamSide = entry?.market.type === 'moneyline' && ['away', 'home'].includes(entry.option.id) ? entry.option.id
-    : ['away', 'home'].includes(favorite) ? favorite : 'home';
-  const quote = entry?.market.type === 'moneyline' ? entry.best : signal?.prices[teamSide];
+  const selectedSide = entry?.market.type === 'moneyline' ? entry.option.id
+    : favorite ?? ['home', 'away', 'draw'].find(side => contracts[side]) ?? 'home';
+  const teamSide = selectedSide === 'draw' ? 'home' : selectedSide;
+  const quote = entry?.market.type === 'moneyline' ? entry.best : signal?.prices[selectedSide];
+  const contract = !entry || entry.market.type === 'moneyline' ? contracts[selectedSide] : undefined;
+  const sources = [entry?.best.book.name ?? quote?.book, contract?.source].filter(Boolean).join(' / ');
+  const pairedPrice = [entry ? formatOdds(entry.best.odds) : quote && formatOdds(quote.odds), contract?.text].filter(Boolean).join(' / ');
+  const selection = entry?.option.label ?? (selectedSide === 'draw' ? 'Draw' : `${game?.[selectedSide]?.name} ML`);
   const favoriteLabel = favorite === 'draw' ? 'Draw' : game?.[favorite]?.code ?? game?.[favorite]?.name;
-  const price = entry ? `<div class="matchup-offer"><div><small>${escape(entry.market.label)} · ${escape(entry.best.book.name)}</small>
-    <h3>${escape(entry.option.label)}</h3></div><strong class="matchup-price">${escape(formatOdds(entry.best.odds))}</strong></div>`
-    : exchange ? `<div class="matchup-offer"><div><small>${escape(exchange.source)} · Contract buy prices</small><h3>${escape(exchange.label)}</h3></div></div>
-      <ul class="matchup-books">${exchange.outcomes.map(row => `<li><span>${escape(row.label)}</span><strong>${escape(row.price)}</strong></li>`).join('')}</ul>
-      ${oddsTime(exchange.fetchedAt) ? `<p class="chat-source">Quote snapshot · ${escape(oddsTime(exchange.fetchedAt))}</p>` : ''}`
-    : quote ? `<div class="matchup-offer"><div><small>Moneyline · ${escape(quote.book)}</small><h3>${escape(game[teamSide].name)} ML</h3></div>
-      <strong class="matchup-price">${escape(formatOdds(quote.odds))}</strong></div>`
-    : '<p class="matchup-insight">Sportsbook odds have not posted for this matchup.</p>';
+  const price = pairedPrice
+    ? `<div class="matchup-offer"><div><small>${escape(entry?.market.label ?? 'Moneyline')} · ${escape(sources)}</small>
+      <h3>${escape(selection)}</h3></div><strong class="matchup-price">${escape(pairedPrice)}</strong></div>`
+    : '<p class="matchup-insight">Winner prices have not posted for this matchup.</p>';
   const { support, risks, take } = boardForm(entry, context);
-  const footer = exchange ? `<div class="matchup-actions"><a class="button compact" href="${escape(exchange.href)}" target="_blank" rel="noopener noreferrer">Open exchange</a>${exchange.ask}</div>`
-    : `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;
+  const footer = `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;
   return `<section class="matchup-card verdict-board-take" data-matchup-index="0" aria-label="Matchup breakdown">
     ${game ? `${matchupHead(game)}<div class="matchup-intro">${matchupTeams(game, context, true)}
       <div class="matchup-ring${Number.isFinite(chance) ? '' : ' is-unpriced'}" role="img" aria-label="${escape(Number.isFinite(chance) ? `${favoriteLabel} ${percentage(chance)} · ${signal.source}` : 'Win estimate unavailable')}"${Number.isFinite(chance) ? ` style="--chance:${(chance * 100).toFixed(2)}%"` : ''}>
         <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${escape(Number.isFinite(chance) ? signal.impliedOnly ? 'Implied' : favoriteLabel : 'No line')}</small></div></div></div>
       ${teamSnapshot(game, context, signal, teamSide)}` : ''}
     ${price}${footer}
-    ${!exchange && (!entry || entry.market.type === 'moneyline') ? playRating(game, context, teamSide, quote) : ''}
+    ${!entry || entry.market.type === 'moneyline' ? playRating(game, context, selectedSide, quote) : ''}
     <section class="matchup-insight verdict-take"><h4>✦ Verdict read</h4><p>${escape(take)}</p></section>
     ${evidence?.outcomes.length || support.length || risks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
       ${evidence ? marketSplit(evidence) : ''}
@@ -397,8 +397,8 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
   </section>`;
 }
 
-export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set(), boardTake = false, details, exchange, ask, winSignal } = {}) {
-  if (boardTake) return renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask, winSignal });
+export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set(), boardTake = false, details, ask, winSignal, contracts = {} } = {}) {
+  if (boardTake) return renderBoardTake(game, { entry, books, context, action, panels, details, ask, winSignal, contracts });
   if (!game?.away?.name || !game?.home?.name) return '';
   if (entry?.game && entry.game.id === game.id && entry.market && entry.option && entry.best) {
     const card = renderCard({ ...entry, game }, books, context, action, 0, panels, { scheduleFallback: true });
