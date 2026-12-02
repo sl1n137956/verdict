@@ -1,5 +1,6 @@
 import { americanToDecimal, formatOdds, isPlayableOdds } from './engine.js';
 import { summarizeUnits } from './prop-model.js';
+import { mainLineRows } from './model/learn.js';
 
 const views = ['Daily', 'Monthly', 'Yearly'];
 const easternDay = new Intl.DateTimeFormat('en-CA', {
@@ -61,7 +62,12 @@ function netClass(value) {
   return value > 0 ? 'is-up' : 'is-down';
 }
 
+function countablePick(pick) {
+  return pick && !pick.alt && !pick.yes && !pick.milestone && pick.main !== false;
+}
+
 export function renderModelCalendar(calendar, recordedPicks, label) {
+  recordedPicks = (recordedPicks || []).filter(countablePick);
   const [year, month] = calendar.date.split('-').map(Number);
   const grouped = new Map();
   for (const pick of recordedPicks) {
@@ -186,13 +192,19 @@ export function missedDays(monthKey, coverage, evaluationDays, todayKey) {
 }
 
 export function summarizeModelPlays(plays) {
+  const list = mainLineRows((plays || []).filter(countablePick).map(play => ({
+    ...play,
+    ev: play.ev ?? play.gameId,
+    pt: play.pt ?? play.point ?? play.line,
+    pr: play.pr ?? play.odds ?? play.price,
+  })));
   let profit = 0;
   let wins = 0;
   let losses = 0;
   let pending = 0;
   let staked = 0;
   let pushes = 0;
-  for (const play of plays) {
+  for (const play of list) {
     if (play.result === 'Won') wins += 1;
     else if (play.result === 'Lost') losses += 1;
     else if (play.result === 'Push') pushes += 1;
@@ -202,22 +214,23 @@ export function summarizeModelPlays(plays) {
     staked += 1;
     profit += play.result === 'Won' ? decimal - 1 : play.result === 'Lost' ? -1 : 0;
   }
-  return { wins, losses, pending, pushes, voids: 0, units: profit, staked, roi: staked ? profit / staked : null, count: plays.length };
+  return { wins, losses, pending, pushes, voids: 0, units: profit, staked, roi: staked ? profit / staked : null, count: list.length };
 }
 
 export function summarizeTickets(tickets) {
+  const list = (tickets || []).filter(countablePick);
   let units = 0;
   let wins = 0;
   let losses = 0;
   let pending = 0;
   let voids = 0;
-  for (const ticket of tickets) {
+  for (const ticket of list) {
     if (ticket.status === 'won') { wins += 1; units += Number(ticket.decimal) - 1; }
     else if (ticket.status === 'lost') { losses += 1; units -= 1; }
     else if (ticket.status === 'void') voids += 1;
     else pending += 1;
   }
-  return { wins, losses, pending, voids, units, count: tickets.length };
+  return { wins, losses, pending, voids, units, count: list.length };
 }
 
 export function summaryLabel(summary) {

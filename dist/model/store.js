@@ -5,7 +5,7 @@ import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
 import { starsFromEdge } from './strength.js';
-import { defaultLearnState, summarizeRows, mainRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
+import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
 import { seedHistoryAsync } from './specialists.js';
 import { answerModelQuestion } from './ask.js';
 import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
@@ -234,7 +234,7 @@ function rollTracks(state) {
     sharp: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
     model: state.rows.filter(row => row.ms === 'model'),
     coord: state.rows.filter(row => row.ms === 'coord'),
-    props: state.shadow,
+    props: mainLineRows(state.shadow),
   };
   for (const [key, list] of Object.entries(groups)) {
     const sum = summarizeRows(list);
@@ -260,7 +260,7 @@ function rollTracks(state) {
 }
 
 function runLearners(state, now) {
-  const graded = state.rows.filter(row => row.res === 'win' || row.res === 'loss');
+  const graded = mainLineRows(state.rows).filter(row => row.res === 'win' || row.res === 'loss');
   const days = new Set(graded.map(row => pacificDayKey(row.t))).size;
   const band = learnBand(graded.filter(row => row.v === 'good'), state.learn.band);
   if (band.adopted) {
@@ -268,7 +268,7 @@ function runLearners(state, now) {
     state.learn.prev = { ...(state.learn.prev || {}), band: { ...state.learn.band } };
     state.learn.band = { lo: band.lo, hi: band.hi, at: now };
   }
-  const props = propsRetune(state.shadow.map(row => ({ ...row, s: 'sb', p: row.p, res: row.res, pr: row.pr, g: row.g, alt: row.alt })), state.learn.props.thr, {
+  const props = propsRetune(mainLineRows(state.shadow).map(row => ({ ...row, s: 'sb', p: row.p, res: row.res, pr: row.pr, g: row.g, alt: row.alt, yes: row.yes })), state.learn.props.thr, {
     prevSignature: state.learn.props.sig, lastAt: state.learn.props.at, now,
   });
   if (!props.skipped && props.adopted) {
@@ -554,9 +554,9 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
 
   function learningView(state) {
     const rows = rowsForSport(state);
-    const shadow = !sport || sport === 'all' || sport === 'props'
+    const shadow = mainLineRows(!sport || sport === 'all' || sport === 'props'
       ? state.shadow
-      : state.shadow.filter(row => row.sport === sport || row.l === sport);
+      : state.shadow.filter(row => row.sport === sport || row.l === sport));
     const groups = {
       sharp: mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
       model: rows.filter(row => row.ms === 'model'),
@@ -588,9 +588,10 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
 
   function snapshot() {
     const state = bag.state;
-    const sportRows = onePerBet(rowsForSport(state));
-    const visible = sport === 'props' ? state.shadow : sportRows;
-    const evaluations = (sport === 'props' ? state.shadow.map(row => ({
+    const sportRows = onePerBet(mainLineRows(rowsForSport(state)));
+    const visibleShadow = mainLineRows(state.shadow);
+    const visible = sport === 'props' ? visibleShadow : sportRows;
+    const evaluations = (sport === 'props' ? visibleShadow.map(row => ({
       ...toEvaluation({ ...row, home: row.pn, away: row.k, sd: row.sd, mk: row.k, sport: row.l, v: 'watch', reason: 'Props paused — tracking in shadow' }),
       verdict: 'watch', selection: `${row.pn || 'Player'} ${row.k} ${row.sd} ${row.pt}`,
     })) : visible.map(toEvaluation));

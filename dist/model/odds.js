@@ -136,3 +136,63 @@ export function sharpWeight(book) {
 export function isPinnacle(book) {
   return /pinnacle/i.test(String(book || ''));
 }
+
+/** How far an American price sits from the even −110 juice. */
+export function juiceDistance(price) {
+  const fair = imp(-110);
+  const chance = imp(price);
+  if (fair == null || chance == null) return Infinity;
+  return Math.abs(chance - fair);
+}
+
+/** Sum of both sides' distance from −110/−110. Lower is the more balanced two-way line. */
+export function pairBalance(left, right) {
+  const a = juiceDistance(left);
+  const b = juiceDistance(right);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return Infinity;
+  return a + b;
+}
+
+function lineKey(point) {
+  const n = Number(point);
+  if (!Number.isFinite(n)) return '';
+  const rounded = Math.round((Object.is(n, -0) ? 0 : n) * 1000) / 1000;
+  return String(rounded);
+}
+
+/**
+ * Pick the single main line from complete two-way pairs.
+ * The point the most books post wins. A tie goes to the pair closest to −110/−110.
+ * `pairs` items: { line, balance, book, ...payload }.
+ */
+export function chooseMainLine(pairs) {
+  const byLine = new Map();
+  for (const pair of pairs || []) {
+    if (!pair || !Number.isFinite(Number(pair.line)) || !Number.isFinite(pair.balance)) continue;
+    const key = lineKey(pair.line);
+    const book = String(pair.book ?? '');
+    const cell = byLine.get(key) || { line: Number(key), count: 0, balance: Infinity, books: new Set(), pairs: [] };
+    if (!cell.books.has(book)) {
+      cell.books.add(book);
+      cell.count += 1;
+    }
+    if (pair.balance < cell.balance) cell.balance = pair.balance;
+    const previous = cell.pairs.find(item => item.book === book);
+    if (!previous) cell.pairs.push({ ...pair, book });
+    else if (pair.balance < previous.balance) cell.pairs[cell.pairs.indexOf(previous)] = { ...pair, book };
+    byLine.set(key, cell);
+  }
+  let best = null;
+  for (const cell of byLine.values()) {
+    if (!best) {
+      best = cell;
+      continue;
+    }
+    const tighter = cell.balance < best.balance - 1e-9;
+    const sameJuice = Math.abs(cell.balance - best.balance) <= 1e-9;
+    const nearerPickem = Math.abs(cell.line) < Math.abs(best.line) - 1e-9
+      || (Math.abs(Math.abs(cell.line) - Math.abs(best.line)) <= 1e-9 && cell.line < best.line);
+    if (cell.count > best.count || (cell.count === best.count && (tighter || (sameJuice && nearerPickem)))) best = cell;
+  }
+  return best;
+}
