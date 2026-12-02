@@ -113,19 +113,11 @@ function quoteMarkup(evidence) {
   }).join('')}</ul>`;
 }
 
-function quoteList(evidence, index, panels) {
-  const offers = quoteMarkup(evidence);
-  if (!offers) return '';
-  return detailPanel('quotes', 'Sportsbook prices · ' + evidence.offers.length, offers, index, panels);
-}
-
-function alternateList(evidence, index, panels, inline = false) {
+function alternateList(evidence) {
   if (!evidence.alternateLines.length) return '';
   const lines = evidence.alternateLines.map(({ label, bestOffer }) =>
     `<li><span>${escape(label)}<small>${escape(bestOffer.book.name)}</small></span><strong>${escape(formatOdds(bestOffer.odds))}</strong></li>`).join('');
-  const body = `<ul class="matchup-books">${lines}</ul>`;
-  return inline ? `<section class="matchup-context-group"><h4>Alternate lines</h4>${body}</section>`
-    : detailPanel('alternates', 'Alternate lines', body, index, panels);
+  return `<section class="matchup-context-group"><h4>Alternate lines</h4><ul class="matchup-books">${lines}</ul></section>`;
 }
 
 function injuryParts(note) {
@@ -179,7 +171,7 @@ function injuryRow(note) {
   return `<li class="form-injury">${name}${pill}${meta ? `<span class="form-injury-meta">${meta}</span>` : ''}</li>`;
 }
 
-function contextSection(context, entry, index, panels, inline = false) {
+function contextSection(context, entry) {
   const { source, event, teams, notes } = context ?? {};
   const otherNotes = [['lineup', 'Lineups'], ['news', 'Matchup news']].flatMap(([type, label]) => {
     const items = (notes ?? []).filter(note => note.type === type && note.title);
@@ -207,8 +199,7 @@ function contextSection(context, entry, index, panels, inline = false) {
       <p class="form-source">${sourceLink || 'Source · ESPN'}</p></div>`
     : context === undefined ? '<p role="status">Checking matchup context…</p>'
       : '<p>ESPN matchup context is unavailable for this event.</p>';
-  return inline ? (context === null ? '' : `<section class="matchup-context-group form-updates"><h4>Team form &amp; updates</h4>${body}</section>`)
-    : detailPanel('context', '<span aria-hidden="true">🗞️</span> Team form &amp; updates', body, index, panels);
+  return `<section class="matchup-context-group form-updates"><h4>Team form &amp; updates</h4>${body}</section>`;
 }
 
 function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false } = {}) {
@@ -228,11 +219,11 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     <div class="matchup-evidence">${factorPanel('support', 'Market signals', evidence.supporting)}
       ${factorPanel('risk', 'Risk checks', evidence.cautions)}</div>
     ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
-  const prices = quoteList(evidence, index, panels);
   const offers = quoteMarkup(evidence);
   const priceSection = offers ? `<section class="research-pick-section"><h3>Sportsbook prices · ${evidence.offers.length}</h3>${offers}</section>` : '';
-  const alternates = alternateList(evidence, index, panels, Boolean(disclose));
-  const form = contextSection(context, entry, index, panels, Boolean(disclose));
+  const extraOdds = priceSection + alternateList(evidence);
+  const additional = extraOdds ? detailPanel('additional', 'Additional odds', extraOdds, index, panels) : '';
+  const form = contextSection(context, entry);
   const head = matchupHead(game);
   const intro = `<div class="matchup-intro">
       ${matchupTeams(game, context, scheduleFallback)}
@@ -248,7 +239,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const quick = `<div class="matchup-quick matchup-actions">${disclose ? breakEvenLabel : ''}${floor}</div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
   if (disclose) {
-    const detail = disclose(priceSection, analysis + alternates + form + extraResearch, index);
+    const detail = disclose(analysis + form + extraResearch, index);
     const expanded = Boolean(panels?.has?.(index + ':open'));
     const cue = expanded ? 'Hide details' : 'Details';
     return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" aria-label="${label} research">
@@ -259,11 +250,11 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
-      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">${statGrid}${detail}</div></div>
+      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">${statGrid}${detail}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
-    ${head}${intro}${offer}${quick}${statGrid}${analysis}${prices}${alternates}${form}
+    ${head}${intro}${offer}${quick}${statGrid}${analysis}${form}${additional}
   </section>`;
 }
 
@@ -353,8 +344,8 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
       ${factorPanel('support', 'Reasons to consider it', support)}
       ${factorPanel('risk', 'What could go wrong', risks)}
     </section>` : ''}
+    ${game ? contextSection(context, entry) : ''}
     ${details ? detailPanel('additional', 'Additional odds', details, 0, panels) : ''}
-    ${game ? contextSection(context, entry, 0, panels) : ''}
   </section>`;
 }
 
@@ -368,6 +359,6 @@ export function renderBoardMatchupCard(game, { entry, books = [], context, actio
   return `<section class="matchup-card" data-matchup-index="0" aria-label="${escape(game.away.name)} versus ${escape(game.home.name)} research">
     ${matchupHead(game)}${matchupTeams(game, context, true)}
     <p class="matchup-insight">Sportsbook odds have not posted for this matchup.</p>
-    ${contextSection(context, null, 0, panels)}
+    ${contextSection(context, null)}
   </section>`;
 }

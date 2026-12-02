@@ -662,7 +662,7 @@ function chatReply(turn) {
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
     action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
-    disclose: (prices, research, index) => {
+    disclose: (research, index) => {
       const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
@@ -674,7 +674,7 @@ function chatReply(turn) {
         ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
       const odds = narrative || cited
         ? `<section class="research-pick-section"><h3>Odds and sources</h3>${narrative}${cited}</section>` : '';
-      return `${model}${odds}${prices}${matchup}`;
+      return `${model}${matchup}${odds}`;
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
@@ -822,15 +822,16 @@ function rememberChatDisclosure(turn, details) {
 function onMatchupToggle({ target }) {
   if (!target.matches?.('details') || !target.isConnected) return;
   const parent = target.closest('[data-chat-details]');
-  const turn = state.chat.find(item => item.id === Number(parent?.dataset.chatDetails));
+  const reply = target.closest('[id^="chat-reply-"]');
+  const turnId = Number(parent?.dataset.chatDetails ?? reply?.id.slice('chat-reply-'.length));
+  const turn = state.chat.find(item => item.id === turnId);
   if (!turn) return;
-  let index = Number(parent.dataset.chatIndex ?? 0);
   if (target === parent) rememberChatDisclosure(turn, parent);
   else {
     const { matchupPanel, matchupExtra } = target.dataset;
     if (!matchupPanel && !matchupExtra) return;
     const card = target.closest('[data-matchup-index]');
-    index = Number(matchupExtra ?? card?.dataset.matchupIndex ?? 0);
+    const index = Number(matchupExtra ?? card?.dataset.matchupIndex ?? 0);
     const panel = matchupExtra ? 'extra:' + index : card ? index + ':' + matchupPanel : matchupPanel;
     turn.matchupPanels ??= new Set();
     if (target.open) turn.matchupPanels.add(panel);
