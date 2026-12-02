@@ -15,7 +15,6 @@ import { createModelLearning, TEAM_MODELS } from './model-learning.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 
 const iconPaths = {
-  brand: '<path d="m3 16 5-5 4 4 8-9m-5 0h5v5"/>',
   odds: '<path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-6"/><path d="M17 6h3v3"/>',
   chat: '<path d="M20 11a7 7 0 0 1-7 7H7l-4 3V11a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7Z"/><path d="M8 9h7m-7 4h5"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
@@ -663,14 +662,18 @@ function chatReply(turn) {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
     action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
     disclose: (prices, research, index) => {
-      const notes = index ? '' : [
+      const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
       ].join('');
-      return chatDisclosure(turn, 'Odds and sources', `${prices}
-        <details class="matchup-section" data-matchup-panel="research"${turn.matchupPanels?.has(index + ':research') ? ' open' : ''}>
-          <summary>Matchup research</summary><div class="matchup-research-body">${research}${notes ? `<div class="matchup-notes">${notes}</div>` : ''}</div>
-        </details>${index ? source : credits}`, true, index);
+      const cited = index ? source : credits;
+      const model = !index && Number.isFinite(answer.modelProbability)
+        ? `<section class="research-pick-section research-pick-model"><h3>Model play of the day</h3><p><strong>${e(answer.modelLabel ?? 'NBA Elo')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p></section>` : '';
+      const matchup = research.trim()
+        ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
+      const odds = narrative || cited
+        ? `<section class="research-pick-section"><h3>Odds and sources</h3>${narrative}${cited}</section>` : '';
+      return `${model}${odds}${prices}${matchup}`;
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
@@ -1217,7 +1220,7 @@ function render() {
   const refresh = chat
     ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
     : page === 'odds' ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh odds" title="Refresh odds"${oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}</button>` : '';
-  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark">${icon('brand')}</span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
+  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark"><img src="./icon-192.png" alt="" width="36" height="36"></span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
     <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
     <div class="sidebar-bottom"><span class="meta">Practice workspace</span></div></aside>
     <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}<button class="button compact ticket-jump" data-action="ticket" aria-label="Open practice ticket">${icon('ticket')} ${workspaces.ticketCount()}</button><button class="button compact" data-action="import">${icon('photo')} Import<span class="desktop-only"> slip</span></button></div></header>
@@ -1226,6 +1229,28 @@ function render() {
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;
   if (thread) resizeComposer($app.querySelector('#research-question'));
+}
+
+function setResearchPickExpanded(card, open) {
+  const reply = card.closest('[id^="chat-reply-"]');
+  const turn = state.chat.find(item => item.id === Number(reply?.id.slice('chat-reply-'.length)));
+  if (!turn) return;
+  const index = card.dataset.matchupIndex ?? '0';
+  turn.matchupPanels ??= new Set();
+  const key = `${index}:open`;
+  if (open) turn.matchupPanels.add(key);
+  else turn.matchupPanels.delete(key);
+  card.classList.toggle('is-expanded', open);
+  const more = card.querySelector('.research-pick-more');
+  if (more) more.inert = !open;
+  const cue = open ? 'Hide details' : 'Details';
+  const label = (card.getAttribute('aria-label') || 'this pick').replace(/ research$/, '');
+  const detailsButton = card.querySelector('.matchup-details-cue');
+  if (detailsButton) detailsButton.textContent = cue;
+  card.querySelectorAll('[data-research-pick-toggle]').forEach(button => {
+    button.setAttribute('aria-expanded', String(open));
+    if (button.classList.contains('matchup-card-hit')) button.setAttribute('aria-label', `${cue} for ${label}`);
+  });
 }
 
 function showDialog(title, content, matchup = false) {
@@ -1358,6 +1383,19 @@ document.addEventListener('click', (event) => {
     $dialog.close();
     return;
   }
+  const slipButton = event.target.closest('button[data-price], button[data-parlay]');
+  const pickCard = event.target.closest('.is-pick-compact');
+  if (pickCard) {
+    const toggle = event.target.closest('[data-research-pick-toggle]');
+    const interactive = event.target.closest('a, button, input, textarea, select, summary, label');
+    const expanded = pickCard.classList.contains('is-expanded');
+    if (interactive && !toggle) event.stopPropagation();
+    else if (!expanded || toggle || event.target.closest('.matchup-pick-header')) {
+      setResearchPickExpanded(pickCard, !expanded);
+      return;
+    }
+  }
+  if (slipButton?.closest('.is-pick-compact')) event.stopPropagation();
   const button = event.target.closest('button');
   if (!button) return;
   const { page, sport, hours, game, prediction, market, ask, price, parlay, action, oddsView } = button.dataset;

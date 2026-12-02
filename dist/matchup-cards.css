@@ -653,3 +653,169 @@ table.matchup-books {
   .matchup-deep { gap: .58rem; }
   .matchup-deep .matchup-card { --card-gutter: .62rem; }
 }
+
+.matchup-card.is-pick-compact {
+  position: relative;
+  gap: .55rem;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 18px;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.matchup-card.is-pick-compact.is-expanded { cursor: default; }
+.matchup-pick-header { min-width: 0; }
+.is-expanded .matchup-pick-header { position: relative; cursor: pointer; }
+
+.matchup-card.is-pick-compact::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: 4px;
+  background: linear-gradient(180deg, #7decc0, #2f9d73);
+  content: "";
+  pointer-events: none;
+}
+
+.matchup-card.is-pick-compact:has(.matchup-ring.is-coral)::before {
+  background: linear-gradient(180deg, #ffc1c1, #d57871);
+}
+
+.matchup-card.is-pick-compact:not(.is-expanded):hover,
+.matchup-card.is-pick-compact:has(.matchup-card-hit:focus-visible),
+.matchup-card.is-pick-compact:has(.matchup-details-cue:focus-visible) {
+  border-color: rgba(120, 179, 226, .62);
+  background: linear-gradient(180deg, #1d314d 0%, #15263a 100%);
+  box-shadow: 0 0 0 1px rgba(120, 179, 226, .28), var(--shadow);
+}
+
+.matchup-card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+}
+
+.matchup-card-hit:focus { outline: none; }
+
+.is-pick-compact .matchup-quick .chat-actions,
+.is-pick-compact .matchup-quick .button,
+.is-pick-compact .matchup-floor {
+  position: relative;
+  z-index: 2;
+}
+
+.is-pick-compact .matchup-league {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.35rem;
+  padding: .05rem .5rem;
+  border: 1px solid rgba(120, 179, 226, .35);
+  border-radius: 999px;
+  background: rgba(120, 179, 226, .12);
+  letter-spacing: .08em;
+}
+
+.is-pick-compact .matchup-ring {
+  width: 4.85rem;
+  background: conic-gradient(from -90deg, var(--positive) var(--chance), var(--negative) 0);
+  box-shadow: 0 0 16px rgba(54, 182, 136, .18);
+}
+
+.is-pick-compact .matchup-ring-label > :is(strong, b) {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.matchup-details-cue {
+  position: relative;
+  z-index: 2;
+  margin: -.1rem 0 -.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ea0b8;
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.is-pick-compact:hover .matchup-details-cue,
+.is-pick-compact:has(.matchup-card-hit:focus-visible) .matchup-details-cue { color: var(--acc-hi); }
+
+.research-pick-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  opacity: 0;
+  transition: grid-template-rows .24s ease, opacity .2s ease;
+}
+
+.is-pick-compact:not(.is-expanded) .research-pick-more { margin-top: -.55rem; }
+
+.is-pick-compact.is-expanded .research-pick-more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.research-pick-more-inner {
+  display: grid;
+  gap: .7rem;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.is-expanded .research-pick-more-inner { overflow: visible; }
+.is-expanded .matchup-stats > div { min-height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .research-pick-more { transition: none; }
+}
+
+.research-pick-section {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  padding: .85rem .95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(8, 18, 32, .55);
+}
+
+.research-pick-section > h3 {
+  margin: 0;
+  color: var(--acc-hi);
+  font: 750 .74rem/1.3 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.research-pick-model {
+  border-left: 3px solid var(--good);
+  background: var(--good-bg);
+}
+
+.research-pick-model > h3 {
+  color: #60be99;
+  font-size: .92rem;
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+
+.research-pick-section > .matchup-books {
+  max-height: 16.5rem;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.research-pick-section .chat-reply-points { margin-top: 0; }
+.research-pick-section .chat-source { margin-top: .15rem; }

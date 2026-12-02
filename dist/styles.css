@@ -40,8 +40,8 @@ svg.icon{width:19px;height:19px;flex:none;vertical-align:middle}
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:218px minmax(0,1fr);min-height:100vh}
 .sidebar{background:linear-gradient(180deg,#122850,#0c1424);border-right:1px solid rgba(59,122,235,.16);color:var(--txt);min-height:100vh;position:sticky;top:0;align-self:start;height:100dvh;padding:28px 16px 18px;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .brand{background:none;border:0;color:var(--txt);text-align:left;display:flex;align-items:center;gap:10px;padding:0 8px}
-.brand-mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;overflow:hidden;padding:0;color:transparent;background:#071433 url("./icon-192.png") center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 6px 18px -6px rgba(37,99,235,.55);flex:0 0 36px}
-.brand-mark .icon{width:23px;height:23px;opacity:0}
+.brand-mark{width:36px;height:36px;border-radius:10px;overflow:hidden;padding:0;flex:0 0 36px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 6px 18px -6px rgba(37,99,235,.55)}
+.brand-mark img{display:block;width:36px;height:36px;object-fit:cover;border-radius:10px}
 .brand strong{font:650 15px/1.1 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .brand small{display:block;color:var(--mut);font-size:9.5px;margin-top:2px;letter-spacing:.22em;font-weight:500;text-transform:uppercase}
 .nav{display:grid;gap:5px;margin-top:35px}

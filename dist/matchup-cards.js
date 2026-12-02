@@ -102,12 +102,17 @@ function detailPanel(name, label, content, index, panels) {
   return `<details class="matchup-section" data-matchup-panel="${name}"${panels.has(index + ':' + name) ? ' open' : ''}><summary>${label}</summary>${content}</details>`;
 }
 
-function quoteList(evidence, index, panels) {
+function quoteMarkup(evidence) {
   if (!evidence.offers.length) return '';
-  const offers = `<ul class="matchup-books">${evidence.offers.map(({ book, odds, quotedAt, selected }) => {
+  return `<ul class="matchup-books">${evidence.offers.map(({ book, odds, quotedAt, selected }) => {
       const time = oddsTime(quotedAt);
       return `<li${selected ? ' class="is-selected"' : ''}><span>${escape(book.name)}${time ? `<small>${escape(time)}</small>` : ''}</span><strong>${escape(formatOdds(odds))}</strong></li>`;
   }).join('')}</ul>`;
+}
+
+function quoteList(evidence, index, panels) {
+  const offers = quoteMarkup(evidence);
+  if (!offers) return '';
   return detailPanel('quotes', 'Sportsbook prices · ' + evidence.offers.length, offers, index, panels);
 }
 
@@ -166,30 +171,49 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const share = outcomes.length ? Math.min(100, Math.max(0, marketChance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
   const floor = isPlayableOdds(best.odds) ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
-  const stats = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
+  const statGrid = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
-      <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>
-    ${marketSplit(evidence)}
+      <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
+  const analysis = `${marketSplit(evidence)}
     <div class="matchup-evidence">${factorPanel('support', '📊', 'Market signals', evidence.supporting)}
       ${factorPanel('risk', '⚠️', 'Risk checks', evidence.cautions)}</div>
     ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
   const prices = quoteList(evidence, index, panels);
+  const offers = quoteMarkup(evidence);
+  const priceSection = offers ? `<section class="research-pick-section"><h3>Sportsbook prices · ${evidence.offers.length}</h3>${offers}</section>` : '';
   const alternates = alternateList(evidence, index, panels, Boolean(disclose));
   const form = contextSection(context, entry, index, panels, Boolean(disclose));
-  return `<section class="matchup-card${disclose ? ' is-chat-result' : ''}" data-matchup-index="${index}" aria-label="${escape(game.away.name)} versus ${escape(game.home.name)} research">
-    ${matchupHead(game)}
-    <div class="matchup-intro">
+  const head = matchupHead(game);
+  const intro = `<div class="matchup-intro">
       ${matchupTeams(game, context, scheduleFallback)}
       ${share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" aria-label="${percentage(marketChance)} no-vig estimate">
         <div class="matchup-ring-label"><strong>${percentage(marketChance)}</strong><small>Market</small></div></div>`}
-    </div>
-    <div class="matchup-offer">
+    </div>`;
+  const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
       <strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
-    </div>
-    <div class="matchup-quick matchup-actions">${disclose && Number.isFinite(breakEven) && settlement !== 'push'
-      ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : ''}${floor}</div>
-    ${disclose ? disclose(prices, stats + alternates + form + extraResearch, index) : stats + prices + alternates + form}
+    </div>`;
+  const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
+    ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
+  const quick = `<div class="matchup-quick matchup-actions">${disclose ? breakEvenLabel : ''}${floor}</div>`;
+  const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
+  if (disclose) {
+    const detail = disclose(priceSection, analysis + alternates + form + extraResearch, index);
+    const expanded = Boolean(panels?.has?.(index + ':open'));
+    const cue = expanded ? 'Hide details' : 'Details';
+    return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" aria-label="${label} research">
+      <div class="matchup-pick-header">
+        <button type="button" class="matchup-card-hit" data-research-pick-toggle aria-expanded="${expanded}" aria-label="${cue} for ${label}"></button>
+        ${head}${intro}
+      </div>
+      ${offer}
+      <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
+      ${quick}
+      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">${statGrid}${detail}</div></div>
+    </section>`;
+  }
+  return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
+    ${head}${intro}${offer}${quick}${statGrid}${analysis}${prices}${alternates}${form}
   </section>`;
 }
 
