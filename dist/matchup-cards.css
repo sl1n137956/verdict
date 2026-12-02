@@ -911,14 +911,28 @@ table.matchup-books {
 .form-result.is-win { color: #60be99; background: rgba(54, 182, 136, .16); }
 .form-result.is-loss { color: #ffa4a4; background: rgba(224, 95, 85, .16); }
 .form-result.is-tie { color: var(--card-muted); background: rgba(255, 255, 255, .06); }
-.form-game-main { min-width: 0; }
-.form-game-main, .form-game a {
+.form-game-main {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  min-width: 0;
+  color: var(--card-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+.form-game a.form-game-main:hover { color: var(--acc-hi); }
+.form-opponent {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.form-game a { display: block; color: var(--card-text); font-weight: 650; text-decoration: none; }
-.form-game a:hover { color: var(--acc-hi); }
+.form-score {
+  flex-shrink: 0;
+  color: var(--card-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .form-game time { color: var(--card-muted); font-size: .68rem; text-align: right; white-space: nowrap; }
 .form-injury-list, .form-note-list { display: grid; margin: 0; padding: .15rem .7rem .35rem; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: rgba(8, 18, 32, .45); }
 .form-injury, .form-note-list > li {

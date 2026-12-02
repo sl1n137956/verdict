@@ -155,13 +155,18 @@ function recentTeamCard(team) {
   const marginClass = margin > 0 ? 'is-positive' : margin < 0 ? 'is-negative' : '';
   const games = team.recent.map(game => {
     const score = [game.scoreFor, game.scoreAgainst].every(Number.isFinite) ? `${game.scoreFor}–${game.scoreAgainst}` : '';
-    const matchup = `${game.opponent}${score ? ` ${score}` : ''}`;
-    const linked = providerLink(game.url, matchup) || escape(matchup);
+    const href = safeProviderUrl(game.url, ['www.espn.com', 'espn.com', 'site.api.espn.com']);
+    const opponent = `<span class="form-opponent">${escape(game.opponent)}</span>`;
+    const scoreMarkup = score ? `<span class="form-score">${escape(score)}</span>` : '';
+    const matchup = `${opponent}${scoreMarkup}`;
+    const linked = href
+      ? `<a class="form-game-main" href="${escape(href)}" target="_blank" rel="noopener noreferrer">${matchup}</a>`
+      : `<span class="form-game-main">${matchup}</span>`;
     const played = new Date(game.date ?? NaN);
     const date = Number.isFinite(played.valueOf()) ? gameDay.format(played) : '';
     const place = game.side === 'away' ? 'Away' : 'Home';
     const result = ['W', 'L', 'T'].includes(game.result) ? game.result : '–';
-    return `<li class="form-game"><span class="form-result ${resultClass(game.result)}" aria-label="${result === 'W' ? 'Win' : result === 'L' ? 'Loss' : 'Tie'}">${escape(result)}</span><span class="form-place">${place}</span><span class="form-game-main">${linked}</span>${date ? `<time datetime="${escape(played.toISOString())}">${escape(date)}</time>` : ''}</li>`;
+    return `<li class="form-game"><span class="form-result ${resultClass(game.result)}" aria-label="${result === 'W' ? 'Win' : result === 'L' ? 'Loss' : 'Tie'}">${escape(result)}</span><span class="form-place">${place}</span>${linked}${date ? `<time datetime="${escape(played.toISOString())}">${escape(date)}</time>` : ''}</li>`;
   }).join('');
   return `<article class="form-team-card"><header class="form-team-head"><strong>${escape(team.name)}</strong><span class="form-chip">${wins} of last ${team.recent.length} won</span>${margin === null ? '' : `<span class="form-chip ${marginClass}">${escape(points.format(margin))} avg. margin</span>`}</header><ul class="form-games">${games}</ul></article>`;
 }
