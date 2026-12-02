@@ -1,5 +1,5 @@
 import { americanToDecimal, isPlayableOdds } from './engine.js';
-import { loadMatchupSchedule } from './matchup-context.js';
+import { estimateProp as estimateCase, propFeatures } from './model/props.js';
 
 export const PROP_STATS = {
   points: 'Points', totalRebounds: 'Rebounds', assists: 'Assists', threes: 'Made threes',
@@ -9,12 +9,20 @@ const minimum = 5;
 const windowSize = 8;
 
 export function estimateProp(rows, line) {
-  const sample = rows.slice(-windowSize);
+  const sample = rows.filter(row => row.minutes == null || row.minutes >= 8);
   if (sample.length < minimum) return null;
-  const overs = sample.filter(row => row.value > line).length;
-  const over = (overs + 1) / (sample.length + 2);
-  return { over, side: over >= .5 ? 'Over' : 'Under', sample: sample.length,
-    average: sample.reduce((total, row) => total + row.value, 0) / sample.length };
+  const recent = sample.slice(-windowSize);
+  const feat = propFeatures(recent.map(row => ({ ...row, minutes: row.minutes ?? null })), 'pts', line, true);
+  const over = estimateCase(feat);
+  if (over == null) return null;
+  return { over, side: over >= .5 ? 'Over' : 'Under', sample: recent.length,
+    average: feat.l10avg ?? recent.reduce((total, row) => total + row.value, 0) / recent.length };
+}
+
+function espnTeamId(team) {
+  const id = team && typeof team === 'object' ? team.id : team;
+  const text = String(id ?? '');
+  return /^\d+$/.test(text) ? text : '';
 }
 
 export function parsePlayerLog(payload, stat, now = Date.now()) {
@@ -35,7 +43,7 @@ export function parsePlayerLog(payload, stat, now = Date.now()) {
         const minutes = Number.parseFloat(row.stats?.[minutesColumn]);
         if (!/^\d+$/.test(id) || !Number.isFinite(starts) || starts >= now || !['W','L','T'].includes(event?.gameResult)
           || raw === null || raw === undefined || raw === '' || !Number.isInteger(value) || value < 0 || !(minutes > 0)) continue;
-        games.set(id, { id, starts, value, team: String(event.team ?? ''), opponent: event.opponent?.displayName ?? '' });
+        games.set(id, { id, starts, value, team: espnTeamId(event?.team), opponent: event.opponent?.displayName ?? '' });
       }
     }
   }
@@ -87,24 +95,9 @@ export async function evaluatePlayerProp({ player, stat, line, track, odds }, no
     const actual = logsByStat.get(pick.stat)?.find(row => row.id === pick.event);
     return actual ? { ...pick, actual: actual.value, result: (actual.value > pick.line) === (pick.side === 'Over') ? 'Won' : 'Lost' } : pick;
   });
-  let tracking = '';
-  if (track) {
-    if (estimate.over === .5) {
-      savePicks(picks);
-      return { id, stat, line, estimate, backtest, picks, tracking: 'The model is even on this line, so it did not record a side.' };
-    }
-    const team = logs.at(-1).team;
-    const schedule = await loadMatchupSchedule('nba', { now, hours: 48 });
-    const game = schedule.games.find(item => team && [item.home.espnId, item.away.espnId].includes(team) && Date.parse(item.startsAt) > Date.now());
-    if (!game) tracking = 'No upcoming game matched the player’s latest ESPN team within 48 hours.';
-    else {
-      const probability = estimate.side === 'Over' ? estimate.over : 1 - estimate.over;
-      if (!picks.some(row => row.player === id && row.event === game.espnId && row.stat === stat && row.line === line)) {
-        picks = [{ player: id, event: game.espnId, date: game.startsAt, stat, line, side: estimate.side, probability, odds }, ...picks].slice(0, 250);
-      }
-      tracking = `Forward pick recorded for ${game.away.name} vs ${game.home.name}.`;
-    }
-  }
   savePicks(picks);
+  const tracking = track || stat === 'points'
+    ? 'Props are in shadow mode, so this read is not a live pick. NBA points are never published as picks.'
+    : 'Props are in shadow mode. This calculator does not publish a pick.';
   return { id, stat, line, estimate, backtest, picks, tracking };
 }

@@ -13,6 +13,7 @@ const MIME_TYPES = {
   '.gz': 'application/gzip',
   '.html': 'text/html; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
   '.js': 'text/javascript; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
@@ -48,7 +49,8 @@ async function build(outputRoot) {
     if (!type) throw new Error(`No content type defined for ${path}.`);
     const route = '/' + relative(clientRoot, path).split(sep).join('/');
     const bytes = await readFile(path);
-    assets[route] = type.startsWith('text/') ? { type, text: bytes.toString('utf8') } : { type, base64: bytes.toString('base64') };
+    const textLike = type.startsWith('text/') || type.includes('json');
+    assets[route] = textLike ? { type, text: bytes.toString('utf8') } : { type, base64: bytes.toString('base64') };
   }
   if (!Object.hasOwn(assets, '/index.html')) throw new Error('Missing client index.html.');
 

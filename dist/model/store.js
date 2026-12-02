@@ -1,0 +1,397 @@
+/** Shared model log. My Board storage is never read or written here. */
+
+import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
+import { quotesFromGame, evaluateSlate } from './pipeline.js';
+import { pacificDayKey, units, PROPS_PAUSE_AT } from './odds.js';
+import { defaultLearnState, summarizeRows, mainRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
+import { seedHistory } from './specialists.js';
+import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
+import { decideProp } from './props.js';
+
+export const MODEL_SPORTS = ['nba', 'wnba', 'ncaab', 'nfl', 'ncaaf', 'nhl', 'mlb', 'soccer'];
+const STORAGE_KEY = 'verdict.verdict-model.v226';
+const sessions = new WeakMap();
+
+const FETCH = {
+  nba: loadNbaModelResults,
+  nfl: loadNflModelResults,
+};
+
+export const TEAM_MODELS = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, {
+  label: sport.toUpperCase() === 'NCAAB' ? 'NCAAB' : sport.toUpperCase() === 'NCAAF' ? 'NCAAF' : sport.toUpperCase(),
+  testDays: sport === 'nfl' ? 56 : 21,
+  fetchResults: FETCH[sport] || (async () => []),
+}]));
+TEAM_MODELS.nba.label = 'NBA';
+TEAM_MODELS.nfl.label = 'NFL';
+TEAM_MODELS.nhl.label = 'NHL';
+TEAM_MODELS.mlb.label = 'MLB';
+TEAM_MODELS.wnba.label = 'WNBA';
+TEAM_MODELS.ncaab.label = 'College basketball';
+TEAM_MODELS.ncaaf.label = 'College football';
+TEAM_MODELS.soccer.label = 'Soccer';
+
+function emptyTracks() {
+  return {
+    sharp: { name: 'Main Game Picks', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
+    model: { name: 'Model-only games', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '9–10, −4.81u in v226' },
+    coord: { name: 'Coordinator', suspended: true, why: 'Auto-suspended at −10u. A new version does not auto-unsuspend.', w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '22–35, −14.77u' },
+    ml: { name: 'Moneyline specialist', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
+    spread: { name: 'Spread specialist', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '1–4, −3.09u' },
+    total: { name: 'Totals specialist', suspended: true, why: 'Auto-suspended at −10u. A new version does not auto-unsuspend.', w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '21–31, −11.68u' },
+    props: { name: 'Props shadow', suspended: true, shadow: true, why: 'Paused since Nov 25, 2026, 4:00 PM PT. Tracking only.', w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '193–139, +29.39u' },
+  };
+}
+
+function fresh() {
+  return {
+    rows: [],
+    shadow: [],
+    learn: defaultLearnState(),
+    tracks: emptyTracks(),
+    coverage: {},
+    pod: { history: {}, named: [] },
+    propsPaused: true,
+    pauseAt: PROPS_PAUSE_AT,
+    artifacts: false,
+  };
+}
+
+function load(storage) {
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (!raw) return fresh();
+    const parsed = JSON.parse(raw);
+    const base = fresh();
+    return {
+      ...base,
+      ...parsed,
+      learn: { ...base.learn, ...(parsed.learn || {}) },
+      tracks: { ...base.tracks, ...(parsed.tracks || {}) },
+      coverage: parsed.coverage || {},
+      rows: Array.isArray(parsed.rows) ? parsed.rows : [],
+      shadow: Array.isArray(parsed.shadow) ? parsed.shadow : [],
+    };
+  } catch {
+    return fresh();
+  }
+}
+
+function sessionFor(storage) {
+  const store = storage || globalThis.localStorage;
+  if (!store) return { state: fresh(), persist() {} };
+  let bag = sessions.get(store);
+  if (!bag) {
+    bag = { state: load(store) };
+    bag.persist = () => {
+      try { store.setItem(STORAGE_KEY, JSON.stringify(bag.state)); } catch { /* keep this session */ }
+    };
+    sessions.set(store, bag);
+  }
+  return bag;
+}
+
+let artifactPromise = null;
+async function loadArtifacts(state) {
+  if (state.pack || state.artifacts === 'missing') return state.pack || null;
+  if (!artifactPromise) {
+    artifactPromise = (async () => {
+      const base = '/models/';
+      const names = ['specialists_v1.json', 'paper_v1.json', 'hist_nba.json', 'hist_nhl.json', 'hist_nfl.json', 'hist_ncaab.json'];
+      const fetched = await Promise.all(names.map(async name => {
+        const response = await fetch(base + name, { credentials: 'omit' });
+        if (!response.ok) throw new Error(name);
+        return response.json();
+      }));
+      const [specialists, paper, nba, nhl, nfl, ncaab] = fetched;
+      return {
+        models: specialists.models,
+        paper: paper.models,
+        nfl: specialists.nfl_static,
+        season: specialists.nfl_static?.season || 2026,
+        states: {
+          nba: seedHistory('nba', nba),
+          nhl: seedHistory('nhl', nhl),
+          nfl: seedHistory('nfl', nfl),
+          ncaab: seedHistory('ncaab', ncaab),
+        },
+      };
+    })().catch(() => null);
+  }
+  const pack = await artifactPromise;
+  state.pack = pack;
+  state.artifacts = pack ? true : 'missing';
+  return pack;
+}
+
+function namesMatch(row, result) {
+  const home = result.home?.name || result.home;
+  const away = result.away?.name || result.away;
+  return String(home || '').toLowerCase() === String(row.home || '').toLowerCase()
+    && String(away || '').toLowerCase() === String(row.away || '').toLowerCase();
+}
+
+function gradeRows(rows, results) {
+  for (const row of rows) {
+    if (row.res || row.b === 'props') continue;
+    const match = (results || []).find(result => namesMatch(row, result) && result.winner);
+    if (!match) continue;
+    if (row.mk !== 'ml') continue;
+    const won = (row.side === match.winner);
+    row.res = won ? 'win' : 'loss';
+    row.y = won ? 1 : 0;
+    row.g = row.g || Date.now();
+    row.act = match.winner;
+  }
+}
+
+function rollTracks(state) {
+  const groups = {
+    sharp: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
+    model: state.rows.filter(row => row.ms === 'model'),
+    coord: state.rows.filter(row => row.ms === 'coord'),
+    props: state.shadow,
+  };
+  for (const [key, list] of Object.entries(groups)) {
+    const sum = summarizeRows(list);
+    const track = state.tracks[key];
+    track.w = sum.w;
+    track.l = sum.l;
+    track.u = Math.round(sum.u * 100) / 100;
+    track.n = sum.n;
+    const reason = trackShouldSuspend(track);
+    if (reason && !track.ownerUnlock) {
+      track.suspended = true;
+      track.why = reason === 'units' ? 'Auto-suspended at −10u' : 'Auto-suspended after 4 losing weeks';
+    }
+    track.proof = proofChecklist(track);
+  }
+  for (const key of ['ml', 'spread', 'total']) {
+    const list = state.rows.filter(row => row.ms === 'coord' && row.sp === key);
+    const sum = summarizeRows(list);
+    Object.assign(state.tracks[key], { w: sum.w, l: sum.l, u: Math.round(sum.u * 100) / 100, n: sum.n, proof: proofChecklist({ ...state.tracks[key], ...sum }) });
+    const reason = trackShouldSuspend(state.tracks[key]);
+    if (reason && !state.tracks[key].ownerUnlock) state.tracks[key].suspended = true;
+  }
+}
+
+function runLearners(state, now) {
+  const graded = state.rows.filter(row => row.res === 'win' || row.res === 'loss');
+  const days = new Set(graded.map(row => pacificDayKey(row.t))).size;
+  const band = learnBand(graded.filter(row => row.v === 'good'), state.learn.band);
+  if (band.adopted) {
+    state.learn.log.unshift({ at: now, what: 'band', from: `${state.learn.band.lo}/${state.learn.band.hi}`, to: `${band.lo}/${band.hi}`, why: '60-day band improved' });
+    state.learn.prev = { ...(state.learn.prev || {}), band: { ...state.learn.band } };
+    state.learn.band = { lo: band.lo, hi: band.hi, at: now };
+  }
+  const props = propsRetune(state.shadow.map(row => ({ ...row, s: 'sb', p: row.p, res: row.res, pr: row.pr, g: row.g, alt: row.alt })), state.learn.props.thr, {
+    prevSignature: state.learn.props.sig, lastAt: state.learn.props.at, now,
+  });
+  if (!props.skipped && props.adopted) {
+    state.learn.log.unshift({ at: now, what: 'props threshold', from: state.learn.props.thr, to: props.thr, why: 'Hold-out hit rate and ROI improved' });
+    state.learn.props = { thr: props.thr, sig: props.signature, at: now };
+  } else if (props.signature) state.learn.props.sig = props.signature;
+  const seg = segmentDecision({
+    good: { n: graded.filter(row => row.v === 'good').length, shr: shrunk(summarizeRows(graded.filter(row => row.v === 'good')).u, graded.length) },
+    watch: { n: 0, roi: 0, shr: 0 },
+  }, { activeDays: days });
+  if (seg?.move === 'demote') state.learn.moves = { ...state.learn.moves };
+  state.learn.log = state.learn.log.slice(0, 40);
+}
+
+function toRow(play, now) {
+  return {
+    b: 'games', s: 'sb', l: play.league, ev: play.ev, t: play.t, at: now,
+    v: play.verdict, mk: play.mk, sd: play.side, side: play.side, pt: play.point,
+    pr: play.price, p: play.est != null ? Math.round(play.est * 10000) / 10000 : null,
+    nv: play.nv, mp: play.modelP ?? null, e: play.edgeSharp ?? play.modelEdge ?? play.edge,
+    str: play.str, ms: play.ms || (play.verdict === 'good' ? 'sharp' : ''),
+    sp: play.sp || '',
+    home: play.home?.name, away: play.away?.name,
+    reason: play.reason, stars: play.stars, playableText: play.playableText,
+    fair: play.nv, sport: play.sport,
+  };
+}
+
+function toEvaluation(row) {
+  const result = row.res === 'win' ? 'Won' : row.res === 'loss' ? 'Lost' : row.res === 'push' ? 'Push' : row.res === 'void' ? 'Void' : '';
+  return {
+    id: `g|${row.ev}|${row.mk}|${row.sd}`,
+    sport: row.sport, gameId: String(row.ev), side: row.sd,
+    home: row.home, away: row.away,
+    selection: `${row.sd === 'home' ? row.home : row.sd === 'away' ? row.away : row.sd === 'over' ? 'Over' : row.sd === 'under' ? 'Under' : row.sd} · ${row.mk === 'ml' ? 'moneyline' : row.mk}`,
+    startsAt: new Date(row.t || Date.now()).toISOString(),
+    odds: row.lpr ?? row.pr, book: 'DraftKings',
+    probability: row.p, expectedReturn: row.e, verdict: row.v, reason: row.reason || '',
+    recordedAt: new Date(row.at || Date.now()).toISOString(),
+    result, mk: row.mk, fair: row.nv, edge: row.e, stars: row.stars,
+    playableText: row.playableText, ms: row.ms, cooled: cooled(row),
+    lock: row.lkd ? { price: row.lpr ?? row.pr, call: row.sv, mins: row.lmn } : null,
+    day: pacificDayKey(row.t || row.at),
+    label: `${row.away} at ${row.home} · ${row.mk} ${row.sd}`,
+  };
+}
+
+export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[sport]?.fetchResults, clock = Date.now, storage } = {}) {
+  const config = TEAM_MODELS[sport] || { label: sport, testDays: 21 };
+  const bag = sessionFor(storage);
+  let results = [];
+  let error = '';
+  let pending = false;
+  let lastLoaded = 0;
+
+  function snapshot() {
+    const state = bag.state;
+    const sportRows = onePerBet(state.rows.filter(row => !sport || row.sport === sport || sport === 'props'));
+    const visible = sport === 'props' ? state.shadow : sportRows;
+    const evaluations = (sport === 'props' ? state.shadow.map(row => ({
+      ...toEvaluation({ ...row, home: row.pn, away: row.k, sd: row.sd, mk: row.k, sport: row.l, v: 'watch', reason: 'Props paused — tracking in shadow' }),
+      verdict: 'watch', selection: `${row.pn || 'Player'} ${row.k} ${row.sd} ${row.pt}`,
+    })) : visible.map(toEvaluation));
+    const graded = evaluations.filter(play => play.result === 'Won' || play.result === 'Lost');
+    const won = graded.filter(play => play.result === 'Won').length;
+    const profit = graded.reduce((sum, play) => sum + (play.result === 'Won' ? units('win', play.odds) : 0), 0);
+    const main = summarizeRows(mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row)));
+    return {
+      evaluated: { trained: results.length, backtest: [] },
+      picks: evaluations.filter(play => play.verdict === 'good'),
+      evaluations, won, graded: graded.length, units: profit - (graded.length - won),
+      profit, loss: graded.length - won, lastLoaded, error, pending,
+      coverage: sport === 'props' ? state.coverage : Object.fromEntries(Object.entries(state.coverage).filter(([key]) => key.endsWith(`|${sport}`) || !key.includes('|')).map(([key, value]) => [key.split('|')[0], value])),
+      learning: {
+        tracks: state.tracks,
+        calibration: calibrationBuckets(state.rows.filter(row => row.y === 0 || row.y === 1).map(row => ({ p: row.p, y: row.y }))),
+        params: state.learn,
+        log: state.learn.log,
+        band: state.learn.band,
+        propsPaused: state.propsPaused,
+        pauseAt: state.pauseAt,
+        artifacts: state.artifacts,
+        main,
+        shadow: summarizeRows(state.shadow),
+        pod: state.pod.named,
+      },
+    };
+  }
+
+  async function refresh(force = false) {
+    if (!fetchResults) return null;
+    if (pending) return null;
+    pending = true;
+    try {
+      results = await fetchResults(clock());
+      gradeRows(bag.state.rows, results);
+      rollTracks(bag.state);
+      lastLoaded = clock();
+      error = '';
+      bag.persist();
+      return { trained: results.length, backtest: [] };
+    } catch {
+      error = 'ESPN results are temporarily unavailable. Refresh to try again.';
+      return null;
+    } finally {
+      pending = false;
+    }
+  }
+
+  async function recordSlate({ games, books } = {}, force = false) {
+    if (!Array.isArray(games) || !Array.isArray(books)) return snapshot();
+    if (sport === 'mma' || sport === 'tennis') return snapshot();
+    await refresh(force);
+    const pack = await loadArtifacts(bag.state).catch(() => null);
+    const now = clock();
+    const adapted = games.filter(game => game && !game.inPlay).map(game => ({
+      ...game,
+      quotes: quotesFromGame(game, books),
+      started: game.inPlay || Date.parse(game.startsAt) <= now,
+      league: game.league || game.sport,
+    }));
+    let plays = [];
+    try {
+      plays = evaluateSlate(adapted, {
+        now,
+        learn: bag.state.learn,
+        specialists: pack,
+        suspended: {
+          coord: bag.state.tracks.coord.suspended,
+          total: bag.state.tracks.total.suspended,
+          spread: bag.state.tracks.spread.suspended,
+          ml: bag.state.tracks.ml.suspended,
+        },
+      });
+    } catch (cause) {
+      error = 'The model could not read this board.';
+      console.warn('Verdict model', cause);
+      return snapshot();
+    }
+    const incoming = plays.map(play => toRow(play, now));
+    const minsOf = play => (play.t - now) / 60000;
+    for (const row of incoming) {
+      const mins = (row.t - now) / 60000;
+      if (lockWindow(mins) && row.pr != null) Object.assign(row, applyLock(row, { mins, price: row.pr, call: row.v, at: now }));
+    }
+    bag.state.rows = onePerBet([...bag.state.rows, ...incoming]);
+    const samples = plays.filter(play => qualifiesGame(play, bag.state.learn.pod || POD_PRIOR)).map(play => ({
+      id: `g|${play.ev}|${play.mk}|${play.side}`,
+      ok: true,
+      mins: minsOf(play),
+      score: (play.est || 0) + (play.edgeSharp || 0),
+      board: 'G',
+    }));
+    const pod = podUpdate(bag.state.pod.history, samples, { now, cap: bag.state.learn.pod?.capG || 4, bar: (bag.state.learn.pod || POD_PRIOR).G.p });
+    bag.state.pod = { history: pod.history, named: [...pod.named] };
+    for (const row of bag.state.rows) if (pod.named.has(`g|${row.ev}|${row.mk}|${row.sd}`)) row.pod = 1;
+    const day = pacificDayKey(now);
+    bag.state.coverage[`${day}|${sport}`] = new Date(now).toISOString();
+    gradeRows(bag.state.rows, results);
+    runLearners(bag.state, now);
+    rollTracks(bag.state);
+    bag.persist();
+    return snapshot();
+  }
+
+  async function dailyPlay({ games, books }) {
+    const snap = await recordSlate({ games, books });
+    const choice = snap.evaluations.filter(play => play.verdict === 'good')
+      .sort((a, b) => (b.expectedReturn || 0) - (a.expectedReturn || 0))[0];
+    if (!choice) return { title: 'No model play today', summary: `No ${config.label} side cleared the DraftKings price, the −250 floor, and the fair-line bar.`, related: [] };
+    return {
+      title: 'Model play of the day',
+      summary: `${config.label} rates this the strongest DraftKings price versus the no-vig fair line.`,
+      modelLabel: `${config.label} games model`,
+      modelProbability: choice.probability,
+      related: [],
+      points: [
+        choice.playableText || '',
+        choice.reason || '',
+      ].filter(Boolean),
+    };
+  }
+
+  function rollback() {
+    const prev = bag.state.learn.prev;
+    if (!prev) return snapshot();
+    bag.state.learn = { ...bag.state.learn, ...prev, prev: null };
+    bag.state.learn.log.unshift({ at: clock(), what: 'rollback', from: '', to: 'previous', why: 'Restored the prior parameters' });
+    bag.persist();
+    return snapshot();
+  }
+
+  function unlock(track) {
+    const row = bag.state.tracks[track];
+    if (!row?.proof?.ready) return snapshot();
+    row.ownerUnlock = true;
+    row.suspended = false;
+    row.why = 'Owner unlocked after the 300-bet checklist';
+    bag.persist();
+    return snapshot();
+  }
+
+  return { refresh, dailyPlay, recordSlate, snapshot, rollback, unlock, sport };
+}
+
+export function shadowProp(input, now = Date.now()) {
+  return decideProp(input, { paused: true, now });
+}
+
+export { units };

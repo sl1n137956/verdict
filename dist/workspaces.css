@@ -102,7 +102,7 @@
   justify-items: center;
   padding: 22px 14px 18px;
   background: radial-gradient(500px 180px at 50% 0, rgba(59,130,246,.10), transparent 70%), rgba(255,255,255,.015);
-  border: 1px dashed var(--line2);
+  border: 1px solid var(--line2);
   border-radius: var(--r);
   margin-top: 14px;
   text-align: center;

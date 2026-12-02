@@ -1,0 +1,226 @@
+/** Full board pipeline: fair line → factors → gates → model picks → specialists. */
+
+import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR } from './odds.js';
+import { analyzeMarket } from './fair.js';
+import { buildFactors, sportOf, SPORT, injBurden } from './factors.js';
+import { judgeSide, chooseSide, factorScore } from './verdict.js';
+import { featVals, estimate } from './estimate.js';
+import { evaluateAll, SUPER_PICKY } from './strict.js';
+import { applyPriceFloor, applySharpGate, v212ApplyBoard, sportHasPredictor } from './gates.js';
+import { applySegmentMove } from './learn.js';
+import { gameStrength, starsFromStrength, gamePlayable, playableText } from './strength.js';
+import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr } from './specialists.js';
+
+export function quotesFromGame(game, books = []) {
+  const quotes = { ml: {}, spread: {}, total: {} };
+  const names = new Map(books.map(book => [book.id, book.name]));
+  for (const market of game.markets || []) {
+    const mk = market.type === 'moneyline' ? 'ml' : market.type;
+    if (!quotes[mk]) continue;
+    for (const option of market.options || []) {
+      const side = option.id;
+      if (!['home', 'away', 'draw', 'over', 'under'].includes(side)) continue;
+      for (const [bk, price] of Object.entries(option.odds || {})) {
+        if (isPredictionBook(bk) || !priceOk(price)) continue;
+        const bookName = names.get(bk) || bk;
+        (quotes[mk][side] ||= []).push({
+          bk, book: bookName, price: +price,
+          point: option.line ?? market.line ?? null,
+          openPrice: option.open?.[bk] ?? null,
+          openPoint: option.openPoint ?? null,
+          openIsFirstSeen: Boolean(option.openIsFirstSeen),
+        });
+      }
+    }
+  }
+  return quotes;
+}
+
+function isDraftKings(q) {
+  return /draftkings|^dk$/i.test(String(q.bk || '')) || /draftkings/i.test(String(q.book || ''));
+}
+
+function dkPrice(quotes, mk, side, point) {
+  const list = (quotes?.[mk]?.[side] || []).filter(isDraftKings);
+  if (!list.length) return null;
+  if (point == null) return list[0];
+  return list.find(q => q.point == null || +q.point === +point || (mk === 'spread' && side === 'away' && +q.point === -point)) || null;
+}
+
+function decorate(g, mk, A, sd, base, settings) {
+  const sport = sportOf(g.league || g.sport);
+  const dk = dkPrice(g.quotes, mk, sd.side, sd.point ?? A.refPt);
+  const price = dk ? +dk.price : null;
+  const F = base.F || [];
+  const pure = F.filter(row => row.key !== 'price');
+  const X = featVals(g, sd.side);
+  const pred = g.fx?.pred;
+  const play = {
+    id: `${g.id}|${mk}|${sd.side}`,
+    ev: String(g.id),
+    g: g.id,
+    sport: g.sport || sport,
+    league: g.league || g.sport,
+    mk, side: sd.side,
+    t: Date.parse(g.startsAt),
+    price,
+    nv: sd.nv,
+    truth: A.truth,
+    edge: sd.edge,
+    impDelta: sd.impDelta,
+    ptAdv: sd.ptAdv,
+    adverse: sd.adverse,
+    heavy: sd.heavy,
+    point: sd.point ?? A.refPt,
+    F, score: base.score, pos: base.pos, strong: base.strong,
+    posNoPrice: pure.filter(row => row.pts >= 0.5).length,
+    strongAgainst: F.some(row => row.pts <= -0.75),
+    conf: base.conf?.v ?? 0,
+    modelEdge: base.modelEdge,
+    base: base.verdict,
+    verdict: base.verdict,
+    reason: base.reason,
+    started: Boolean(g.started || g.inPlay),
+    X,
+    game: g,
+    fxLoaded: Boolean(g.fx?.loaded),
+    hasPredictor: Boolean(SPORT[sport]?.pred),
+    pred: pred?.[sd.side] ?? null,
+    mlNv: g.mlNv?.[sd.side] ?? null,
+    predWinner: pred ? (pred.home >= pred.away ? 'home' : 'away') : null,
+    cost: price != null ? imp(price) : null,
+    decimal: price != null ? dec(price) : null,
+    home: g.home, away: g.away,
+    live: !g.started,
+    injuryMissing: Boolean(g.fx?.loaded && SPORT[sport]?.inj && !g.fx?.inj),
+    keyGtd: (g.fx?.inj?.[sd.side] || []).some(row => row.key && row.gtd),
+    starterUnconfirmed: Boolean(SPORT[sport]?.goalie || SPORT[sport]?.pitcher) && g.fx?.loaded && !g.fx?.probableConfirmed,
+    noDk: !dk,
+  };
+  if (!dk && play.verdict !== 'avoid' && play.verdict !== 'started') {
+    play.verdict = 'watch';
+    play.reason = "DraftKings doesn't offer this line";
+  }
+  const est = estimate(play, { noBonus: true, cal: settings.cal });
+  play.est = est.final;
+  play.evNum = est.ev;
+  return play;
+}
+
+export function evaluateGame(g, ctx = {}) {
+  const markets = ['ml', 'spread', 'total'];
+  const analyzed = {};
+  for (const mk of markets) {
+    const A = analyzeMarket(g, mk);
+    if (A) analyzed[mk] = A;
+  }
+  if (analyzed.ml) g.mlNv = Object.fromEntries(Object.entries(analyzed.ml.sides).map(([side, sd]) => [side, sd.nv]));
+  const chosen = [];
+  for (const mk of markets) {
+    const A = analyzed[mk];
+    if (!A) continue;
+    const sides = Object.values(A.sides).map(sd => {
+      const built = buildFactors(g, mk, A, sd, analyzed.ml);
+      const judged = judgeSide(g, mk, sd, built);
+      return decorate(g, mk, A, sd, { ...built, ...judged }, ctx);
+    });
+    const pick = chooseSide(sides);
+    if (pick) chosen.push(pick);
+  }
+  return chosen;
+}
+
+export function evaluateSlate(games, ctx = {}) {
+  const settings = { ...SUPER_PICKY, ...(ctx.settings || {}) };
+  const learn = ctx.learn || {};
+  let plays = games.flatMap(game => evaluateGame(game, { cal: learn.cal }));
+  plays = plays.map(play => applyPriceFloor(play, learn.band));
+  plays = evaluateAll(plays, settings, learn);
+  plays = applySharpGate(plays);
+  plays = plays.map(play => {
+    const seg = learn.moves?.[segmentOf(play)];
+    return applySegmentMove({ ...play, valueEdge: (play.est ?? 0) - (play.cost ?? 1), onlyInGame: true }, seg);
+  });
+  plays = plays.map(play => applyPriceFloor(play, learn.band));
+  plays = v212ApplyBoard(plays, ctx.now);
+  const coordByGame = specialistPass(plays, games, ctx);
+  plays = v214Merge(plays, coordByGame, ctx.now);
+  plays = plays.map(play => {
+    if (play.price != null && play.price < HARD_FLOOR && play.verdict === 'good') {
+      return { ...play, verdict: 'watch', reason: '−250 floor' };
+    }
+    return play;
+  });
+  return plays.map(finish);
+}
+
+function segmentOf(play) {
+  return `games|mk|${play.mk}`;
+}
+
+function specialistPass(plays, games, ctx) {
+  const out = new Map();
+  const pack = ctx.specialists;
+  if (!pack?.models || !pack.states) return out;
+  const byId = new Map(games.map(game => [String(game.id), game]));
+  const gameIds = [...new Set(plays.map(play => play.ev))];
+  for (const id of gameIds) {
+    const game = byId.get(id);
+    if (!game) continue;
+    const sport = sportOf(game.league || game.sport);
+    const st = pack.states[sport];
+    const models = Object.values(pack.models).filter(model => model.sport === sport);
+    if (!st || !models.length) continue;
+    const home = teamAbbr(sport, game.home);
+    const away = teamAbbr(sport, game.away);
+    if (!home || !away) continue;
+    const day = Math.floor(Date.parse(game.startsAt) / 86400000);
+    const base = preFeatures(st, { h: home, a: away, day, season: pack.season || 2026, neutral: game.neutral ? 1 : 0 });
+    if (sport === 'nfl' && pack.nfl) {
+      base.dome = pack.nfl.dome?.[home] || 0;
+      base.div = pack.nfl.div?.[home] && pack.nfl.div[home] === pack.nfl.div?.[away] ? 1 : 0;
+    }
+    const specs = {};
+    for (const model of models) {
+      const mk = model.market;
+      const homeSide = mk === 'total' ? 'over' : 'home';
+      const awaySide = mk === 'total' ? 'under' : 'away';
+      const a = plays.find(play => play.ev === id && play.mk === mk && play.side === homeSide);
+      const b = plays.find(play => play.ev === id && play.mk === mk && play.side === awaySide);
+      const pa = a?.price;
+      const pb = b?.price;
+      if (pa == null || pb == null) continue;
+      const line = mk === 'ml' ? 0 : (a?.point ?? 0);
+      const nv = a?.nv ?? 0.5;
+      const feat = marketFeatures(model, base, { line, nv });
+      const suspended = Boolean(ctx.suspended?.[model.specialist]);
+      const row = v213EvalGameSpecialist(model, feat, pa, pb, line, { suspended });
+      if (row) specs[mk] = row;
+    }
+    const coord = v213CoordinateGame(specs);
+    coord.suspended = Boolean(ctx.suspended?.coord);
+    if (coord.suspended) coord.pick = null;
+    out.set(id, coord);
+  }
+  return out;
+}
+
+function finish(play) {
+  const str = gameStrength({ ...play, edge: play.ms === 'model' ? play.modelEdge : (play.edgeSharp ?? (play.est != null && play.cost != null ? play.est - play.cost : 0)) });
+  const am = play.nv != null ? gamePlayable(play.nv) : null;
+  return {
+    ...play,
+    str,
+    stars: starsFromStrength(str, play.verdict),
+    playable: am,
+    playableText: playableText(am),
+    fairPct: play.nv,
+    game: undefined,
+  };
+}
+
+export function noModelSports(sport) {
+  return sport === 'mma' || sport === 'tennis' || !sportOf(sport);
+}
+
+export { injBurden, factorScore, sportHasPredictor, pacificDayKey };

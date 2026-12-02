@@ -85,6 +85,7 @@ function normalizeRecord(entry) {
     id: String(entry.id ?? uniqueId()), legs, stake, decimal,
     status: Object.hasOwn(STATUS, entry.status) ? entry.status : 'open',
     note: String(entry.note ?? '').trim().slice(0, 200),
+    tailOf: typeof entry.tailOf === 'string' ? entry.tailOf.slice(0, 500) : '',
     savedAt: Number.isNaN(savedAt.valueOf()) ? new Date().toISOString() : savedAt.toISOString(),
   };
 }
@@ -130,7 +131,7 @@ export function createWorkspaces({ onChange = () => {}, onImportSlip } = {}) {
     onChange();
   }
 
-  function recordTicket({ legs, stake, decimal, status, note, savedAt } = {}, notify = true) {
+  function recordTicket({ legs, stake, decimal, status, note, savedAt, tailOf } = {}, notify = true) {
     if (!Array.isArray(legs) || !legs.length) throw new Error('Add at least one selection.');
     const normalizedLegs = legs.map(normalizeLeg);
     if (normalizedLegs.some(leg => !leg)) throw new Error('Each selection needs a name and valid American odds.');
@@ -139,7 +140,7 @@ export function createWorkspaces({ onChange = () => {}, onImportSlip } = {}) {
     const total = decimal == null || decimal === '' ? computed.decimal : Number(decimal);
     if (!Number.isFinite(total * Number(stake)) || total <= 1) throw new Error('Enter valid combined odds for this slip.');
     if (computed.hasConflicts) throw new Error('Choose one outcome per market.');
-    const record = normalizeRecord({ legs: normalizedLegs, stake, decimal: total, status, note, savedAt });
+    const record = normalizeRecord({ legs: normalizedLegs, stake, decimal: total, status, note, savedAt, tailOf });
     state.history.unshift(record);
     if (notify) change();
     return record;
@@ -253,17 +254,59 @@ export function createWorkspaces({ onChange = () => {}, onImportSlip } = {}) {
     const returnValue = entry.status === 'open' ? entry.decimal * entry.stake : ticketProfit(entry);
     const remove = state.pendingDelete === entry.id;
     return `<article class="ws-record">
-      <div class="ws-record-top"><div><strong>${entry.legs.length === 1 ? escapeHtml(entry.legs[0].label) : `${entry.legs.length}-leg ticket`}</strong><span>${DATE.format(new Date(entry.savedAt))} · ${escapeHtml(formatOdds(decimalToAmerican(entry.decimal)))} · ${money(entry.stake)} stake</span></div><span class="ws-status ws-${entry.status}">${STATUS[entry.status]}</span></div>
+      <div class="ws-record-top"><div><strong>${entry.legs.length === 1 ? escapeHtml(entry.legs[0].label) : `${entry.legs.length}-leg ticket`}</strong><span>${DATE.format(new Date(entry.savedAt))} · ${escapeHtml(formatOdds(decimalToAmerican(entry.decimal)))} · ${money(entry.stake)} stake</span></div><span class="ws-record-flags">${entry.tailOf ? '<span class="ws-status ws-tail">Tailed</span>' : ''}<span class="ws-status ws-${entry.status}">${STATUS[entry.status]}</span></span></div>
       ${entry.legs.length > 1 ? `<ul>${entry.legs.map(leg => `<li>${escapeHtml(leg.label)} <span>${escapeHtml(formatOdds(leg.odds))}</span></li>`).join('')}</ul>` : ''}
       ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
       <div class="ws-record-bottom"><div>${entry.status === 'open' ? 'Potential return' : 'Net result'} <strong class="${entry.status !== 'open' && returnValue < 0 ? 'ws-negative' : ''}">${entry.status === 'open' ? money(returnValue) : signedMoney(returnValue)}</strong></div><div class="ws-record-actions">
         <select data-ws-input="status" data-id="${escapeHtml(entry.id)}" aria-label="Set result for ${escapeHtml(entry.legs[0].label)}">${Object.entries(STATUS).map(([id, label]) => `<option value="${id}" ${id === entry.status ? 'selected' : ''}>${label}</option>`).join('')}</select>
-        ${remove ? `<button type="button" class="ws-quiet ws-negative" data-ws-click="remove-record" data-id="${escapeHtml(entry.id)}">Confirm removal</button><button type="button" class="ws-quiet" data-ws-click="cancel-remove">Cancel</button>` : `<button type="button" class="ws-quiet" data-ws-click="confirm-remove" data-id="${escapeHtml(entry.id)}">Remove</button>`}
+        ${entry.tailOf
+          ? `<button type="button" class="ws-quiet" data-untail="${encodeURIComponent(entry.tailOf)}">Untail</button>`
+          : remove ? `<button type="button" class="ws-quiet ws-negative" data-ws-click="remove-record" data-id="${escapeHtml(entry.id)}">Confirm removal</button><button type="button" class="ws-quiet" data-ws-click="cancel-remove">Cancel</button>` : `<button type="button" class="ws-quiet" data-ws-click="confirm-remove" data-id="${escapeHtml(entry.id)}">Remove</button>`}
       </div></div>
     </article>`;
   }
 
-  function renderBoard() {
+  function tailStake() {
+    return validStake(state.stake) ? state.stake : SAMPLE_STAKE;
+  }
+
+  function tailPlay(play) {
+    const tailOf = String(play?.id ?? '');
+    if (!tailOf || state.history.some(entry => entry.tailOf === tailOf)) return null;
+    return recordTicket({
+      legs: [{
+        label: play.selection,
+        description: `${play.away} at ${play.home}`,
+        odds: play.odds,
+        eventId: play.gameId || '',
+        book: play.book || '',
+      }],
+      stake: tailStake(),
+      note: 'Tailed from Model Learning',
+      tailOf,
+    });
+  }
+
+  function untail(tailOf) {
+    const id = String(tailOf ?? '');
+    const next = state.history.filter(entry => entry.tailOf !== id);
+    if (!id || next.length === state.history.length) return false;
+    state.history = next;
+    state.pendingDelete = '';
+    change();
+    return true;
+  }
+
+  function isTailed(tailOf) {
+    const id = String(tailOf ?? '');
+    return Boolean(id) && state.history.some(entry => entry.tailOf === id);
+  }
+
+  function entries() {
+    return state.history.map(entry => ({ ...entry, legs: entry.legs.map(leg => ({ ...leg })) }));
+  }
+
+  function renderBoard(calendarHtml = '') {
     const settled = state.history.filter(entry => entry.status === 'won' || entry.status === 'lost');
     const profit = settled.reduce((sum, entry) => sum + ticketProfit(entry), 0);
     const settledStake = settled.reduce((sum, entry) => sum + entry.stake, 0);
@@ -277,8 +320,9 @@ export function createWorkspaces({ onChange = () => {}, onImportSlip } = {}) {
       ['Open tickets', open.length, `${money(open.reduce((sum, entry) => sum + entry.stake, 0))} open stakes`, ''],
     ];
     return `<div class="ws-page">
-      <header class="ws-page-head"><div><h1>Bet tracker</h1><p>Track tickets, grade results and see your record.</p></div><div class="ws-action-row">${onImportSlip ? '<button type="button" class="button" data-ws-click="import-slip">Import slip</button>' : ''}<button type="button" class="button primary" data-ws-click="manual" aria-expanded="${state.showManual}">Log a ticket</button></div></header>
+      <header class="ws-page-head"><div><h1>My Board</h1><p>Only tickets you tail or log. Model Learning keeps its own record.</p></div><div class="ws-action-row">${onImportSlip ? '<button type="button" class="button" data-ws-click="import-slip">Import slip</button>' : ''}<button type="button" class="button primary" data-ws-click="manual" aria-expanded="${state.showManual}">Log a ticket</button></div></header>
       <div class="ws-stat-grid">${stats.map(([label, value, foot, color]) => `<section class="panel ws-stat"><h2>${label}</h2><strong class="${color}">${value}</strong><small>${foot}</small></section>`).join('')}</div>
+      ${calendarHtml}
       ${renderManualForm()}
       <section class="panel ws-record-panel"><div class="ws-section-head"><h2>Ticket history</h2><div class="ws-switches">${Object.entries({ all: 'All', ...STATUS }).map(([filter, label]) => `<button type="button" class="ws-switch ${state.boardFilter === filter ? 'is-active' : ''}" data-ws-click="board-filter" data-filter="${filter}" aria-pressed="${state.boardFilter === filter}">${label}</button>`).join('')}</div></div>
       ${filtered.length ? `<div class="ws-record-list">${filtered.map(renderRecord).join('')}</div>` : `<div class="ws-empty-state"><h3>${state.boardFilter === 'all' ? 'No tickets tracked yet' : `${STATUS[state.boardFilter]} tickets will appear here`}</h3>${state.boardFilter === 'all' ? '<p>Track a ticket from your slip or log one manually.</p>' : ''}</div>`}</section>
@@ -378,5 +422,6 @@ export function createWorkspaces({ onChange = () => {}, onImportSlip } = {}) {
 
   return { renderBoard, renderTicket, addLeg, stageTicket, removeLeg, recordTicket,
     hasLeg: id => state.legs.some(leg => leg.id === String(id)), ticketCount: () => state.legs.length,
-    recordCount: () => state.history.length, handleClick, handleInput, handleChange, handleSubmit };
+    recordCount: () => state.history.length, handleClick, handleInput, handleChange, handleSubmit,
+    tailPlay, untail, isTailed, tailStake, entries };
 }

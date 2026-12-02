@@ -11,9 +11,14 @@ import { parseSlipText, readSlipImage } from './slip.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
-import { createModelLearning, TEAM_MODELS } from './model-learning.js';
+import { createModelLearning, MODEL_SPORTS, TEAM_MODELS } from './model-learning.js';
+import { renderLearningPanels } from './model/view.js';
+import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
-import { createModelCalendar, renderModelCalendar, setModelCalendar } from './model-calendar.js';
+import {
+  createModelCalendar, currentMonthKey, dayTitle, easternDayKey, groupByDay, missedDays, renderLedgerCalendar,
+  renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summarizeTickets, summaryLabel,
+} from './model-calendar.js';
 
 const iconPaths = {
   odds: '<path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-6"/><path d="M17 6h3v3"/>',
@@ -60,9 +65,15 @@ const IN_PLAY_REFRESH_MS = 30_000;
 const $app = document.querySelector('#app');
 const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
-const teamModels = { nba: createModelLearning(), nfl: createModelLearning({ sport: 'nfl' }) };
+const teamModels = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, createModelLearning({ sport })]));
 let selectedModel = 'nba';
 const modelCalendar = createModelCalendar();
+const ledgerView = {
+  model: { month: '', filter: 'all', track: 'all' },
+  board: { month: '' },
+  open: null,
+};
+const ledgerMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 let propStudy = { pending: false, data: null, error: '' };
 let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
 let winnerObserver;
@@ -175,6 +186,11 @@ async function refreshOdds(sport = state.sport) {
       const result = await loadLiveOdds({ sport });
       state.board.set(sport, result);
       state.errors.delete(sport);
+      if (teamModels[sport]) {
+        void teamModels[sport].recordSlate({ games: result.games, books: result.books }).then(() => {
+          if (state.page === 'models' && selectedModel === sport) syncLedger('model');
+        });
+      }
     } catch {
       state.errors.set(sport, 'The odds feed is temporarily unavailable.');
     }
@@ -1107,7 +1123,7 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
     const sport = scope.find(value => Object.hasOwn(teamModels, value))
       ?? interpretation.teams.find(team => Object.hasOwn(teamModels, team.sport))?.sport ?? 'nba';
     if ((scope.length && !scope.includes(sport)) || interpretation.teams.some(team => team.sport !== sport)) {
-      finish({ title: 'Model coverage', summary: 'Verdict’s learning models currently cover NBA and NFL moneylines. NBA player props are in Model Learning.', related: [] });
+      finish({ title: 'Model coverage', summary: 'The games model covers NBA, WNBA, college basketball, NFL, college football, NHL, MLB, and soccer. Props stay in shadow on Model Learning.', related: [] });
       return;
     }
     const board = boards.find(snapshot => snapshot.sport === sport);
@@ -1193,12 +1209,23 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
   void addOllamaReply(turn);
 }
 
+function refreshModelSlates(force = false) {
+  for (const sport of ['nba', 'nfl']) {
+    const age = Date.now() - (state.lastRequested.get(sport) ?? 0);
+    if (force || age >= oddsRefreshInterval(sport)) void refreshOdds(sport);
+  }
+}
+
 function refreshModelPage(force = false) {
   if (selectedModel === 'props') return;
-  const refresh = teamModels[selectedModel].refresh(force);
+  const board = state.board.get(selectedModel);
+  const pending = board
+    ? teamModels[selectedModel].recordSlate({ games: board.games, books: board.books }, force)
+    : teamModels[selectedModel].refresh(force);
+  if (!board || force) void refreshOdds(selectedModel);
   render();
-  void refresh.then(() => {
-    if (state.page === 'models') render();
+  void Promise.resolve(pending).then(() => {
+    if (state.page === 'models' && selectedModel !== 'props') syncLedger('model');
   });
 }
 
@@ -1220,14 +1247,13 @@ function propsModelPage() {
       `<option value="${key}"${propInput.stat === key ? ' selected' : ''}>${e(name)}</option>`).join('')}</select></label>
     <label>Line<input name="line" type="number" min="0.5" max="199.5" step="1" required value="${e(propInput.line)}"></label>
     <label>American odds (optional)<input name="odds" inputmode="numeric" value="${e(propInput.odds)}" placeholder="-110"></label>
-    <div class="model-prop-actions"><button class="button primary" type="submit"${pending ? ' disabled' : ''}>Evaluate</button>
-    <button class="button" type="submit" name="track" value="yes"${pending ? ' disabled' : ''}>Record forward pick</button></div>
+    <div class="model-prop-actions"><button class="button primary" type="submit"${pending ? ' disabled' : ''}>Evaluate</button></div>
   </form>`;
   const summary = data ? `<p><a href="https://www.espn.com/nba/player/gamelog/_/id/${data.id}" target="_blank" rel="noopener noreferrer">ESPN player game log</a>
     · ${e(PROP_STATS[data.stat])} ${data.line} · Over ${asPercent(data.estimate.over, 1)} · Under ${asPercent(1 - data.estimate.over, 1)}
     · ${data.estimate.average.toFixed(1)} average across ${data.estimate.sample} games</p>` : '';
   return `<section class="panel model-panel"><h2>NBA player props</h2>
-    <p>Enter a line and optionally your quoted odds. The model updates its Over/Under estimate from the player’s most recent eight completed appearances.</p>
+    <p>Shadow mode. The player-case model reads the game log, then anchors to the two-way price when both sides are posted. Nothing here is a live pick, and NBA points are never published.</p>
     ${form}<p role="status">${e(pending ? 'Loading ESPN game logs…' : error || data?.tracking || '')}</p>${summary}</section>
     ${renderModelCalendar(modelCalendar, picks.map(pick => ({ ...pick, label: `Player ${pick.player} · ${PROP_STATS[pick.stat]} ${pick.side} ${pick.line}` })), 'NBA player props')}
     <div class="model-grid model-prop-results">
@@ -1241,46 +1267,263 @@ function propsModelPage() {
     <tbody>${picks.map(row => `<tr><td><a href="https://www.espn.com/nba/player/gamelog/_/id/${row.player}" target="_blank" rel="noopener noreferrer">Player ${row.player}</a><small>${e(PROP_STATS[row.stat])} · ${e(row.side)} ${row.line}</small></td><td>${e(formatOdds(row.odds))}</td><td>${e(row.result ?? 'Pending')}${Number.isFinite(row.actual) ? ` · ${row.actual}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</section></div>`;
 }
 
+function ensureLedgerMonth(scope) {
+  if (!ledgerView[scope].month) ledgerView[scope].month = currentMonthKey();
+  return ledgerView[scope].month;
+}
+
+function syncLedger(scope) {
+  if (state.page !== (scope === 'model' ? 'models' : 'board')) return;
+  render();
+  const open = ledgerView.open;
+  if (!open || open.scope !== scope) return;
+  if (open.missed) openMissedDay(open.missed);
+  else if (open.day) (scope === 'model' ? openModelDay : openBoardDay)(open.day);
+}
+
+function playVisible(play) {
+  const filter = ledgerView.model.filter;
+  const track = ledgerView.model.track;
+  const verdictOk = filter === 'all' || (filter === 'pass' ? play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass' : play.verdict === filter || (filter === 'good' && play.verdict === 'qualified'));
+  const trackOk = track === 'all'
+    || (track === 'main' && play.verdict === 'good' && play.ms !== 'model' && play.ms !== 'coord')
+    || (track === 'model' && play.ms === 'model')
+    || (track === 'coord' && play.ms === 'coord');
+  return verdictOk && trackOk;
+}
+
+function modelDayPlays(day) {
+  return teamModels[selectedModel].snapshot().evaluations
+    .filter(play => (play.day || easternDayKey(play.startsAt)) === day && playVisible(play));
+}
+
+function verdictText(play) {
+  if (play.cooled) return 'Cooled';
+  if (play.verdict === 'good' || play.verdict === 'qualified') return `BET · ${play.stars || 3}/5`;
+  if (play.verdict === 'watch') return 'Watch';
+  if (play.verdict === 'avoid') return 'Avoid';
+  return 'Pass';
+}
+
+function modelPlayCard(play) {
+  const tailed = workspaces.isTailed(play.id);
+  const result = play.result || 'Pending';
+  const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
+  const action = tailed
+    ? `<button type="button" class="button compact" data-untail="${encodeURIComponent(play.id)}">Untail</button>`
+    : `<button type="button" class="button compact" data-tail="${encodeURIComponent(play.id)}">Tail · ${ledgerMoney.format(workspaces.tailStake())}</button>`;
+  const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
+  return `<article class="ledger-play">
+    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${e(verdictText(play))}</span></div>
+    <p>${e(play.mk || (play.side === 'home' ? 'Home' : 'Away'))} · ${e(play.away)} at ${e(play.home)}</p>
+    <p>${e(play.reason || '')}${play.playableText ? ` · ${e(play.playableText)}` : ''}${play.lock ? ` · Locked ${e(formatOdds(play.lock.price))}` : ''}</p>
+    <dl>
+      <div><dt>DraftKings</dt><dd>${e(formatOdds(play.odds))}</dd></div>
+      <div><dt>Model</dt><dd>${e(asPercent(play.probability, 1))}</dd></div>
+      <div><dt>Fair</dt><dd>${play.fair == null ? '—' : e(asPercent(play.fair, 1))}</dd></div>
+      <div><dt>Result</dt><dd class="${resultClass}">${e(result)}</dd></div>
+    </dl>
+    ${action}
+  </article>`;
+}
+
+function openModelDay(day) {
+  const plays = modelDayPlays(day);
+  const line = summaryLabel(summarizeModelPlays(plays)).line;
+  ledgerView.open = { scope: 'model', day };
+  showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="${e(line)}">${e(line)}</p>
+    <div class="ledger-plays">${plays.map(modelPlayCard).join('') || '<p>No evaluated plays in this filter.</p>'}</div>`);
+}
+
+function openMissedDay(day) {
+  ledgerView.open = { scope: 'model', missed: day };
+  showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="No record">No record</p>
+    <p>This day was not saved. Verdict writes model evaluations in this browser when the odds board loads, and it does not run a server schedule. A day the app stayed closed, or never finished loading the board, cannot be reconstructed. My Board is unchanged.</p>`);
+}
+
+function boardDayTickets(day) {
+  return workspaces.entries().filter(entry => easternDayKey(entry.savedAt) === day);
+}
+
+function boardPlayCard(entry) {
+  const label = entry.legs.length === 1 ? entry.legs[0].label : `${entry.legs.length}-leg ticket`;
+  const net = entry.status === 'won' ? entry.stake * (entry.decimal - 1) : entry.status === 'lost' ? -entry.stake : 0;
+  const netText = entry.status === 'open' ? 'Open' : entry.status === 'void' ? 'Void' : `${net > 0 ? '+' : ''}${ledgerMoney.format(net)}`;
+  return `<article class="ledger-play">
+    <div class="ledger-play-top"><strong>${e(label)}</strong><span class="ledger-verdict ${entry.tailOf ? 'is-qualified' : 'is-pass'}">${entry.tailOf ? 'Tailed' : 'Logged'}</span></div>
+    <p>${e(formatOdds(entry.legs[0]?.odds))} · ${ledgerMoney.format(entry.stake)} stake${entry.note ? ` · ${e(entry.note)}` : ''}</p>
+    <dl><div><dt>Result</dt><dd>${e(entry.status)}</dd></div><div><dt>Net</dt><dd>${e(netText)}</dd></div></dl>
+    ${entry.legs.length > 1 ? `<ul>${entry.legs.map(leg => `<li>${e(leg.label)} <span>${e(formatOdds(leg.odds))}</span></li>`).join('')}</ul>` : ''}
+    ${entry.tailOf ? `<button type="button" class="button compact" data-untail="${encodeURIComponent(entry.tailOf)}">Untail</button>` : ''}
+  </article>`;
+}
+
+function openBoardDay(day) {
+  const tickets = boardDayTickets(day);
+  const line = summaryLabel(summarizeTickets(tickets)).line;
+  ledgerView.open = { scope: 'board', day };
+  showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="${e(line)}">${e(line)}</p>
+    <div class="ledger-plays">${tickets.map(boardPlayCard).join('') || '<p>No tailed or logged tickets this day.</p>'}</div>`);
+}
+
+function findEvaluation(id) {
+  for (const model of Object.values(teamModels)) {
+    const play = model.snapshot().evaluations.find(item => item.id === id);
+    if (play) return play;
+  }
+  return null;
+}
+
+function modelLedgerHtml() {
+  const snap = teamModels[selectedModel].snapshot();
+  const month = ensureLedgerMonth('model');
+  const today = pacificDayKey(Date.now());
+  const filter = ledgerView.model.filter;
+  const visible = snap.evaluations.filter(playVisible);
+  const groups = new Map();
+  for (const play of visible) {
+    const day = play.day || easternDayKey(play.startsAt);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(play);
+  }
+  const evaluationDays = new Set(snap.evaluations.map(play => play.day || easternDayKey(play.startsAt)).filter(Boolean));
+  const days = {};
+  const monthPlays = [];
+  for (const [day, plays] of groups) {
+    if (!day.startsWith(month)) continue;
+    const summary = summarizeModelPlays(plays);
+    if (!summary.count) continue;
+    days[day] = { summary };
+    monthPlays.push(...plays);
+  }
+  for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
+  const counts = {
+    all: snap.evaluations.length,
+    good: snap.evaluations.filter(play => play.verdict === 'good').length,
+    watch: snap.evaluations.filter(play => play.verdict === 'watch').length,
+    pass: snap.evaluations.filter(play => play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass').length,
+  };
+  return renderLedgerCalendar({
+    scope: 'model',
+    title: 'Model Learning calendar',
+    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades them here and does not change My Board.',
+    monthKey: month,
+    todayKey: today,
+    openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
+    days,
+    periodLine: monthPlays.length ? summaryLabel(summarizeModelPlays(monthPlays)).line : '',
+    filters: [
+      ['all', `All evaluated · ${counts.all}`, filter === 'all'],
+      ['good', `BET · ${counts.good}`, filter === 'good'],
+      ['watch', `Watch · ${counts.watch}`, filter === 'watch'],
+      ['pass', `Avoid / pass · ${counts.pass}`, filter === 'pass'],
+    ],
+  });
+}
+
+function boardLedgerHtml() {
+  const month = ensureLedgerMonth('board');
+  const today = easternDayKey(Date.now());
+  const tickets = workspaces.entries();
+  const groups = groupByDay(tickets, entry => entry.savedAt);
+  const days = {};
+  const monthTickets = [];
+  for (const [day, items] of groups) {
+    if (!day.startsWith(month)) continue;
+    const summary = summarizeTickets(items);
+    if (!summary.count) continue;
+    days[day] = { summary };
+    monthTickets.push(...items);
+  }
+  return renderLedgerCalendar({
+    scope: 'board',
+    title: 'My Board calendar',
+    note: 'Only bets you tail or log. Untailed model picks and passes stay on Model Learning.',
+    monthKey: month,
+    todayKey: today,
+    openDay: ledgerView.open?.scope === 'board' ? ledgerView.open.day : '',
+    days,
+    periodLine: monthTickets.length ? summaryLabel(summarizeTickets(monthTickets)).line : '',
+  });
+}
+
+function handleLedgerClick(button) {
+  const scope = button.dataset.calScope;
+  if (button.dataset.tail || button.dataset.untail) {
+    const encoded = button.dataset.untail || button.dataset.tail;
+    let id = encoded;
+    try { id = decodeURIComponent(encoded); } catch { /* Use the raw id. */ }
+    if (button.dataset.untail) {
+      workspaces.untail(id);
+      notify('Removed from My Board. The model record is unchanged.');
+    } else {
+      const play = findEvaluation(id);
+      if (!play) notify('That model play is no longer saved.');
+      else {
+        try {
+          const before = JSON.stringify(play);
+          const created = workspaces.tailPlay(play);
+          if (JSON.stringify(play) !== before) notify('Tailing changed the model record.');
+          else notify(created ? 'Tailed on My Board only.' : 'That play is already on My Board.');
+        } catch (error) {
+          notify(error.message);
+        }
+      }
+    }
+    const open = ledgerView.open;
+    if (open?.missed) openMissedDay(open.missed);
+    else if (open?.day) (open.scope === 'model' ? openModelDay : openBoardDay)(open.day);
+    return true;
+  }
+  if (!scope || !ledgerView[scope]) return false;
+  if (button.dataset.calNav) {
+    ledgerView[scope].month = shiftMonth(ensureLedgerMonth(scope), button.dataset.calNav === 'next' ? 1 : -1);
+    render();
+    return true;
+  }
+  if (button.dataset.calTrack && scope === 'model') {
+    ledgerView.model.track = button.dataset.calTrack;
+    render();
+    if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
+    return true;
+  }
+  if (button.dataset.calFilter && scope === 'model') {
+    ledgerView.model.filter = button.dataset.calFilter;
+    render();
+    if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
+    return true;
+  }
+  if (button.dataset.calDay) {
+    if (scope === 'model') openModelDay(button.dataset.calDay);
+    else openBoardDay(button.dataset.calDay);
+    return true;
+  }
+  if (button.dataset.calMissed) {
+    openMissedDay(button.dataset.calMissed);
+    return true;
+  }
+  return false;
+}
+
 function modelPage() {
-  const tabs = `<div class="chips model-tabs" aria-label="Model">${[['nba', 'NBA moneyline'], ['nfl', 'NFL moneyline'], ['props', 'NBA player props']]
+  const tabs = `<div class="chips model-tabs" aria-label="Model">${[...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
-  const heading = pageTitle('Model Learning', 'Backtests, forward picks and unit profit and loss') + tabs;
-  if (selectedModel === 'props') return heading + propsModelPage();
-  const { label, testDays } = TEAM_MODELS[selectedModel];
-  const { evaluated, picks, won, graded, profit, loss, error, pending, lastLoaded } = teamModels[selectedModel].snapshot();
-  const history = evaluated?.backtest ?? [];
-  const correct = history.filter(game => game.winner === game.prediction).length;
-  const brier = history.length ? history.reduce((sum, game) =>
-    sum + (game.probability - Number(game.winner === 'home')) ** 2, 0) / history.length : null;
-  const test = history.length ? `<div class="model-table" tabindex="0" aria-label="Backtest game results">
-    <table><thead><tr><th>Game</th><th>Model pick</th><th>Win estimate</th><th>Result</th></tr></thead>
-    <tbody>${history.toReversed().map(game => `<tr>
-      <td><a href="${e(game.source)}" target="_blank" rel="noopener noreferrer">${e(game.away.name)} at ${e(game.home.name)}</a><small>${dateLabel.format(new Date(game.startsAt))}</small></td>
-      <td>${e(game[game.prediction].name)}</td>
-      <td>${asPercent(game.prediction === 'home' ? game.probability : 1 - game.probability, 1)}</td>
-      <td class="${game.winner === game.prediction ? 'model-won' : 'model-lost'}">${game.winner === game.prediction ? 'Won' : 'Lost'}</td>
-    </tr>`).join('')}</tbody></table></div>` : '<p>Backtest results appear once both teams have enough completed games.</p>';
-  const forward = picks.length ? `<div class="model-table" tabindex="0" aria-label="Forward test game results">
-    <table><thead><tr><th>Selection</th><th>Recorded price</th><th>Win estimate</th><th>Result</th></tr></thead>
-    <tbody>${picks.map(pick => `<tr><td>${e(pick.selection)}<small>${dateLabel.format(new Date(pick.recordedAt))} · ${e(pick.away)} at ${e(pick.home)}</small></td>
-      <td>${e(formatOdds(pick.odds))}<small>${e(pick.book)}</small></td><td>${asPercent(pick.probability, 1)}</td>
-      <td class="${pick.result === 'Won' ? 'model-won' : pick.result === 'Lost' ? 'model-lost' : ''}">${typeof pick.source === 'string' && pick.source.startsWith('https://www.espn.com/')
-        ? `<a href="${e(pick.source)}" target="_blank" rel="noopener noreferrer">${e(pick.result)}</a>` : e(pick.result || 'Pending')}</td></tr>`).join('')}</tbody>
-    </table></div>` : '<p>Ask Research for the play of the day to start recording model picks here.</p>';
+  const heading = pageTitle('Model Learning', 'Fair line, auto-learner, and every evaluated play') + tabs;
+  const shared = teamModels.nba.snapshot();
+  if (selectedModel === 'props') return heading + renderLearningPanels(shared.learning) + propsModelPage();
+  const { label } = TEAM_MODELS[selectedModel];
+  const { error, pending, lastLoaded, learning } = teamModels[selectedModel].snapshot();
+  const track = ledgerView.model.track;
+  const trackChips = [['all', 'All tracks'], ['main', 'Main Game Picks'], ['model', 'Model-only'], ['coord', 'Coordinator']]
+    .map(([key, name]) => `<button type="button" class="chip${track === key ? ' active' : ''}" data-cal-scope="model" data-cal-track="${key}" aria-pressed="${track === key}">${name}</button>`).join('');
   return `${heading}
     <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
-      : lastLoaded ? `${evaluated.trained} completed games · ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'ESPN results'}</p>
+      : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
-    ${renderModelCalendar(modelCalendar, picks.map(pick => ({ ...pick, label: pick.selection })), label)}
-    <div class="model-grid">
-      <section class="panel model-panel"><h2>Backtest</h2><p>Past ${testDays} days of ${label} winner predictions. Each day uses ratings from earlier days. This test measures prediction accuracy and uses game results only.</p>
-        <dl><div><dt>Games</dt><dd>${history.length}</dd></div><div><dt>Accuracy</dt><dd>${history.length ? asPercent(correct / history.length, 1) : '—'}</dd></div>
-        <div><dt>Brier score</dt><dd>${brier === null ? '—' : brier.toFixed(3)}</dd></div></dl>${test}</section>
-      <section class="panel model-panel"><h2>Forward test</h2><p>Each selection is recorded before the game with its original OddsLink price. ESPN final results grade the picks saved in this browser.</p>
-        <dl><div><dt>Graded picks</dt><dd>${graded}</dd></div><div><dt>Win rate</dt><dd>${graded ? asPercent(won / graded, 1) : '—'}</dd></div>
-        ${modelUnits(profit, loss)}</dl>${forward}</section>
-    </div>
-    <details class="panel model-panel model-method"><summary>How the model learns</summary><p>Team ratings start at 1500 and update after each completed game using the difference between the predicted and actual result. ${label} ratings use completed ESPN results ${selectedModel === 'nba' ? 'from the latest 35 days' : 'from the current NFL season'}. A team needs three completed games to qualify. The daily pick is the ${label} moneyline with the highest positive estimated return at odds of −150 or better.</p></details>`;
+    ${renderLearningPanels(learning)}
+    <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
+    ${modelLedgerHtml()}
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. My Board only changes when you tail or log a bet.</p></details>`;
 }
 
 function rail() {
@@ -1300,7 +1543,7 @@ function render() {
   }
   const body = ({
     odds, research, models: modelPage,
-    board: workspaces.renderBoard,
+    board: () => workspaces.renderBoard(boardLedgerHtml()),
   })[page]();
   const chat = page === 'research';
   const boardOnly = page === 'odds' || page === 'models';
@@ -1489,10 +1732,11 @@ document.addEventListener('click', (event) => {
   if (slipButton?.closest('.is-pick-compact')) event.stopPropagation();
   const button = event.target.closest('button');
   if (!button) return;
+  if (handleLedgerClick(button)) return;
   const { page, sport, hours, game, market, ask, price, parlay, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
-  if (state.page === 'models' && ['nba', 'nfl', 'props'].includes(model)) {
+  if (state.page === 'models' && (model === 'props' || MODEL_SPORTS.includes(model))) {
     selectedModel = model;
     render();
     refreshModelPage();
@@ -1540,6 +1784,11 @@ document.addEventListener('click', (event) => {
     else refreshOddsPage(true);
   }
   if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
+  if (action === 'learn-rollback' && state.page === 'models') {
+    const model = teamModels[selectedModel === 'props' ? 'nba' : selectedModel];
+    model.rollback();
+    render();
+  }
   if (action === 'books' && state.matchup) {
     state.matchup.showAllBooks = !state.matchup.showAllBooks;
     renderMatchupDialog('[data-action="books"]');
@@ -1633,7 +1882,10 @@ document.addEventListener('change', async (event) => {
 $dialog.addEventListener('close', () => {
   importRequest++;
   const game = state.matchup?.game;
+  const ledgerWasOpen = Boolean(ledgerView.open);
+  ledgerView.open = null;
   state.matchup = null;
+  if (ledgerWasOpen && (state.page === 'models' || state.page === 'board')) render();
   if (game && state.page === 'odds') {
     const fixture = slateFixtures([game.sport]).find(fixture => fixture.id === game.id || sameScheduledMatchup(fixture, game));
     if (fixture) $app.querySelector(`[data-game="${CSS.escape(slateGameKey(fixture))}"]`)?.focus({ preventScroll: true });
@@ -1660,8 +1912,13 @@ if (state.page === 'research') {
   void loadAIStatus();
 } else if (state.page === 'odds') refreshOddsPage();
 else if (state.page === 'models') refreshModelPage();
+refreshModelSlates();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshModelSlates();
+});
 setInterval(() => {
   if (document.hidden) return;
   if (state.page === 'research') void refreshResearchSources();
   else if (state.page === 'odds') refreshOddsPage();
+  refreshModelSlates();
 }, IN_PLAY_REFRESH_MS);

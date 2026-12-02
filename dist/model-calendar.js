@@ -1,4 +1,4 @@
-import { formatOdds, isPlayableOdds } from './engine.js';
+import { americanToDecimal, formatOdds, isPlayableOdds } from './engine.js';
 import { summarizeUnits } from './prop-model.js';
 
 const views = ['Daily', 'Monthly', 'Yearly'];
@@ -129,5 +129,139 @@ export function renderModelCalendar(calendar, recordedPicks, label) {
       ${rows ? `<div class="model-table" tabindex="0" aria-label="Picks for ${selectedLabel}"><table><thead><tr><th>Pick</th><th>Odds</th><th>Result</th><th>Net</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No forward picks for this period.</p>'}
       <p>One unit per graded pick with recorded odds.${summary.unpriced ? ` ${summary.unpriced} graded without a price.` : ''}</p>
     </section>
+  </section>`;
+}
+
+export function easternDayKey(value) {
+  return dayOf(value);
+}
+
+export function currentMonthKey(now = Date.now()) {
+  return easternDayKey(now).slice(0, 7);
+}
+
+export function shiftMonth(monthKey, delta) {
+  const [year, month] = monthKey.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+export function monthTitle(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number);
+  return monthName.format(dateFor(year, month - 1)) + ' ' + year;
+}
+
+export function dayTitle(dayKey) {
+  const [year, month, day] = dayKey.split('-').map(Number);
+  return dateName.format(dateFor(year, month - 1, day));
+}
+
+export function monthCells(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number);
+  const count = dateFor(year, month, 0).getUTCDate();
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' })
+    .format(new Date(Date.UTC(year, month - 1, 1, 17)));
+  const pad = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
+  const cells = Array(Math.max(pad, 0)).fill(null);
+  for (let day = 1; day <= count; day += 1) cells.push(`${monthKey}-${String(day).padStart(2, '0')}`);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+export function groupByDay(items, timeOf) {
+  const groups = new Map();
+  for (const item of items) {
+    const day = easternDayKey(timeOf(item));
+    if (!day) continue;
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(item);
+  }
+  return groups;
+}
+
+export function missedDays(monthKey, coverage, evaluationDays, todayKey) {
+  const first = Object.keys(coverage).filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort()[0];
+  if (!first) return [];
+  return monthCells(monthKey).filter(day => day && day >= first && day < todayKey && !coverage[day] && !evaluationDays.has(day));
+}
+
+export function summarizeModelPlays(plays) {
+  let profit = 0;
+  let wins = 0;
+  let losses = 0;
+  let pending = 0;
+  for (const play of plays) {
+    if (play.result === 'Won') {
+      wins += 1;
+      const decimal = americanToDecimal(play.odds);
+      if (Number.isFinite(decimal)) profit += decimal - 1;
+    } else if (play.result === 'Lost') losses += 1;
+    else pending += 1;
+  }
+  return { wins, losses, pending, voids: 0, units: profit - losses, count: plays.length };
+}
+
+export function summarizeTickets(tickets) {
+  let units = 0;
+  let wins = 0;
+  let losses = 0;
+  let pending = 0;
+  let voids = 0;
+  for (const ticket of tickets) {
+    if (ticket.status === 'won') { wins += 1; units += Number(ticket.decimal) - 1; }
+    else if (ticket.status === 'lost') { losses += 1; units -= 1; }
+    else if (ticket.status === 'void') voids += 1;
+    else pending += 1;
+  }
+  return { wins, losses, pending, voids, units, count: tickets.length };
+}
+
+export function summaryLabel(summary) {
+  const record = `${summary.wins}–${summary.losses}`;
+  const units = formatUnits(summary.units);
+  const extra = [summary.pending ? `${summary.pending} open` : '', summary.voids ? `${summary.voids} void` : ''].filter(Boolean).join(' · ');
+  const line = [record, units, extra].filter(Boolean).join(' · ');
+  const tone = summary.units > 0.004 ? 'is-up' : summary.units < -0.004 ? 'is-down' : '';
+  return { record, units, extra, line, tone, aria: line };
+}
+
+export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine }) {
+  const cells = monthCells(monthKey).map(day => {
+    if (!day) return '<div class="ledger-day is-pad"></div>';
+    const info = days[day] ?? {};
+    const today = day === todayKey ? ' is-today' : '';
+    const open = day === openDay ? ' is-open' : '';
+    const number = Number(day.slice(-2));
+    if (info.summary?.count) {
+      const label = summaryLabel(info.summary);
+      return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
+        <span class="ledger-num">${number}</span>
+        <span class="ledger-record">${escape(label.record)}</span>
+        <span class="ledger-units">${escape(label.units)}</span>
+        ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
+      </button>`;
+    }
+    if (info.missed) {
+      return `<button type="button" class="ledger-day is-missed${today}${open}" data-cal-scope="${scope}" data-cal-missed="${day}" aria-label="${escape(dayTitle(day))} was not recorded because the board was not loaded">
+        <span class="ledger-num">${number}</span><span class="ledger-extra">No record</span>
+      </button>`;
+    }
+    return `<div class="ledger-day is-empty${today}"><span class="ledger-num">${number}</span></div>`;
+  }).join('');
+  const filterRow = filters?.length ? `<div class="chips ledger-filters" role="group" aria-label="Which plays to total">${filters.map(([id, text, pressed]) =>
+    `<button type="button" class="chip${pressed ? ' active' : ''}" data-cal-scope="${scope}" data-cal-filter="${escape(id)}" aria-pressed="${pressed}">${escape(text)}</button>`).join('')}</div>` : '';
+  return `<section class="panel ledger-cal" aria-label="${escape(title)}">
+    <div class="ledger-head"><div><h2>${escape(title)}</h2><p>${note}</p></div></div>
+    ${filterRow}
+    <div class="ledger-nav">
+      <button type="button" class="button compact" data-cal-scope="${scope}" data-cal-nav="prev" aria-label="Previous month">Prev</button>
+      <h3>${escape(monthTitle(monthKey))}</h3>
+      <button type="button" class="button compact" data-cal-scope="${scope}" data-cal-nav="next" aria-label="Next month">Next</button>
+    </div>
+    ${periodLine ? `<p class="ledger-period">This month · ${escape(periodLine)}</p>` : ''}
+    <div class="ledger-grid" role="grid" aria-label="${escape(monthTitle(monthKey))}">
+      ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(name => `<div class="ledger-dow" role="columnheader">${name}</div>`).join('')}
+      ${cells}
+    </div>
   </section>`;
 }
