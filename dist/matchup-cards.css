@@ -879,13 +879,25 @@ table.matchup-books {
 .form-games { display: grid; margin: 0; padding: 0; list-style: none; }
 .form-game {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .4rem .5rem;
+  gap: .35rem .4rem;
   padding: .38rem 0;
   border-top: 1px solid var(--card-line);
   color: var(--card-muted);
   font-size: .75rem;
+}
+.form-place {
+  display: inline-flex;
+  align-items: center;
+  padding: .02rem .38rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--card-muted);
+  font-size: .62rem;
+  font-weight: 750;
+  letter-spacing: .03em;
+  text-transform: uppercase;
 }
 .form-result {
   display: inline-grid;
@@ -899,8 +911,13 @@ table.matchup-books {
 .form-result.is-win { color: #60be99; background: rgba(54, 182, 136, .16); }
 .form-result.is-loss { color: #ffa4a4; background: rgba(224, 95, 85, .16); }
 .form-result.is-tie { color: var(--card-muted); background: rgba(255, 255, 255, .06); }
-.form-game-main { min-width: 0; overflow-wrap: anywhere; }
-.form-game a { color: var(--card-text); font-weight: 650; text-decoration: none; }
+.form-game-main { min-width: 0; }
+.form-game-main, .form-game a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-game a { display: block; color: var(--card-text); font-weight: 650; text-decoration: none; }
 .form-game a:hover { color: var(--acc-hi); }
 .form-game time { color: var(--card-muted); font-size: .68rem; text-align: right; white-space: nowrap; }
 .form-injury-list, .form-note-list { display: grid; margin: 0; padding: .15rem .7rem .35rem; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: rgba(8, 18, 32, .45); }
@@ -939,11 +956,6 @@ table.matchup-books {
 
 @container matchup (min-width: 34rem) {
   .form-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@container form-team (max-width: 24rem) {
-  .form-game { grid-template-columns: auto minmax(0, 1fr); }
-  .form-game time { grid-column: 1 / -1; justify-self: end; text-align: right; white-space: nowrap; }
 }
 
 @container matchup (max-width: 32rem) {
