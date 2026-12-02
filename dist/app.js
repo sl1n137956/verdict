@@ -1212,18 +1212,16 @@ function render() {
   const chat = page === 'research';
   const boardOnly = page === 'odds' || page === 'models';
   const heading = chat
-    ? `<header class="page-title"><h1 id="chat-title">Research</h1><p class="chat-note">${e(chatNote())}</p><p class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</p></header>`
-    : '';
-  const refreshLabel = chat ? 'Refresh every odds source' : 'Refresh odds';
-  const refresh = chat || page === 'odds'
-    ? `<button class="button primary chat-refresh" type="button" data-action="refresh" aria-label="${refreshLabel}" title="${refreshLabel}"${chat && state.researchRequest || !chat && oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}<span class="btn-label">Refresh</span></button>`
-    : '';
-  const live = boardData() && !state.errors.has(state.sport);
-  $app.innerHTML = `<div class="layout"><header class="site-header"><div class="wrap topbar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark">${icon('brand')}</span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
-    <div class="topbar-status">${chat ? '' : `<span class="status desktop-only${live ? ' is-live' : ''}">OddsLink</span>`}</div>
-    <div class="top-actions">${refresh}<button class="button compact ticket-jump" data-action="ticket" aria-label="Open practice ticket">${icon('ticket')}<span class="btn-label">${workspaces.ticketCount()}</span></button><button class="button compact" data-action="import">${icon('photo')}<span class="btn-label">Import<span class="desktop-only"> slip</span></span></button></div></div>
-    <nav class="tabs wrap" aria-label="Workspace">${navButtons()}</nav></header>
-    <div class="content${chat ? ' content-research' : ''}"><div class="main-grid wrap${chat ? ' chat-layout' : boardOnly ? ' wide' : ''}"><main id="main" tabindex="-1">${heading}${body}</main>${boardOnly ? '' : `<aside class="right" aria-label="Practice ticket and research tools">${rail()}</aside>`}</div></div>
+    ? `<h1 id="chat-title">Research</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span><span class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</span>`
+    : `<div class="crumb"><span class="crumb-root">Workspace</span><span aria-hidden="true" class="separator">/</span><strong>${pageLabels[page]}</strong></div>`;
+  const refresh = chat
+    ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
+    : page === 'odds' ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh odds" title="Refresh odds"${oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}</button>` : '';
+  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark">${icon('brand')}</span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
+    <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
+    <div class="sidebar-bottom"><span class="meta">Practice workspace</span></div></aside>
+    <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}<button class="button compact ticket-jump" data-action="ticket" aria-label="Open practice ticket">${icon('ticket')} ${workspaces.ticketCount()}</button><button class="button compact" data-action="import">${icon('photo')} Import<span class="desktop-only"> slip</span></button></div></header>
+    <div class="main-grid${chat ? ' chat-layout' : boardOnly ? ' wide' : ''}"><main id="main" tabindex="-1">${body}</main>${boardOnly ? '' : `<aside class="right" aria-label="Practice ticket and research tools">${rail()}</aside>`}</div></div>
     <nav class="mobile-nav" aria-label="Workspace">${navButtons()}</nav></div>`;
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;

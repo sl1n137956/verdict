@@ -15,6 +15,7 @@ const MIME_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
 };
