@@ -270,7 +270,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
   const shownPrice = Number.isInteger(best.odds) && best.odds >= -250 && Math.abs(best.odds) >= 100 && best.odds <= 10_000;
-  const floor = isPlayableOdds(best.odds) || shownPrice ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
+  const playable = isPlayableOdds(best.odds) || shownPrice;
+  const actionMarkup = playable ? action(entry) : '';
+  const floorNote = playable ? '' : '<p class="matchup-floor">Price lookup · Plays start at −150</p>';
   const statGrid = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
       <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
@@ -296,7 +298,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     </div>${strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
-  const quick = `<div class="matchup-quick matchup-actions">${disclose ? breakEvenLabel : ''}${floor}</div>`;
+  const quick = disclose
+    ? (actionMarkup ? `<div class="matchup-quick matchup-actions">${actionMarkup}</div>` : '')
+    : `<div class="matchup-quick matchup-actions">${breakEvenLabel}${actionMarkup || floorNote}</div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
   if (disclose) {
     const detail = disclose(analysis + form + extraResearch, index);
@@ -310,8 +314,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
-      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">
-        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${statGrid}${detail}${additional}</div></div>
+      <div class="research-pick-more"${expanded ? '' : ' hidden inert'}><div class="research-pick-more-inner">
+        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${statGrid}${detail}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
@@ -321,10 +325,10 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
 
 export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false }) {
   if (!entries.length) return '';
-  if (showAll && entries.length > 1) {
+  if (disclose && (showAll || entries.length > 1)) {
     const legs = entries.map((entry, index) =>
       renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose })).join('');
-    return `<div class="matchup-card-stack" aria-label="Parlay legs">${legs}</div>`;
+    return `<div class="matchup-card-stack" aria-label="${showAll ? 'Parlay legs' : 'Picks'}">${legs}</div>`;
   }
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {

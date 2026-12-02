@@ -967,7 +967,6 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
       games: recent.flatMap(board => board.games || []),
       books,
     }).then(answer => {
-      if (answer?.related?.length) turn.matchupPanels = new Set(['0:open']);
       finish(answer || {
         title: 'No matching play',
         summary: 'Verdict could not match that to a posted line.',
@@ -992,7 +991,6 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
       return teamModels[card.sport].teamPlay({
         games: [game], boardGames: board.games, books, market: card.market, side, line: card.line,
       }).then(answer => {
-        if (answer?.related?.length) turn.matchupPanels = new Set(['0:open']);
         finish(answer);
       });
     }
@@ -1059,7 +1057,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
   }
   const entries = matchupEntries(turn.answer?.related);
   if (state.page === 'research') {
-    for (const { game } of turn.answer?.ticket ? entries : entries.slice(0, 1)) void refreshMatchupContext(turn, game);
+    for (const { game } of entries) void refreshMatchupContext(turn, game);
   }
   void addOllamaReply(turn);
 }
@@ -1354,7 +1352,10 @@ function setResearchPickExpanded(card, open) {
   else turn.matchupPanels.delete(key);
   card.classList.toggle('is-expanded', open);
   const more = card.querySelector('.research-pick-more');
-  if (more) more.inert = !open;
+  if (more) {
+    more.hidden = !open;
+    more.inert = !open;
+  }
   const cue = open ? 'Hide details' : 'Details';
   const label = (card.getAttribute('aria-label') || 'this pick').replace(/ research$/, '');
   const detailsButton = card.querySelector('.matchup-details-cue');
@@ -1391,10 +1392,8 @@ document.addEventListener('click', (event) => {
   if (pickCard) {
     const toggle = event.target.closest('[data-research-pick-toggle]');
     const interactive = event.target.closest('a, button, input, textarea, select, summary, label');
-    const expanded = pickCard.classList.contains('is-expanded');
-    if (interactive && !toggle) event.stopPropagation();
-    else if (!expanded || toggle || event.target.closest('.matchup-pick-header')) {
-      setResearchPickExpanded(pickCard, !expanded);
+    if (!(interactive && !toggle)) {
+      setResearchPickExpanded(pickCard, !pickCard.classList.contains('is-expanded'));
       return;
     }
   }
