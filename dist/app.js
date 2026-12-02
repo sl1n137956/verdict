@@ -11,7 +11,8 @@ import { parseSlipText, readSlipImage } from './slip.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
-import { createModelLearning } from './model-learning.js';
+import { createModelLearning, TEAM_MODELS } from './model-learning.js';
+import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 
 const iconPaths = {
   brand: '<path d="m3 16 5-5 4 4 8-9m-5 0h5v5"/>',
@@ -59,7 +60,11 @@ const IN_PLAY_REFRESH_MS = 30_000;
 const $app = document.querySelector('#app');
 const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
-const modelLearning = createModelLearning();
+const teamModels = { nba: createModelLearning(), nfl: createModelLearning({ sport: 'nfl' }) };
+let selectedModel = 'nba';
+let propStudy = { pending: false, data: null, error: '' };
+let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
+let selectedExchange = null;
 let toastTimeout;
 
 function e(value) {
@@ -153,18 +158,24 @@ async function refreshOdds(sport = state.sport) {
   if (state.page === 'odds' && state.oddsView === 'sportsbooks' && slateSports().includes(sport)) refreshView(sport);
 }
 
-function feedStatus(sports = [state.sport]) {
-  const latest = sports.map(sport => state.board.get(sport)?.fetchedAt).filter(Boolean).sort().at(-1);
+function feedStatus(sports, includePredictions = false) {
+  const latest = [...sports.map(sport => state.board.get(sport)?.fetchedAt), ...(includePredictions ? [state.directPredictions?.fetchedAt] : [])]
+    .filter(Boolean).sort().at(-1);
   const timestamp = new Date(latest ?? NaN);
   const valid = Number.isFinite(timestamp.valueOf());
   const delayed = valid && Date.now() - timestamp.valueOf() > 5 * 60_000;
-  const pending = Boolean(state.slateRequest) || sports.some(sport => state.loading.has(sport) || state.scheduleLoading.has(sport));
-  const label = valid ? delayed ? 'Delayed odds' : 'OddsLink odds' : pending ? 'Loading odds' : 'Odds unavailable';
+  const pending = oddsRefreshPending();
+  const label = valid ? delayed ? 'Delayed odds' : includePredictions ? 'Exchange quotes' : 'OddsLink odds' : pending ? 'Loading odds' : 'Odds unavailable';
   const update = valid ? `${dateLabel.format(timestamp)}, ${timeLabel.format(timestamp)} ET` : '';
   return `<div class="feed-status"><span class="status ${valid && !delayed ? 'is-live' : ''}">${label}</span>
     ${update ? `<time datetime="${e(timestamp.toISOString())}">${e(update)}</time>` : ''}
-    <button class="button compact" data-action="refresh" ${pending ? 'disabled' : ''}>${pending ? 'Refreshing…' : 'Refresh'}</button>
     <button class="button subtle compact" data-action="about">Sources</button></div>`;
+}
+
+function oddsRefreshPending() {
+  return state.oddsView === 'predictions'
+    ? Boolean(state.predictionRequest) || slateSports().some(sport => state.loading.has(sport))
+    : Boolean(state.slateRequest) || slateSports().some(sport => state.loading.has(sport) || state.scheduleLoading.has(sport));
 }
 
 function sportFilters(sportsbook = false) {
@@ -209,17 +220,24 @@ function oddsGameCard(game) {
   }).join('');
   const draw = priceFor('draw');
   const homeChance = market ? liveConsensus(market, 'home', books, game) : null;
-  const ring = Number.isFinite(homeChance) ? `<span class="odds-win-ring"
-    aria-label="${e(game.home.name)} market win estimate ${asPercent(homeChance)}"
-    style="--chance:${(homeChance * 100).toFixed(2)}%">
-    <span><strong>${asPercent(homeChance)}</strong><small>Home</small></span>
-  </span>` : '';
+  const ring = oddsRing(homeChance, 'Home', game.home.name + ' market win estimate');
   const count = game.bookIds?.length ?? 0;
   const coverage = draw ? `Draw ${formatOdds(draw.odds)} · ` : '';
   const marketLabel = market ? `${coverage}${count} ${count === 1 ? 'book' : 'books'}` : count ? `${count} ${count === 1 ? 'book' : 'books'}` : 'Odds not posted';
+  return renderSlateCard(game, rows, ring, marketLabel, 'game', slateGameKey(game));
+}
+
+function oddsRing(value, label, description) {
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? `<span class="odds-win-ring"
+    aria-label="${e(description)} ${asPercent(value)}" style="--chance:${(value * 100).toFixed(2)}%">
+    <span><strong>${asPercent(value)}</strong><small>${e(label)}</small></span>
+  </span>` : '';
+}
+
+function renderSlateCard(game, rows, ring, marketLabel, action, key) {
   const time = Date.parse(game.startsAt);
   const start = Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '';
-  return `<button type="button" class="odds-game-card" data-game="${e(slateGameKey(game))}" aria-haspopup="dialog">
+  return `<button type="button" class="odds-game-card" data-${action}="${e(key)}" aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
@@ -233,14 +251,19 @@ function slate(hours) {
     const pending = state.slateRequest || slateSports().some(sport => state.scheduleLoading.has(sport));
     return `<p class="panel notice" role="status">${pending ? 'Checking schedules and sportsbooks…' : 'The connected feeds have no matchups in this window.'}</p>`;
   }
+  return slateSections(games, oddsGameCard);
+}
+
+function slateSections(games, renderCard) {
   const sections = new Map();
   for (const game of games) {
-    const day = game.inPlay ? 'Live now' : slateDay.format(Date.parse(game.startsAt));
+    const time = Date.parse(game.startsAt);
+    const day = game.inPlay ? 'Live now' : Number.isFinite(time) ? slateDay.format(time) : 'Start time unlisted';
     if (!sections.has(day)) sections.set(day, []);
     sections.get(day).push(game);
   }
   return `<div class="odds-slate">${[...sections].map(([day, fixtures]) => `<section class="odds-day">
-    <h2>${e(day)}</h2><div class="odds-card-grid">${fixtures.map(oddsGameCard).join('')}</div>
+    <h2>${e(day)}</h2><div class="odds-card-grid">${fixtures.map(renderCard).join('')}</div>
   </section>`).join('')}</div>`;
 }
 
@@ -341,11 +364,11 @@ function renderMatchupDialog(focusSelector) {
       ...team, requestedSide: (team.requestedSide ?? team.side) === 'away' ? 'home' : 'away',
     })),
   } : selected.context;
-  const markup = `${controls}<div class="matchup-dialog-card">${renderBoardMatchupCard(game, {
-    entry, books, context, action: matchupAction, panels,
-  })}${quotes}</div>
-  <div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>
-  <button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Research</button>`;
+  const ask = `<button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Research</button>`;
+  const markup = renderBoardMatchupCard(game, {
+    entry, books, context, action: matchupAction, panels, boardTake: true, ask,
+    details: entry ? `${controls}<div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>${quotes}` : '',
+  });
   const active = document.activeElement;
   const panel = active?.closest?.('[data-matchup-panel]');
   const focus = focusSelector || ($dialog.contains(active) && (
@@ -361,9 +384,6 @@ function renderMatchupDialog(focusSelector) {
   if (focus) $dialog.querySelector(focus)?.focus({ preventScroll: true });
 }
 
-function sectionHead(title, subtitle, action = '') {
-  return `<div class="section-head"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${action}</div>`;
-}
 function pageTitle(title, text) {
   return `<header class="page-title"><h1>${title}</h1><p>${text}</p></header>`;
 }
@@ -410,6 +430,7 @@ async function refreshPredictions(force = false) {
     if (snapshot) state.directPredictions = snapshot;
   });
   state.predictionRequest = work;
+  if (state.page === 'odds' && state.oddsView === 'predictions') refreshView();
   try {
     await work;
   } finally {
@@ -431,26 +452,64 @@ async function findTargetedPrediction(teams) {
   }
 }
 
+function predictionQuote({ ask }, row) {
+  return `${row.provider === 'OddsLink' ? '≈' : ''}${(ask * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
+}
+
+function upcomingPredictionMarkets() {
+  const now = Date.now();
+  const until = now + state.oddsHours * 3_600_000;
+  return predictionMarkets(slateSports()).filter(row => {
+    const start = Date.parse(row.startsAt);
+    return row.inPlay || !Number.isFinite(start) || (start >= now && start <= until);
+  }).sort((a, b) => Number(Boolean(b.inPlay)) - Number(Boolean(a.inPlay)) || (Date.parse(a.startsAt) || Infinity) - (Date.parse(b.startsAt) || Infinity));
+}
+
+function predictionCard(row) {
+  const rows = row.outcomes.filter(option => Number.isFinite(option.ask)).map(option => {
+    const name = option.label;
+    return `<span class="odds-game-team">${teamMark({ code: name.slice(0, 3).toUpperCase() })}
+      <strong>${e(name)}</strong><span class="odds-team-price">${e(predictionQuote(option, row))}</span></span>`;
+  }).join('');
+  const first = row.outcomes[0];
+  return renderSlateCard({ ...row, league: row.league || row.sport.toUpperCase() }, rows,
+    oddsRing(first?.ask, 'Ask', (first?.label ?? '') + ' contract ask'),
+    `${row.source} · ${marketTypeNames[row.type] ?? row.type}`, 'prediction', predictionKey(row));
+}
+
 function predictionsBoard() {
-  const markets = predictionMarkets([state.sport]);
-  if (!markets.length) {
-    return `<p class="panel notice" role="status">${state.predictionRequest || state.loading.has(state.sport)
-      ? 'Checking open prediction markets…' : 'The connected feeds have no open contract prices for this sport right now.'}</p>`;
-  }
-  const list = markets.slice(0, state.predictionLimit);
-  return `<section class="section">
-    ${sectionHead('Prediction markets', 'Buy prices in cents per $1 contract, before fees.')}
-    <div class="edge-list">${list.map(row => {
-      const date = new Date(row.fetchedAt ?? NaN);
-      const verifiedUrl = typeof row.url === 'string' && row.url.startsWith('https://') ? row.url : predictionDocs;
-      const quoted = Number.isFinite(date.valueOf()) ? ` · ${dateLabel.format(date)}, ${timeLabel.format(date)} ET` : '';
-      return `<article class="panel prediction-row">
-        <div><h3>${e(row.teams?.join(' vs ') || row.label)}</h3><p>${e(marketTypeNames[row.type] ?? row.type)} · <a href="${e(verifiedUrl)}" target="_blank" rel="noopener noreferrer">${e(row.source)}</a>${e(quoted)}</p></div>
-        <ul>${row.outcomes.map(({ label, ask }) => `<li><span>${e(label)}</span><strong>${row.provider === 'OddsLink' ? '≈' : ''}${e((ask * 100).toLocaleString('en-US', { maximumFractionDigits: 1 }))}¢</strong></li>`).join('')}</ul>
-        <button class="button compact" data-ask="${e(`What is the ${row.source} ${marketTypeNames[row.type]?.toLowerCase() ?? row.type} for ${row.teams?.join(' vs ') || row.label}?`)}">Ask Research</button>
-      </article>`;
-    }).join('')}</div>${markets.length > list.length ? '<button class="button more-games" data-action="more-predictions">Show more markets</button>' : ''}
-  </section>`;
+  const markets = upcomingPredictionMarkets();
+  if (!markets.length) return `<p class="panel notice" role="status">${oddsRefreshPending()
+    ? 'Checking open prediction markets…' : 'No open exchange quotes in this window.'}</p>`;
+  return slateSections(markets.slice(0, state.predictionLimit), predictionCard)
+    + (markets.length > state.predictionLimit ? '<button class="button more-games" data-action="more-predictions">Show more markets</button>' : '');
+}
+
+function openPredictionCard(key) {
+  const row = upcomingPredictionMarkets().find(option => predictionKey(option) === key);
+  if (!row) return;
+  const title = row.teams?.join(' vs ') || row.label;
+  const names = row.teams;
+  const game = Array.isArray(names) && names.length === 2 ? {
+    sport: row.sport, startsAt: row.startsAt, league: row.league, inPlay: row.inPlay,
+    away: { name: names[0], code: names[0].slice(0, 3).toUpperCase() },
+    home: { name: names[1], code: names[1].slice(0, 3).toUpperCase() },
+  } : null;
+  const view = { key };
+  selectedExchange = view;
+  const href = typeof row.url === 'string' && row.url.startsWith('https://') ? row.url : predictionDocs;
+  const draw = (context, opened = false) => {
+    if (opened && (selectedExchange !== view || !$dialog.open)) return;
+    const scroll = opened ? $dialog.scrollTop : 0;
+    const ask = `<button class="button compact" data-ask="${e(`What is the ${row.source} ${marketTypeNames[row.type]?.toLowerCase() ?? row.type} for ${title}?`)}">${icon('chat')} Ask Research</button>`;
+    showDialog(title, renderBoardMatchupCard(game, { context, boardTake: true, exchange: {
+      label: row.label || title, source: row.source, href, ask, fetchedAt: row.fetchedAt,
+      outcomes: row.outcomes.map(option => ({ label: option.label, price: predictionQuote(option, row) })),
+    } }), true);
+    $dialog.scrollTop = scroll;
+  };
+  draw(undefined);
+  if (game) void loadMatchupContext(game).then(context => draw(context, true));
 }
 
 function odds() {
@@ -459,11 +518,11 @@ function odds() {
     <button class="chip ${sportsbook ? 'active' : ''}" aria-pressed="${sportsbook}" data-odds-view="sportsbooks">Sportsbooks</button>
     <button class="chip ${!sportsbook ? 'active' : ''}" aria-pressed="${!sportsbook}" data-odds-view="predictions">Prediction markets</button>
   </div>`;
-  const windows = sportsbook ? `<div class="chips odds-window" aria-label="Upcoming time window">${[24, 48].map(hours =>
-    `<button type="button" class="chip ${state.oddsHours === hours ? 'active' : ''}" aria-pressed="${state.oddsHours === hours}" data-hours="${hours}">Next ${hours}h</button>`).join('')}</div>` : '';
+  const windows = `<div class="chips odds-window" aria-label="Upcoming time window">${[24, 48].map(hours =>
+    `<button type="button" class="chip ${state.oddsHours === hours ? 'active' : ''}" aria-pressed="${state.oddsHours === hours}" data-hours="${hours}">Next ${hours}h</button>`).join('')}</div>`;
   return `${pageTitle('Odds board', sportsbook ? 'Upcoming matchups and live sportsbook lines.' : 'Live exchange contract prices.')}
-    <div class="odds-toolbar">${view}${windows}${sportFilters(sportsbook)}</div>
-    ${feedStatus(sportsbook ? slateSports() : [state.sport])}${sportsbook ? slate(state.oddsHours) : predictionsBoard()}`;
+    <div class="odds-toolbar">${view}${windows}${sportFilters(true)}</div>
+    ${feedStatus(slateSports(), !sportsbook)}${sportsbook ? slate(state.oddsHours) : predictionsBoard()}`;
 }
 
 function prompts() {
@@ -616,7 +675,7 @@ function chatReply(turn) {
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
   const modelTag = Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>NBA Elo · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>${e(answer.modelLabel ?? 'NBA Elo')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
   if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${parlay}${cards}`;
 
   const notes = [
@@ -954,21 +1013,23 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
   if (!offline && /\b(?:play|pick|bet|lock) of (?:the )?(?:day|night)\b|\b(?:best bet|top play) (?:today|tonight)\b/i.test(question)
     && !/\b(?:parlay|prediction markets?|polymarket|kalshi)\b/i.test(question)) {
     const scope = researchScope(question);
-    if ((scope.length && !scope.includes('nba')) || interpretation.teams.some(team => team.sport !== 'nba')) {
-      finish({ title: 'Model coverage', summary: 'Verdict’s learning model currently covers NBA moneylines.', related: [] });
+    const sport = scope.find(value => Object.hasOwn(teamModels, value))
+      ?? interpretation.teams.find(team => Object.hasOwn(teamModels, team.sport))?.sport ?? 'nba';
+    if ((scope.length && !scope.includes(sport)) || interpretation.teams.some(team => team.sport !== sport)) {
+      finish({ title: 'Model coverage', summary: 'Verdict’s learning models currently cover NBA and NFL moneylines. NBA player props are in Model Learning.', related: [] });
       return;
     }
-    const nba = boards.find(board => board.sport === 'nba');
+    const board = boards.find(snapshot => snapshot.sport === sport);
     const requested = liveBookRequest(question, books);
     const names = interpretation.teams.map(team => team.name);
-    const eligible = (nba?.games ?? []).filter(game => names.every(name => [game.home.name, game.away.name].includes(name)));
-    const priceAge = Date.now() - Date.parse(nba?.fetchedAt);
+    const eligible = (board?.games ?? []).filter(game => names.every(name => [game.home.name, game.away.name].includes(name)));
+    const priceAge = Date.now() - Date.parse(board?.fetchedAt);
     if (!Number.isFinite(priceAge) || priceAge > 300_000 || requested.missing) {
       finish({ title: 'Current model prices unavailable',
-        summary: requested.missing ? `The current board has no quotes from ${requested.missing}.` : 'Verdict needs a recent NBA odds snapshot to rank today’s picks.', related: [] });
+        summary: requested.missing ? `The current board has no quotes from ${requested.missing}.` : `Verdict needs a recent ${TEAM_MODELS[sport].label} odds snapshot to rank today’s picks.`, related: [] });
       return;
     }
-    return modelLearning.dailyPlay({ games: eligible, books: requested.book ? requested.books : books }).then(finish);
+    return teamModels[sport].dailyPlay({ games: eligible, books: requested.book ? requested.books : books }).then(finish);
   }
   if (forecast && !interpretation.ambiguity?.length) {
     const sport = interpretation.sports[0] ?? researchScope(question)[0] ?? turn.priority[0] ?? 'nba';
@@ -1042,15 +1103,59 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
 }
 
 function refreshModelPage(force = false) {
-  const refresh = modelLearning.refresh(force);
+  if (selectedModel === 'props') return;
+  const refresh = teamModels[selectedModel].refresh(force);
   render();
   void refresh.then(() => {
     if (state.page === 'models') render();
   });
 }
 
+function modelUnits(profit, loss) {
+  const net = profit - loss;
+  return `<div><dt>Profit</dt><dd class="model-won">+${profit.toFixed(2)}u</dd></div>
+    <div><dt>Loss</dt><dd class="model-lost">${loss ? '−' : ''}${loss.toFixed(2)}u</dd></div>
+    <div><dt>Net P&amp;L</dt><dd class="${net > 0 ? 'model-won' : net < 0 ? 'model-lost' : ''}">${net > 0 ? '+' : ''}${net.toFixed(2)}u</dd></div>`;
+}
+
+function propsModelPage() {
+  const { data, error, pending } = propStudy;
+  const tests = data?.backtest ?? [];
+  const picks = data?.picks ?? savedPropPicks();
+  const { profit, loss } = summarizeUnits(picks);
+  const form = `<form id="prop-model-form" class="model-prop-form">
+    <label>ESPN player URL or ID<input name="player" required value="${e(propInput.player)}" placeholder="3975"></label>
+    <label>Stat<select name="stat">${Object.entries(PROP_STATS).map(([key, name]) =>
+      `<option value="${key}"${propInput.stat === key ? ' selected' : ''}>${e(name)}</option>`).join('')}</select></label>
+    <label>Line<input name="line" type="number" min="0.5" max="199.5" step="1" required value="${e(propInput.line)}"></label>
+    <label>American odds (optional)<input name="odds" inputmode="numeric" value="${e(propInput.odds)}" placeholder="-110"></label>
+    <div class="model-prop-actions"><button class="button primary" type="submit"${pending ? ' disabled' : ''}>Evaluate</button>
+    <button class="button" type="submit" name="track" value="yes"${pending ? ' disabled' : ''}>Record forward pick</button></div>
+  </form>`;
+  const summary = data ? `<p><a href="https://www.espn.com/nba/player/gamelog/_/id/${data.id}" target="_blank" rel="noopener noreferrer">ESPN player game log</a>
+    · ${e(PROP_STATS[data.stat])} ${data.line} · Over ${asPercent(data.estimate.over, 1)} · Under ${asPercent(1 - data.estimate.over, 1)}
+    · ${data.estimate.average.toFixed(1)} average across ${data.estimate.sample} games</p>` : '';
+  return `<section class="panel model-panel"><h2>NBA player props</h2>
+    <p>Enter a line and optionally your quoted odds. The model updates its Over/Under estimate from the player’s most recent eight completed appearances.</p>
+    ${form}<p role="status">${e(pending ? 'Loading ESPN game logs…' : error || data?.tracking || '')}</p>${summary}</section>
+    <div class="model-grid model-prop-results">
+    <section class="panel model-panel"><h2>Backtest</h2><p>Tests the entered line using earlier games only. Historical prices are unavailable.</p>
+    <dl><div><dt>Games</dt><dd>${tests.length}</dd></div><div><dt>Accuracy</dt><dd>${tests.length ? asPercent(tests.filter(row => row.result === 'Won').length / tests.length, 1) : '—'}</dd></div></dl>
+    ${tests.length ? `<div class="model-table" tabindex="0" aria-label="Prop backtest"><table><thead><tr><th>Game</th><th>Pick</th><th>Actual</th><th>Result</th></tr></thead>
+    <tbody>${tests.toReversed().map(row => `<tr><td>${e(row.opponent)}<small>${dateLabel.format(row.starts)}</small></td><td>${row.side} ${data.line}</td><td>${row.value}</td><td>${row.result}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
+    <section class="panel model-panel"><h2>Forward test</h2><p>Graded from ESPN appearances when you check the player again. Unit P&amp;L uses one unit per pick with a recorded price.</p>
+    <dl>${modelUnits(profit, loss)}</dl>
+    ${picks.length ? `<div class="model-table" tabindex="0" aria-label="Tracked props"><table><thead><tr><th>Selection</th><th>Odds</th><th>Result</th></tr></thead>
+    <tbody>${picks.map(row => `<tr><td><a href="https://www.espn.com/nba/player/gamelog/_/id/${row.player}" target="_blank" rel="noopener noreferrer">Player ${row.player}</a><small>${e(PROP_STATS[row.stat])} · ${e(row.side)} ${row.line}</small></td><td>${e(formatOdds(row.odds))}</td><td>${e(row.result ?? 'Pending')}${Number.isFinite(row.actual) ? ` · ${row.actual}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</section></div>`;
+}
+
 function modelPage() {
-  const { evaluated, picks, won, graded, units, error, pending, lastLoaded } = modelLearning.snapshot();
+  const tabs = `<div class="chips model-tabs" aria-label="Model">${[['nba', 'NBA moneyline'], ['nfl', 'NFL moneyline'], ['props', 'NBA player props']]
+    .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
+  const heading = pageTitle('Model Learning', 'Backtests, forward picks and unit profit and loss') + tabs;
+  if (selectedModel === 'props') return heading + propsModelPage();
+  const { label, testDays } = TEAM_MODELS[selectedModel];
+  const { evaluated, picks, won, graded, profit, loss, error, pending, lastLoaded } = teamModels[selectedModel].snapshot();
   const history = evaluated?.backtest ?? [];
   const correct = history.filter(game => game.winner === game.prediction).length;
   const brier = history.length ? history.reduce((sum, game) =>
@@ -1070,19 +1175,19 @@ function modelPage() {
       <td class="${pick.result === 'Won' ? 'model-won' : pick.result === 'Lost' ? 'model-lost' : ''}">${typeof pick.source === 'string' && pick.source.startsWith('https://www.espn.com/')
         ? `<a href="${e(pick.source)}" target="_blank" rel="noopener noreferrer">${e(pick.result)}</a>` : e(pick.result || 'Pending')}</td></tr>`).join('')}</tbody>
     </table></div>` : '<p>Ask Research for the play of the day to start recording model picks here.</p>';
-  return `${pageTitle('Model Learning', 'NBA Elo moneylines · results, ratings, and tracked picks')}
+  return `${heading}
     <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
       : lastLoaded ? `${evaluated.trained} completed games · ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'ESPN results'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     <div class="model-grid">
-      <section class="panel model-panel"><h2>Backtest</h2><p>Past 21 days of NBA winner predictions. Each day uses ratings from earlier days. This test measures prediction accuracy and uses game results only.</p>
+      <section class="panel model-panel"><h2>Backtest</h2><p>Past ${testDays} days of ${label} winner predictions. Each day uses ratings from earlier days. This test measures prediction accuracy and uses game results only.</p>
         <dl><div><dt>Games</dt><dd>${history.length}</dd></div><div><dt>Accuracy</dt><dd>${history.length ? asPercent(correct / history.length, 1) : '—'}</dd></div>
         <div><dt>Brier score</dt><dd>${brier === null ? '—' : brier.toFixed(3)}</dd></div></dl>${test}</section>
-      <section class="panel model-panel"><h2>Forward test</h2><p>Each selection is recorded before tipoff with its original OddsLink price. ESPN final results grade the picks saved in this browser.</p>
+      <section class="panel model-panel"><h2>Forward test</h2><p>Each selection is recorded before the game with its original OddsLink price. ESPN final results grade the picks saved in this browser.</p>
         <dl><div><dt>Graded picks</dt><dd>${graded}</dd></div><div><dt>Win rate</dt><dd>${graded ? asPercent(won / graded, 1) : '—'}</dd></div>
-        <div><dt>Net units</dt><dd>${graded ? `${units > 0 ? '+' : ''}${units.toFixed(2)}u` : '—'}</dd></div></dl>${forward}</section>
+        ${modelUnits(profit, loss)}</dl>${forward}</section>
     </div>
-    <details class="panel model-panel model-method"><summary>How the model learns</summary><p>Team ratings start at 1500 and update after each completed game using the difference between the predicted and actual result. Verdict uses the most recent 35 days of ESPN results. A team needs three completed games to qualify. The daily pick is the NBA moneyline with the highest positive estimated return at odds of −150 or better.</p></details>`;
+    <details class="panel model-panel model-method"><summary>How the model learns</summary><p>Team ratings start at 1500 and update after each completed game using the difference between the predicted and actual result. ${label} ratings use completed ESPN results ${selectedModel === 'nba' ? 'from the latest 35 days' : 'from the current NFL season'}. A team needs three completed games to qualify. The daily pick is the ${label} moneyline with the highest positive estimated return at odds of −150 or better.</p></details>`;
 }
 
 function rail() {
@@ -1111,7 +1216,7 @@ function render() {
     : `<div class="crumb"><span class="crumb-root">Workspace</span><span aria-hidden="true" class="separator">/</span><strong>${pageLabels[page]}</strong></div>`;
   const refresh = chat
     ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
-    : '';
+    : page === 'odds' ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh odds" title="Refresh odds"${oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}</button>` : '';
   $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark">${icon('brand')}</span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
     <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
     <div class="sidebar-bottom"><span class="meta">Practice workspace</span></div></aside>
@@ -1255,16 +1360,19 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
-  const { page, sport, hours, game, market, ask, price, parlay, action, oddsView } = button.dataset;
+  const { page, sport, hours, game, prediction, market, ask, price, parlay, action, oddsView } = button.dataset;
   if (page) choosePage(page, { focus: true });
-  if (allSports.includes(sport) || (sport === 'all' && state.oddsView === 'sportsbooks')) {
-    if (state.oddsView === 'sportsbooks') {
-      state.oddsSport = sport;
-      if (sport !== 'all') state.sport = sport;
-    } else {
-      state.sport = sport;
-      state.predictionLimit = 12;
-    }
+  const model = button.dataset.model;
+  if (state.page === 'models' && ['nba', 'nfl', 'props'].includes(model)) {
+    selectedModel = model;
+    render();
+    refreshModelPage();
+    $app.querySelector(`[data-model="${model}"]`)?.focus({ preventScroll: true });
+  }
+  if (allSports.includes(sport) || sport === 'all') {
+    state.oddsSport = sport;
+    if (sport !== 'all') state.sport = sport;
+    state.predictionLimit = 12;
     render();
     refreshOddsPage();
     $app.querySelector(`[data-sport="${CSS.escape(sport)}"]`)?.focus({ preventScroll: true });
@@ -1275,6 +1383,7 @@ document.addEventListener('click', (event) => {
     $app.querySelector(`[data-hours="${hours}"]`)?.focus({ preventScroll: true });
   }
   if (game) openBoardMatchup(game);
+  if (prediction) openPredictionCard(prediction);
   if (market && state.matchup) {
     state.matchup.type = market;
     state.matchup.pick = '';
@@ -1282,7 +1391,7 @@ document.addEventListener('click', (event) => {
     renderMatchupDialog(`[data-market="${CSS.escape(market)}"]`);
   }
   if (ask) {
-    if (state.matchup && $dialog.open) $dialog.close();
+    if ((state.matchup || selectedExchange) && $dialog.open) $dialog.close();
     void openResearch(ask, { focusComposer: event.detail === 0 });
   }
   if (price) addFromPrice(price, button.dataset.quotedPrice);
@@ -1330,6 +1439,22 @@ document.addEventListener('click', (event) => {
 document.addEventListener('toggle', onMatchupToggle, true);
 document.addEventListener('submit', (event) => {
   if (workspaces.handleSubmit(event)) return;
+  if (event.target.id === 'prop-model-form') {
+    event.preventDefault();
+    if (propStudy.pending) return;
+    const data = new FormData(event.target);
+    propInput = Object.fromEntries(['player', 'stat', 'line', 'odds'].map(key => [key, String(data.get(key) ?? '').trim()]));
+    propStudy = { ...propStudy, pending: true, error: '' };
+    render();
+    const odds = propInput.odds ? Number(propInput.odds.replace('−', '-')) : null;
+    void evaluatePlayerProp({ ...propInput, line: Number(propInput.line), odds,
+      track: event.submitter?.name === 'track' }).then(result => {
+      propStudy = { pending: false, data: result, error: '' };
+    }).catch(error => {
+      propStudy = { ...propStudy, pending: false, error: error.message };
+    }).finally(() => { if (state.page === 'models' && selectedModel === 'props') render(); });
+    return;
+  }
   if (event.target.id === 'research-form') {
     event.preventDefault();
     void openResearch(new FormData(event.target).get('question') ?? '', { fromComposer: true });
@@ -1378,7 +1503,10 @@ document.addEventListener('change', async (event) => {
 $dialog.addEventListener('close', () => {
   importRequest++;
   const game = state.matchup?.game;
+  const exchange = selectedExchange;
+  selectedExchange = null;
   state.matchup = null;
+  if (exchange && state.page === 'odds') $app.querySelector(`[data-prediction="${CSS.escape(exchange.key)}"]`)?.focus({ preventScroll: true });
   if (game && state.page === 'odds') {
     const fixture = slateFixtures([game.sport]).find(fixture => fixture.id === game.id || sameScheduledMatchup(fixture, game));
     if (fixture) $app.querySelector(`[data-game="${CSS.escape(slateGameKey(fixture))}"]`)?.focus({ preventScroll: true });

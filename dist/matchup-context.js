@@ -226,9 +226,9 @@ function scheduleLeague(event, sport, config) {
 }
 
 function scheduleTeam(team) {
-  const { name, shortName, abbreviation, logo, records, rank, aliases } = team;
+  const { id, name, shortName, abbreviation, logo, records, rank, aliases } = team;
   return {
-    name, shortName, code: abbreviation || name.slice(0, 3).toUpperCase(),
+    espnId: id, name, shortName, code: abbreviation || name.slice(0, 3).toUpperCase(),
     logo, record: (records.find(({ label }) => label === 'Overall') ?? records[0])?.summary ?? null, rank, aliases,
   };
 }
@@ -300,6 +300,40 @@ export async function loadNbaModelResults(now = Date.now()) {
       id: event.id, startsAt: event.startsAt, day: easternContextDay(Date.parse(event.startsAt)), source: event.source,
       home: event.teams.find(team => team.side === 'home'), away: event.teams.find(team => team.side === 'away'),
       winner: event.winner, sport: 'nba',
+    }])).values()];
+}
+
+export async function loadNflModelResults(now = Date.now()) {
+  const config = SUPPORTED_CONTEXT.nfl;
+  const base = `${ESPN_API}/${config.path}/scoreboard`;
+  const current = await contextJSON(base);
+  const season = Number(current.season?.year);
+  const phase = Number(current.season?.type);
+  const week = Number(current.week?.number);
+  if (!Number.isInteger(season) || season < 2000 || season > 2100) throw new Error('NFL season unavailable.');
+  if (phase === 1) return [];
+  const regular = phase === 2 && week > 0 ? Math.min(18, week) : 18;
+  const requests = Array.from({ length: regular }, (_, index) => [2, index + 1]);
+  if (phase === 3 && week > 0) {
+    for (let index = 1; index <= Math.min(5, week); index++) requests.push([3, index]);
+  }
+  const events = [];
+  for (let index = 0; index < requests.length; index += 5) {
+    const batch = await Promise.all(requests.slice(index, index + 5).map(([type, number]) => {
+      const url = `${base}?dates=${season}&seasontype=${type}&week=${number}&limit=150`;
+      return contextCache(contextBoards, url, 300_000, 64, async () => {
+        const payload = await contextJSON(url);
+        if (!Array.isArray(payload.events)) throw new Error('NFL results unavailable.');
+        return payload.events.map(event => normalizeContextEvent(event, 'nfl', config)).filter(Boolean);
+      });
+    }));
+    events.push(...batch.flat());
+  }
+  return [...new Map(events.filter(event => ['home', 'away'].includes(event.winner) && Date.parse(event.startsAt) < now)
+    .map(event => [event.id, {
+      id: event.id, startsAt: event.startsAt, day: easternContextDay(Date.parse(event.startsAt)), source: event.source,
+      home: event.teams.find(team => team.side === 'home'), away: event.teams.find(team => team.side === 'away'),
+      winner: event.winner, sport: 'nfl',
     }])).values()];
 }
 

@@ -1,9 +1,11 @@
 import { liveBestPrice } from './live-analysis.js';
 import { americanToDecimal, isPlayableOdds } from './engine.js';
-import { loadNbaModelResults, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
+import { loadNbaModelResults, loadNflModelResults, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 
-const homeAdvantage = 65;
-const updateRate = 22;
+export const TEAM_MODELS = {
+  nba: { label: 'NBA', homeAdvantage: 65, updateRate: 22, testDays: 21, fetchResults: loadNbaModelResults },
+  nfl: { label: 'NFL', homeAdvantage: 48, updateRate: 24, testDays: 56, fetchResults: loadNflModelResults },
+};
 const dayMilliseconds = 86_400_000;
 const storageKey = 'verdict.model-picks.v1';
 const easternDate = new Intl.DateTimeFormat('en-CA', {
@@ -12,13 +14,14 @@ const easternDate = new Intl.DateTimeFormat('en-CA', {
 const dateKey = time => easternDate.format(new Date(time)).replaceAll('-', '');
 const percent = value => (value * 100).toFixed(1) + '%';
 
-function homeProbability(home, away) {
+function homeProbability(home, away, homeAdvantage) {
   return 1 / (1 + 10 ** ((away - home - homeAdvantage) / 400));
 }
 
-export function evaluateNbaModel(games, now = Date.now()) {
+function evaluateTeamModel(games, now, config) {
+  const { homeAdvantage, updateRate, testDays } = config;
   const day = dateKey(now);
-  const testStart = dateKey(now - 21 * dayMilliseconds);
+  const testStart = dateKey(now - testDays * dayMilliseconds);
   const teams = new Map();
   const ratings = new Map();
   const get = id => ratings.get(id) ?? { rating: 1500, played: 0 };
@@ -36,7 +39,7 @@ export function evaluateNbaModel(games, now = Date.now()) {
     for (const game of slate) {
       const home = get(game.home.id);
       const away = get(game.away.id);
-      const probability = homeProbability(home.rating, away.rating);
+      const probability = homeProbability(home.rating, away.rating, homeAdvantage);
       const outcome = Number(game.winner === 'home');
       const change = updateRate * (outcome - probability);
       if (date >= testStart && home.played >= 3 && away.played >= 3) {
@@ -53,16 +56,20 @@ export function evaluateNbaModel(games, now = Date.now()) {
   return { teams: [...teams.values()], ratings, backtest, trained: past.length };
 }
 
-function dailyCandidates(games, books, model, now) {
+export function evaluateNbaModel(games, now = Date.now()) {
+  return evaluateTeamModel(games, now, TEAM_MODELS.nba);
+}
+
+function dailyCandidates(games, books, model, now, sport) {
   const day = dateKey(now);
   return games.flatMap(game => {
     const start = Date.parse(game.startsAt);
-    if (game.sport !== 'nba' || game.inPlay || !Number.isFinite(start) || start <= now || dateKey(start) !== day) return [];
-    const find = team => model.teams.find(candidate => sameScheduledTeams(team, candidate, 'nba'));
+    if (game.sport !== sport || game.inPlay || !Number.isFinite(start) || start <= now || dateKey(start) !== day) return [];
+    const find = team => model.teams.find(candidate => sameScheduledTeams(team, candidate, sport));
     const home = model.ratings.get(find(game.home)?.id);
     const away = model.ratings.get(find(game.away)?.id);
     if (home?.played < 3 || away?.played < 3 || !home || !away) return [];
-    const chance = homeProbability(home.rating, away.rating);
+    const chance = homeProbability(home.rating, away.rating, TEAM_MODELS[sport].homeAdvantage);
     return game.markets.filter(market => market.type === 'moneyline' && market.options.length === 2).flatMap(market =>
       market.options.flatMap(option => {
         if (!['home', 'away'].includes(option.id)) return [];
@@ -76,10 +83,10 @@ function dailyCandidates(games, books, model, now) {
     || right.modelProbability - left.modelProbability || left.game.id.localeCompare(right.game.id));
 }
 
-function loadPicks(storage) {
+function loadPicks(storage, sport) {
   try {
     const entries = JSON.parse((storage ?? globalThis.localStorage).getItem(storageKey));
-    return Array.isArray(entries) ? entries.filter(entry => typeof entry?.id === 'string' && entry.sport === 'nba'
+    return Array.isArray(entries) ? entries.filter(entry => typeof entry?.id === 'string' && entry.sport === sport
       && ['home', 'away', 'selection', 'book'].every(field => typeof entry[field] === 'string')
       && Number.isFinite(Date.parse(entry.recordedAt)) && Number.isFinite(Date.parse(entry.startsAt))
       && isPlayableOdds(entry.odds) && Number.isFinite(entry.probability)
@@ -90,17 +97,18 @@ function loadPicks(storage) {
   }
 }
 
-export function createModelLearning({ fetchResults = loadNbaModelResults, clock = Date.now, storage } = {}) {
+export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[sport].fetchResults, clock = Date.now, storage } = {}) {
+  const config = TEAM_MODELS[sport];
   let results = [];
   let evaluated = null;
   let lastLoaded = 0;
   let request = null;
   let error = '';
-  let picks = loadPicks(storage);
+  let picks = loadPicks(storage, sport);
 
   function persist(entries) {
     picks = entries;
-    try { (storage ?? globalThis.localStorage).setItem(storageKey, JSON.stringify(picks)); } catch { /* Keep this session available. */ }
+    try { (storage ?? globalThis.localStorage).setItem(storageKey, JSON.stringify([...picks, ...loadPicks(storage, sport === 'nba' ? 'nfl' : 'nba')])); } catch { /* Keep this session available. */ }
   }
 
   function settle() {
@@ -111,7 +119,7 @@ export function createModelLearning({ fetchResults = loadNbaModelResults, clock 
         .sort((a, b) => Math.abs(Date.parse(a.startsAt) - Date.parse(pick.startsAt)) - Math.abs(Date.parse(b.startsAt) - Date.parse(pick.startsAt)));
       const exact = matches[0];
       if (!exact || (matches[1] && exact.startsAt === matches[1].startsAt)) return pick;
-      const won = sameScheduledTeams(exact[exact.winner], pick.selection, 'nba');
+      const won = sameScheduledTeams(exact[exact.winner], pick.selection, sport);
       changed = true;
       return { ...pick, result: won ? 'Won' : 'Lost', source: exact.source };
     });
@@ -125,7 +133,7 @@ export function createModelLearning({ fetchResults = loadNbaModelResults, clock 
     request = (async () => {
       try {
         results = await fetchResults(now);
-        evaluated = evaluateNbaModel(results, now);
+        evaluated = evaluateTeamModel(results, now, config);
         lastLoaded = now;
         error = '';
         settle();
@@ -144,18 +152,18 @@ export function createModelLearning({ fetchResults = loadNbaModelResults, clock 
     const model = await refresh();
     if (!model) return { title: 'Model unavailable', summary: error, related: [] };
     const now = clock();
-    const choice = dailyCandidates(games, books, model, now)[0];
+    const choice = dailyCandidates(games, books, model, now, sport)[0];
     if (!choice) return { title: 'No model play today',
-      summary: 'The NBA model found no upcoming moneyline with enough results, positive estimated value, and odds of −150 or better.', related: [] };
+      summary: `The ${config.label} model found no upcoming moneyline with enough results, positive estimated value, and odds of −150 or better.`, related: [] };
     const { game, option, best, modelProbability, expectedReturn } = choice;
     const id = JSON.stringify([game.id, option.id]);
     if (!picks.some(pick => pick.id === id)) {
-      persist([{ id, sport: 'nba', home: game.home.name, away: game.away.name, selection: game[option.id].name,
+      persist([{ id, sport, home: game.home.name, away: game.away.name, selection: game[option.id].name,
         startsAt: game.startsAt, odds: best.odds, book: best.book.name, probability: modelProbability,
         recordedAt: new Date(now).toISOString() }, ...picks].slice(0, 300));
     }
     return {
-      title: 'Model play of the day', summary: 'NBA Elo ranked this as the strongest eligible play at the posted price.',
+      title: 'Model play of the day', summary: `${config.label} Elo ranked this as the strongest eligible play at the posted price.`, modelLabel: `${config.label} Elo`,
       modelProbability, related: [choice],
       points: [
         `Model win estimate ${percent(modelProbability)}. Break-even at the recorded price is ${percent(1 / best.decimal)}.`,
@@ -167,8 +175,9 @@ export function createModelLearning({ fetchResults = loadNbaModelResults, clock 
   function snapshot() {
     const graded = picks.filter(pick => pick.result);
     const won = graded.filter(pick => pick.result === 'Won').length;
-    const units = graded.reduce((net, pick) => net + (pick.result === 'Won' ? americanToDecimal(pick.odds) - 1 : -1), 0);
-    return { evaluated, picks, won, graded: graded.length, units, lastLoaded, error, pending: Boolean(request) };
+    const profit = graded.reduce((net, pick) => net + (pick.result === 'Won' ? americanToDecimal(pick.odds) - 1 : 0), 0);
+    const loss = graded.length - won;
+    return { evaluated, picks, won, graded: graded.length, units: profit - loss, profit, loss, lastLoaded, error, pending: Boolean(request) };
   }
 
   return { refresh, dailyPlay, snapshot };

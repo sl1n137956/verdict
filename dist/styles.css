@@ -165,3 +165,30 @@ main,.right{min-width:0}
 .model-pick-label { margin:0 0 .45rem; padding:.45rem .65rem; border-left:3px solid var(--positive); border-radius:.35rem; color:var(--positive); background:var(--positive-soft); }
 .model-pick-label span { display:block; font-size:.82rem; }
 @media(max-width:850px){.model-grid{grid-template-columns:minmax(0,1fr)}}
+
+.model-tabs { margin: .25rem 0 1rem; }
+.model-panel .model-won { color: var(--positive); }
+.model-panel .model-lost { color: var(--negative); }
+.model-prop-form {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(7rem, 1fr));
+  align-items: end;
+  gap: .65rem;
+  margin: .8rem 0;
+}
+.model-prop-form label { display: grid; gap: .28rem; font-size: .83rem; color: var(--muted); }
+.model-prop-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  padding: .45rem .6rem;
+  background: var(--dark);
+  color: var(--text);
+}
+.model-prop-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.model-prop-results { margin-top: 1rem; }
+@media (max-width: 720px) {
+  .model-prop-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

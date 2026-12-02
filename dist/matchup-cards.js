@@ -212,7 +212,79 @@ export function renderMatchupCards(entries, { books, readContext, action, panels
   });
 }
 
-export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set() } = {}) {
+function boardForm(entry, context) {
+  const teams = (context?.teams ?? []).map(team => {
+    const rows = (team.recent ?? []).filter(row => Number.isFinite(row.scoreFor) && Number.isFinite(row.scoreAgainst));
+    if (!rows.length) return null;
+    const average = key => rows.reduce((sum, row) => sum + row[key], 0) / rows.length;
+    return { ...team, rows, scored: average('scoreFor'), allowed: average('scoreAgainst'),
+      wins: rows.filter(row => row.result === 'W').length };
+  }).filter(Boolean);
+  const support = [];
+  const risks = [];
+  if (teams.length !== 2) return { support, risks, take: context === undefined
+    ? 'Checking recent results and team news…' : 'Recent team results are unavailable for a form-based read.' };
+  const [first, second] = teams;
+  const option = entry?.option;
+  const line = option?.line ?? entry?.market.line;
+  const totals = entry?.market.type === 'total' && Number.isFinite(line);
+  if (totals) {
+    const scores = [...new Map(teams.flatMap(team => team.rows.map(row => [row.id, row.scoreFor + row.scoreAgainst]))).values()];
+    const matching = scores.filter(score => option.id === 'over' ? score > line : score < line).length;
+    (matching > scores.length / 2 ? support : risks).push(`${matching} of ${scores.length} distinct recent games finished ${option.id} ${line}.`);
+  }
+  const selected = teams.find(team => (team.requestedSide ?? team.side) === option?.id);
+  const other = teams.find(team => team !== selected);
+  const form = team => `${team.name} won ${team.wins} of its last ${team.rows.length} and averaged ${team.scored.toFixed(1)} scored and ${team.allowed.toFixed(1)} allowed.`;
+  if (selected) {
+    (selected.scored >= selected.allowed ? support : risks).push(form(selected));
+    (other.scored > other.allowed ? risks : support).push(form(other));
+  } else {
+    support.push(form(first), form(second));
+  }
+  const injuries = (context?.notes ?? []).filter(note => note.type === 'injury').length;
+  if (injuries) risks.push(`ESPN lists ${injuries} injury ${injuries === 1 ? 'update' : 'updates'} for these teams. Lineup changes can affect recent-form estimates.`);
+  risks.push('Recent scores reflect different opponents and can shift with changes in the lineup.');
+  const home = (first.requestedSide ?? first.side) === 'home' ? first : second;
+  const away = home === first ? second : first;
+  const homeScore = (home.scored + away.allowed) / 2;
+  const awayScore = (away.scored + home.allowed) / 2;
+  const expected = totals ? homeScore + awayScore : homeScore - awayScore;
+  const take = totals ? `Recent scoring and defense point to a combined ${expected.toFixed(1)} against the ${line} line.`
+    : (Math.abs(expected) < .05 ? 'Recent scoring and defense put the teams even in a simple form comparison.'
+      : `${expected > 0 ? home.name : away.name} grades ${Math.abs(expected).toFixed(1)} points higher in a simple comparison of recent scoring and defense.`);
+  return { support, risks, take };
+}
+
+function renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask }) {
+  const evidence = entry ? buildMatchupEvidence(entry, books) : null;
+  const chance = evidence?.marketChance;
+  const price = entry ? `<div class="matchup-offer"><div><small>${escape(entry.market.label)} · ${escape(entry.best.book.name)}</small>
+    <h3>${escape(entry.option.label)}</h3></div><strong class="matchup-price">${escape(formatOdds(entry.best.odds))}</strong></div>`
+    : exchange ? `<div class="matchup-offer"><div><small>${escape(exchange.source)} · Contract buy prices</small><h3>${escape(exchange.label)}</h3></div></div>
+      <ul class="matchup-books">${exchange.outcomes.map(row => `<li><span>${escape(row.label)}</span><strong>${escape(row.price)}</strong></li>`).join('')}</ul>
+      ${oddsTime(exchange.fetchedAt) ? `<p class="chat-source">Quote snapshot · ${escape(oddsTime(exchange.fetchedAt))}</p>` : ''}`
+    : '<p class="matchup-insight">Sportsbook odds have not posted for this matchup.</p>';
+  const { support, risks, take } = boardForm(entry, context);
+  const footer = exchange ? `<div class="matchup-actions"><a class="button compact" href="${escape(exchange.href)}" target="_blank" rel="noopener noreferrer">Open exchange</a>${exchange.ask}</div>`
+    : `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;
+  return `<section class="matchup-card verdict-board-take" data-matchup-index="0" aria-label="Matchup breakdown">
+    ${game ? `${matchupHead(game)}<div class="matchup-intro">${matchupTeams(game, context, true)}
+      ${Number.isFinite(chance) && evidence.outcomes.length ? `<div class="matchup-ring" style="--chance:${(chance * 100).toFixed(2)}%"><div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>Market</small></div></div>` : ''}</div>` : ''}
+    ${price}${footer}
+    <section class="matchup-insight verdict-take"><h4>✦ Verdict read</h4><p>${escape(take)}</p></section>
+    ${evidence?.outcomes.length || support.length || risks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
+      ${evidence ? marketSplit(evidence) : ''}
+      ${factorPanel('support', '✓', 'Reasons to consider it', support)}
+      ${factorPanel('risk', '!', 'What could go wrong', risks)}
+    </section>` : ''}
+    ${details ? detailPanel('additional', 'Additional odds', details, 0, panels) : ''}
+    ${game ? contextSection(context, entry, 0, panels) : ''}
+  </section>`;
+}
+
+export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set(), boardTake = false, details, exchange, ask } = {}) {
+  if (boardTake) return renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask });
   if (!game?.away?.name || !game?.home?.name) return '';
   if (entry?.game && entry.game.id === game.id && entry.market && entry.option && entry.best) {
     const card = renderCard({ ...entry, game }, books, context, action, 0, panels, { scheduleFallback: true });
