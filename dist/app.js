@@ -15,7 +15,6 @@ import { createModelLearning, TEAM_MODELS } from './model-learning.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 
 const iconPaths = {
-  brand: '<path d="m3 16 5-5 4 4 8-9m-5 0h5v5"/>',
   odds: '<path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-6"/><path d="M17 6h3v3"/>',
   chat: '<path d="M20 11a7 7 0 0 1-7 7H7l-4 3V11a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7Z"/><path d="M8 9h7m-7 4h5"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
@@ -50,7 +49,7 @@ const state = {
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
   directPredictions: null, targetedPredictions: new Map(), predictionRequest: null, predictionRequestedAt: 0, researchRequest: null,
   aiStatus: null, aiStatusRequest: null, aiController: null,
-  matchupContexts: new Map(),
+  matchupContexts: new Map(), researchPick: null,
 };
 const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 const timeLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -663,14 +662,18 @@ function chatReply(turn) {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
     action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
     disclose: (prices, research, index) => {
-      const notes = index ? '' : [
+      const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
       ].join('');
-      return chatDisclosure(turn, 'Odds and sources', `${prices}
-        <details class="matchup-section" data-matchup-panel="research"${turn.matchupPanels?.has(index + ':research') ? ' open' : ''}>
-          <summary>Matchup research</summary><div class="matchup-research-body">${research}${notes ? `<div class="matchup-notes">${notes}</div>` : ''}</div>
-        </details>${index ? source : credits}`, true, index);
+      const cited = index ? source : credits;
+      const model = !index && Number.isFinite(answer.modelProbability)
+        ? `<section class="research-pick-section research-pick-model"><h3>Model play of the day</h3><p><strong>${e(answer.modelLabel ?? 'NBA Elo')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p></section>` : '';
+      const matchup = research.trim()
+        ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
+      const odds = narrative || cited
+        ? `<section class="research-pick-section"><h3>Odds and sources</h3>${narrative}${cited}</section>` : '';
+      return `${model}${odds}${prices}${matchup}`;
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
@@ -801,6 +804,7 @@ function updateChatReply(turn) {
   reply.innerHTML = chatReply(turn);
   if (focusedControl) reply.querySelector(focusedControl)?.focus({ preventScroll: true });
   if (nearBottom && !panels.some(details => details.open)) scrollChat();
+  if (state.researchPick?.turnId === turn.id) refreshResearchPickDialog();
 }
 
 function rememberChatDisclosure(turn, details) {
@@ -1217,7 +1221,7 @@ function render() {
   const refresh = chat
     ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
     : page === 'odds' ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh odds" title="Refresh odds"${oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}</button>` : '';
-  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark">${icon('brand')}</span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
+  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark"><img src="./icon-192.png" alt="" width="36" height="36"></span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
     <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
     <div class="sidebar-bottom"><span class="meta">Practice workspace</span></div></aside>
     <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}<button class="button compact ticket-jump" data-action="ticket" aria-label="Open practice ticket">${icon('ticket')} ${workspaces.ticketCount()}</button><button class="button compact" data-action="import">${icon('photo')} Import<span class="desktop-only"> slip</span></button></div></header>
@@ -1226,9 +1230,57 @@ function render() {
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;
   if (thread) resizeComposer($app.querySelector('#research-question'));
+  refreshResearchPickDialog();
+}
+
+function researchPickCard(turnId, index) {
+  return $app.querySelector(`#chat-reply-${CSS.escape(String(turnId))} .is-pick-compact[data-matchup-index="${CSS.escape(String(index))}"]`);
+}
+
+function showResearchPick(card, { scroll = 0, restoreFocus = false } = {}) {
+  const template = card.querySelector('template.research-pick-template');
+  const markup = template?.innerHTML?.trim();
+  if (!markup) return;
+  const reply = card.closest('[id^="chat-reply-"]');
+  const turnId = Number(reply?.id.slice('chat-reply-'.length));
+  const index = Number(card.dataset.matchupIndex ?? 0);
+  if (!Number.isInteger(turnId)) return;
+  state.researchPick = { turnId, index };
+  const label = card.querySelector('.matchup-card-hit')?.getAttribute('aria-label') || card.getAttribute('aria-label') || 'Pick details';
+  $dialog.classList.remove('matchup-dialog');
+  $dialog.classList.add('research-pick-dialog');
+  $dialog.setAttribute('aria-label', label);
+  $dialog.innerHTML = `<div class="research-pick-toolbar"><button type="button" class="icon-button" data-action="close" aria-label="Close">${icon('x')}</button></div><div class="research-pick-body">${markup}</div>`;
+  if (!$dialog.open) $dialog.showModal();
+  $dialog.scrollTop = scroll;
+  if (restoreFocus) $dialog.querySelector('[data-price], [data-action="close"]')?.focus({ preventScroll: true });
+}
+
+function openResearchPick(card) {
+  showResearchPick(card);
+  $dialog.querySelector('[data-action="close"]')?.focus({ preventScroll: true });
+}
+
+function refreshResearchPickDialog() {
+  if (!$dialog.open || !$dialog.classList.contains('research-pick-dialog')) return;
+  const pick = state.researchPick;
+  if (!pick || state.page !== 'research') {
+    $dialog.close();
+    return;
+  }
+  const card = researchPickCard(pick.turnId, pick.index);
+  if (!card) {
+    $dialog.close();
+    return;
+  }
+  const scroll = $dialog.scrollTop;
+  const restoreFocus = $dialog.contains(document.activeElement);
+  showResearchPick(card, { scroll, restoreFocus });
 }
 
 function showDialog(title, content, matchup = false) {
+  state.researchPick = null;
+  $dialog.classList.remove('research-pick-dialog');
   $dialog.classList.toggle('matchup-dialog', matchup);
   $dialog.setAttribute('aria-label', title);
   $dialog.innerHTML = `<div class="dialog-head"><h2>${e(title)}</h2><button class="icon-button" data-action="close" aria-label="Close">${icon('x')}</button></div><div class="${matchup ? 'matchup-dialog-body' : 'dialog-content'}">${content}</div>`;
@@ -1348,7 +1400,9 @@ function addFromPrice(id, previousPrice) {
   }
   workspaces.addLeg(leg);
   const focus = `[data-price="${CSS.escape(id)}"]`;
-  if (state.matchup && $dialog.open) renderMatchupDialog(focus);
+  if (state.researchPick && $dialog.open && $dialog.classList.contains('research-pick-dialog')) {
+    $dialog.querySelector(focus)?.focus({ preventScroll: true });
+  } else if (state.matchup && $dialog.open) renderMatchupDialog(focus);
   else $app.querySelector(focus)?.focus({ preventScroll: true });
 }
 
@@ -1356,6 +1410,16 @@ document.addEventListener('click', (event) => {
   if (workspaces.handleClick(event)) return;
   if (event.target === $dialog) {
     $dialog.close();
+    return;
+  }
+  const slipButton = event.target.closest('button[data-price], button[data-parlay]');
+  if (slipButton?.closest('.is-pick-compact, .research-pick-dialog')) event.stopPropagation();
+  const pickCard = event.target.closest('.is-pick-compact');
+  const control = event.target.closest('button, a, input, textarea, select, summary');
+  if (pickCard && (!control || control.matches('[data-open-research-pick]'))) {
+    // Open after this click finishes so the new dialog does not receive the same click as a backdrop press.
+    const card = pickCard;
+    setTimeout(() => { if (card.isConnected) openResearchPick(card); }, 0);
     return;
   }
   const button = event.target.closest('button');
@@ -1502,6 +1566,10 @@ document.addEventListener('change', async (event) => {
 });
 $dialog.addEventListener('close', () => {
   importRequest++;
+  const pick = state.researchPick;
+  state.researchPick = null;
+  $dialog.classList.remove('research-pick-dialog');
+  if (pick && state.page === 'research') researchPickCard(pick.turnId, pick.index)?.querySelector('.matchup-card-hit')?.focus({ preventScroll: true });
   const game = state.matchup?.game;
   const exchange = selectedExchange;
   selectedExchange = null;
