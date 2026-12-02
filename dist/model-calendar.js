@@ -221,7 +221,7 @@ export function summarizeTickets(tickets) {
 }
 
 export function summaryLabel(summary) {
-  const record = summary.wins + summary.losses + (summary.pushes || 0) ? `${summary.wins}–${summary.losses}${summary.pushes ? `–${summary.pushes}` : ''}` : 'No settled results';
+  const record = summary.wins + summary.losses + (summary.pushes || 0) ? `${summary.wins}–${summary.losses}${summary.pushes ? `–${summary.pushes}` : ''}` : 'Awaiting results';
   const units = formatUnits(summary.units);
   const extra = [summary.pending ? `${summary.pending} open` : '', summary.voids ? `${summary.voids} void` : ''].filter(Boolean).join(' · ');
   const roi = Number.isFinite(summary.roi) ? `${(summary.roi * 100).toFixed(1)}% ROI` : '';
@@ -248,9 +248,12 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
         ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
       </button>`;
     }
+    if (info.noBets) {
+      return `<div class="ledger-day is-empty${today}"><span class="ledger-num">${number}</span><span class="ledger-extra">No qualifying bets</span></div>`;
+    }
     if (info.missed) {
       return `<button type="button" class="ledger-day is-missed${today}${open}" data-cal-scope="${scope}" data-cal-missed="${day}" aria-label="${escape(dayTitle(day))} was not recorded because the board was not loaded">
-        <span class="ledger-num">${number}</span><span class="ledger-extra">No record</span>
+        <span class="ledger-num">${number}</span><span class="ledger-extra">Slate missed</span>
       </button>`;
     }
     return `<div class="ledger-day is-empty${today}"><span class="ledger-num">${number}</span></div>`;

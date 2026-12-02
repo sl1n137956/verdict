@@ -247,8 +247,8 @@ function playRating(game, context, side, quote) {
   if (!Number.isFinite(chance)) return '';
   const edge = (chance - impliedProbability(quote.odds)) * 100;
   const stars = edge < 1 ? 0 : edge < 3 ? 1 : edge < 5 ? 2 : edge < 7 ? 3 : edge < 10 ? 4 : 5;
-  const explanation = `ESPN model ${percentage(chance)} · ${points.format(edge)} percentage points vs. break-even at ${formatOdds(quote.odds)}`;
-  return `<div class="matchup-play-rating" title="${escape(explanation)}"><strong>${stars ? `Bet strength ${stars}/5` : 'No model edge'}</strong>
+  const explanation = `ESPN model ${percentage(chance)} · Break-even ${percentage(impliedProbability(quote.odds))} · Edge ${points.format(edge)} pp`;
+  return `<div class="matchup-play-rating" title="${escape(explanation)}"><strong>${stars ? `Bet strength ${stars}/5` : 'Pass · Below the model threshold'}</strong>
     ${stars ? `<span class="matchup-stars" aria-hidden="true">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></span>` : ''}
     <small>${escape(explanation)}</small></div>`;
 }
@@ -259,6 +259,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   if (!evidence) return '';
   const { outcomes, marketChance, breakEven, gapPercentagePoints, comparableCount, settlement } = evidence;
   const selectionColor = option.id === 'under' ? 'coral' : 'mint';
+  const modelGap = Number.isFinite(entry.modelProbability) && Number.isFinite(breakEven) ? entry.modelProbability - breakEven : null;
   const estimateTitle = settlement === 'push' ? 'No-vig side share' : 'No-vig estimate';
   const winner = market.type === 'moneyline' ? matchupWinSignal(game, books, { context }) : null;
   const postedModel = Number.isFinite(entry.modelProbability) ? entry.modelProbability : null;
@@ -273,7 +274,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const playable = isPlayableOdds(best.odds) || shownPrice;
   const actionMarkup = playable ? action(entry) : '';
   const floorNote = playable ? '' : '<p class="matchup-floor">Price lookup · Plays start at −150</p>';
-  const statGrid = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
+  const statGrid = `<dl class="matchup-stats">${modelGap === null ? '' : `<div><dt>Verdict model</dt><dd>${percentage(entry.modelProbability)}</dd></div><div><dt>Model edge</dt><dd>${points.format(modelGap * 100)} pp${modelGap <= 0 ? ' · Pass' : ''}</dd></div>`}<div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
       <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
   const analysis = `${marketSplit(evidence)}

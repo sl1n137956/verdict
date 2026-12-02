@@ -1,3 +1,4 @@
+import { readComparison, renderComparison } from './model-comparison.js';
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
@@ -1069,7 +1070,24 @@ function refreshModelSlates(force = false) {
   }
 }
 
+const comparison = { runs: [], mode: 'forward', show: 'bets', loading: null, notice: '' };
+
+function loadModelComparison() {
+  if (comparison.loading) return;
+  comparison.loading = fetch('./model-comparison-seed.json').then(response => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  }).then(data => {
+    if (!comparison.imported) comparison.runs = readComparison(data);
+  }).catch(() => {
+    if (!comparison.imported) comparison.notice = 'The published comparison snapshot is unavailable.';
+  }).finally(() => {
+    if (state.page === 'models') render();
+  });
+}
+
 function refreshModelPage(force = false) {
+  loadModelComparison();
   if (selectedModel === 'props') return;
   const sports = selectedModel === 'all'
     ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
@@ -1230,6 +1248,11 @@ function modelLedgerHtml() {
     monthPlays.push(...plays);
   }
   for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
+  if (filter === 'good') {
+    for (const day of evaluationDays) {
+      if (day.startsWith(month) && !days[day]) days[day] = { noBets: true };
+    }
+  }
   const counts = {
     all: snap.evaluations.length,
     good: snap.evaluations.filter(play => play.verdict === 'good').length,
@@ -1306,6 +1329,7 @@ function modelPage() {
     <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+    ${renderComparison(comparison.runs, comparison.mode, comparison.show, selectedModel, comparison.notice)}
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
@@ -1402,6 +1426,14 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (handleLedgerClick(button)) return;
+  if (button.dataset.comparisonMode || button.dataset.comparisonShow) {
+    const key = button.dataset.comparisonMode ? 'mode' : 'show';
+    const value = button.dataset.comparisonMode ?? button.dataset.comparisonShow;
+    comparison[key] = value;
+    render();
+    $app.querySelector(`[data-comparison-${key}="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
+    return;
+  }
   const { page, sport, hours, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
@@ -1497,7 +1529,21 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.target.value.trim()) event.target.form.requestSubmit();
 });
-document.addEventListener('change', (event) => {
+document.addEventListener('change', async (event) => {
+  if (event.target.id === 'model-comparison-file') {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 25 * 1024 * 1024) throw new Error();
+      comparison.runs = readComparison(JSON.parse(await file.text()));
+      comparison.imported = true;
+      comparison.notice = 'Updated ledger loaded.';
+    } catch {
+      comparison.notice = 'Choose a valid Verdict ledger JSON file.';
+    }
+    if (state.page === 'models') render();
+    return;
+  }
   if (event.target.id === 'board-matchup-pick' && state.matchup) {
     state.matchup.pick = event.target.value;
     renderMatchupDialog('#board-matchup-pick');

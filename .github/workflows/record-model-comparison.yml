@@ -1,0 +1,31 @@
+name: Record model comparison
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: verdict-model-comparison
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Record pregame prices and grade completed games
+        run: node scripts/compare-models.mjs forward data/model-comparison.json
+      - name: Save ledger
+        if: always()
+        run: |
+          git add data/model-comparison.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record model comparison'
+          git pull --rebase origin main
+          git push origin HEAD:main

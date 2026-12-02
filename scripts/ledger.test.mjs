@@ -125,7 +125,7 @@ test('the model records qualified and pass plays once, then grades them without 
     assert.equal(summary.wins, plays.filter(row => row.result === 'Won').length);
     assert.equal(summary.losses, plays.filter(row => row.result === 'Lost').length);
     assert.equal(summary.pending, plays.filter(row => !row.result).length);
-    assert.equal(summaryLabel(summary).record, summary.wins + summary.losses ? [summary.wins, summary.losses].join('–') : 'No settled results');
+    assert.equal(summaryLabel(summary).record, summary.wins + summary.losses ? [summary.wins, summary.losses].join('–') : 'Awaiting results');
   }
   assert.equal(summarizeModelPlays(all).wins + summarizeModelPlays(all).losses, 1);
 });
