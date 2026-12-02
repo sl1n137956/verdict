@@ -10,6 +10,15 @@ export function starsFromStrength(str, verdict) {
   return 3;
 }
 
+/** Fair-line gap in probability points. 5 at about 4%+, 4 at about 1.8%+, 3 for a marginal or lean gap. */
+export function starsFromEdge(edge) {
+  const gap = Number(edge);
+  if (!Number.isFinite(gap)) return 3;
+  if (gap >= 0.04) return 5;
+  if (gap >= 0.018) return 4;
+  return 3;
+}
+
 export function gameStrength(play) {
   const comp = play.conf ?? 70;
   if (play.ms === 'coord') {

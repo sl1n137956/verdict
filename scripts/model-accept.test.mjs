@@ -10,6 +10,7 @@ import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.j
 import { applyLock, boardPickAtLock, cooled, podUpdate } from '../dist/model/locks.js';
 import { segmentDecision, propsRetune, v131Step, trackShouldSuspend, mainRows, onePerBet } from '../dist/model/learn.js';
 import { quotesFromGame } from '../dist/model/pipeline.js';
+import { starsFromEdge } from '../dist/model/strength.js';
 import { chooseResearchCard, createModelLearning } from '../dist/model/store.js';
 
 test('odds primitives match the v226 reference values', () => {
@@ -218,35 +219,51 @@ const slateBooks = [
   { id: 'pinnacle', name: 'Pinnacle', kind: 'sportsbook' },
 ];
 
-test('research shows qualified bets before a watch, and a thin slate still returns one pick card', () => {
-  const game = slateGame('g', 140, -160);
-  const watch = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'watch', stars: 2, expectedReturn: 0.01, probability: 0.58, odds: -160, reason: '−250 floor', playableText: 'Playable down to -150' };
-  const avoid = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'avoid', stars: 1, expectedReturn: 0.4, probability: 0.7, odds: 140, reason: 'Pass' };
-  const lean = chooseResearchCard([watch, avoid], [game], slateBooks);
+test('star strength follows the fair-line gap: 5 at 4%+, 4 from 1.8%, 3 for a lean', () => {
+  assert.equal(starsFromEdge(0.04), 5);
+  assert.equal(starsFromEdge(0.041), 5);
+  assert.equal(starsFromEdge(0.035), 4);
+  assert.equal(starsFromEdge(0.018), 4);
+  assert.equal(starsFromEdge(0.017), 3);
+  assert.equal(starsFromEdge(-0.004), 3);
+  assert.equal(starsFromEdge(null), 3);
+});
+
+test('research shows qualified bets before a lean, and a fallback skips longshot flyers', () => {
+  const game = slateGame('g', 448, -180);
+  const longshot = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'watch', stars: 4, expectedReturn: 0.12, edge: 0.12, probability: 0.28, odds: 448, reason: 'Longshot' };
+  const lock = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.004, edge: -0.004, probability: 0.66, odds: -180, reason: 'Best available lock' };
+  const short = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'watch', stars: 5, expectedReturn: 0.02, edge: 0.02, probability: 0.8, odds: -320, reason: '−250 floor' };
+  const lean = chooseResearchCard([longshot, lock, short], [game], slateBooks);
   assert.equal(lean.lean, true);
-  assert.equal(lean.badge, 'Top Lean');
+  assert.equal(lean.badge, 'Best available lock');
   assert.equal(lean.related.length, 1);
   assert.equal(lean.related[0].option.id, 'home');
   assert.equal(lean.related[0].best.book.name, 'DraftKings');
-  assert.equal(lean.related[0].best.odds, -160);
-  assert.equal(lean.related[0].slateBadge, 'Top Lean');
-  assert.match(lean.note, /not a strict qualified Bet/);
-  assert.equal(watch.verdict, 'watch');
+  assert.equal(lean.related[0].best.odds, -180);
+  assert.equal(lean.related[0].stars, 3);
+  assert.match(lean.note, /didn't clear the model's strict top-tier bar/);
+  assert.match(lean.note, /best available lock of the day/);
+  assert.equal(longshot.verdict, 'watch');
+  assert.equal(lock.verdict, 'pass');
 
-  const bet = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'good', stars: 3, expectedReturn: 0.02, probability: 0.48, odds: 140, reason: 'Cleared the fair line' };
-  const qualified = chooseResearchCard([watch, bet], [game], slateBooks);
+  const bet = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'good', stars: 3, expectedReturn: 0.045, edge: 0.045, probability: 0.42, odds: 140, reason: 'Cleared the fair line' };
+  const qualified = chooseResearchCard([lock, bet], [slateGame('g', 140, -180)], slateBooks);
   assert.equal(qualified.lean, false);
   assert.equal(qualified.badge, '');
   assert.equal(qualified.related[0].option.id, 'away');
+  assert.equal(qualified.related[0].stars, 5);
   assert.equal(qualified.related[0].slateBadge, undefined);
   assert.equal(bet.verdict, 'good');
 
   const onlyPass = chooseResearchCard([
     { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.02, probability: 0.51, odds: -110 },
   ], [game], slateBooks);
-  assert.equal(onlyPass.badge, 'Best on Slate');
+  assert.equal(onlyPass.badge, 'Best available lock');
+  assert.equal(onlyPass.lean, true);
   assert.equal(onlyPass.related.length, 1);
   assert.equal(onlyPass.related[0].modelProbability, 0.51);
+  assert.equal(onlyPass.related[0].stars, 3);
 });
 
 test('a slate with no strict bet still returns a research card and does not rewrite grades', async () => {
@@ -266,8 +283,9 @@ test('a slate with no strict bet still returns a research card and does not rewr
     assert.equal(answer.lean, false);
   } else {
     assert.equal(answer.lean, true);
-    assert.ok(answer.badge === 'Top Lean' || answer.badge === 'Best on Slate');
-    assert.match(answer.note, /not a strict qualified Bet/);
+    assert.equal(answer.badge, 'Best available lock');
+    assert.match(answer.note, /didn't clear the model's strict top-tier bar/);
+    assert.ok(answer.related[0].best.odds <= 200);
     assert.ok(slate.every(play => play.verdict !== 'good'));
   }
   const verdicts = snap.evaluations.map(play => [play.id, play.verdict]);

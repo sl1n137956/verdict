@@ -885,6 +885,19 @@ table.matchup-books {
 }
 .matchup-stars { color: #efb84c; letter-spacing: .1em; }
 .matchup-stars span { color: var(--card-muted); opacity: .55; }
+.verdict-strength {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .15rem 0 0;
+  color: var(--card-text);
+  font-size: .95rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.verdict-strength-stars { color: #efb84c; letter-spacing: .08em; font-size: 1.05rem; }
+.verdict-strength-stars .is-empty { color: var(--card-muted); opacity: .55; }
+.verdict-strength strong { font-variant-numeric: tabular-nums; }
 .form-updates { border-top: 0; padding-top: .15rem; }
 .form-block { display: grid; gap: .45rem; min-width: 0; }
 .form-block > h4 {
