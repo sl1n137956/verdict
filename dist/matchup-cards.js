@@ -293,7 +293,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     </div>`;
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
-      <strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
+      <div class="matchup-price-stack"><strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
+      ${entry.fairLabel ? `<small class="matchup-fair">${escape(entry.fairLabel)}</small>` : ''}</div>
     </div>${strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
@@ -391,12 +392,11 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
   const signal = winSignal ?? (game ? matchupWinSignal(game, books, { context }) : null);
   const [favorite, chance] = Object.entries(signal?.chances ?? {}).sort((left, right) => right[1] - left[1])[0] ?? [];
   const selectedSide = entry?.market.type === 'moneyline' ? entry.option.id
-    : favorite ?? ['home', 'away', 'draw'].find(side => contracts[side]) ?? 'home';
+    : favorite ?? 'home';
   const teamSide = selectedSide === 'draw' ? 'home' : selectedSide;
   const quote = entry?.market.type === 'moneyline' ? entry.best : signal?.prices[selectedSide];
-  const contract = !entry || entry.market.type === 'moneyline' ? contracts[selectedSide] : undefined;
-  const sources = [entry?.best.book.name ?? quote?.book, contract?.source].filter(Boolean).join(' / ');
-  const pairedPrice = [entry ? formatOdds(entry.best.odds) : quote && formatOdds(quote.odds), contract?.text].filter(Boolean).join(' / ');
+  const sources = entry?.best.book.name ?? quote?.book ?? '';
+  const pairedPrice = entry ? formatOdds(entry.best.odds) : quote ? formatOdds(quote.odds) : '';
   const selection = entry?.option.label ?? (selectedSide === 'draw' ? 'Draw' : `${game?.[selectedSide]?.name} ML`);
   const favoriteLabel = favorite === 'draw' ? 'Draw' : game?.[favorite]?.code ?? game?.[favorite]?.name;
   const price = pairedPrice

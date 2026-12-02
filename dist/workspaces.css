@@ -296,7 +296,7 @@
   background-color: var(--inset);
   padding: 8px 12px;
   border-radius: 14px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .ws-form-panel textarea { resize: vertical; }

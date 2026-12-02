@@ -314,9 +314,11 @@
   letter-spacing: -.015em;
 }
 
+.matchup-price-stack { display: grid; justify-items: end; gap: .2rem; margin-left: auto; }
+.matchup-fair { color: var(--mut); font-size: .72rem; font-weight: 650; white-space: nowrap; }
 .matchup-price {
   flex: none;
-  margin-left: auto;
+  margin-left: 0;
   padding: .28rem .65rem;
   border: 1px solid rgba(59,130,246,.35);
   border-radius: 999px;

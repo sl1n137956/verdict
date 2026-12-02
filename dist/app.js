@@ -1,15 +1,16 @@
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
-import { liveBestPrice, liveConsensus, liveBoardHighlights, liveBookRequest, matchupWinSignal } from './live-analysis.js';
+import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
 import { buildResearchAIContext, canUseResearchAI, requestResearchAI } from './ollama-research.js';
-import { isPredictionQuestion, predictionAnswer, predictionSourcesInQuestion } from './prediction-research.js';
+import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
-import { createModelLearning, MODEL_SPORTS, TEAM_MODELS } from './model-learning.js';
+import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
+import { parseAsk } from './model/ask.js';
 import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
@@ -63,7 +64,10 @@ const $app = document.querySelector('#app');
 const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
 const teamModels = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, createModelLearning({ sport })]));
+teamModels.all = createModelLearning({ sport: 'all', fetchResults: null });
 let selectedModel = 'nba';
+let modelWork = 0;
+let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
   model: { month: '', filter: 'all', track: 'all' },
@@ -113,36 +117,16 @@ function boardData() {
 const slateSports = () => state.oddsSport === 'all' ? allSports : [state.oddsSport];
 
 function slateFixtures(sports = slateSports()) {
-  const games = mergeSlateGames(sports.flatMap(sport => state.board.get(sport)?.games ?? []),
+  return mergeSlateGames(sports.flatMap(sport => state.board.get(sport)?.games ?? []),
     sports.flatMap(sport => state.schedules.get(sport)?.games ?? []));
-  const exchangeMarkets = predictionMarkets(sports).filter(row => {
-    const age = Date.now() - Date.parse(row.fetchedAt);
-    return row.teams?.length === 2 && row.teams.every(name => typeof name === 'string' && name.trim())
-      && Number.isFinite(Date.parse(row.startsAt)) && (row.inPlay || Date.parse(row.startsAt) >= Date.now())
-      && age >= -60_000 && age <= 300_000;
-  });
-  for (const row of exchangeMarkets) {
-    const team = name => ({ name, code: name.slice(0, 3).toUpperCase() });
-    const fixture = { ...row, away: team(row.teams[0]), home: team(row.teams[1]) };
-    const exact = row.gameId && games.findIndex(game => game.sport === row.sport && game.id === row.gameId);
-    const matches = typeof exact === 'number' && exact >= 0 ? [{ index: exact, gap: 0 }]
-      : games.flatMap((game, index) => sameScheduledMatchup(game, fixture)
-        ? [{ index, gap: Math.abs(Date.parse(game.startsAt) - Date.parse(row.startsAt)) }] : [])
-        .sort((a, b) => a.gap - b.gap);
-    const [closest, next] = matches;
-    if (next && next.gap - closest.gap < 5 * 60_000) continue;
-    if (closest) {
-      const game = games[closest.index];
-      if (Boolean(game.inPlay) === Boolean(row.inPlay)) {
-        games[closest.index] = { ...game, exchangeMarkets: [...(game.exchangeMarkets ?? []), row] };
-      }
-    } else {
-      games.push({ id: 'exchange:' + predictionKey(row), sport: row.sport, league: row.league || row.sport.toUpperCase(),
-        away: fixture.away, home: fixture.home, startsAt: row.startsAt, inPlay: Boolean(row.inPlay),
-        markets: [], bookIds: [], bookmakerUpdates: {}, exchangeMarkets: [row] });
-    }
-  }
-  return games;
+}
+
+function noteInteraction() {
+  lastInteraction = Date.now();
+}
+
+function interactionBusy() {
+  return Date.now() - lastInteraction < 220;
 }
 
 function refreshView(sport) {
@@ -155,6 +139,11 @@ function refreshView(sport) {
     return;
   }
   if (focus && $app.contains(focus) && focus.matches('input, textarea, select')) return;
+  if (state.page === 'odds' && Date.now() - lastInteraction < 160) {
+    clearTimeout(refreshView.timer);
+    refreshView.timer = setTimeout(() => refreshView(sport), 180);
+    return;
+  }
   if ($dialog.open) {
     if (state.matchup && (!sport || state.matchup.game.sport === sport)) renderMatchupDialog();
     return;
@@ -177,11 +166,7 @@ async function refreshOdds(sport = state.sport) {
       const result = await loadLiveOdds({ sport });
       state.board.set(sport, result);
       state.errors.delete(sport);
-      if (teamModels[sport]) {
-        void teamModels[sport].recordSlate({ games: result.games, books: result.books }).then(() => {
-          if (state.page === 'models' && selectedModel === sport) syncLedger('model');
-        });
-      }
+      if (teamModels[sport]) scheduleModelRecord(sport, result.games, result.books);
     } catch {
       state.errors.set(sport, 'The odds feed is temporarily unavailable.');
     }
@@ -192,6 +177,39 @@ async function refreshOdds(sport = state.sport) {
   state.loading.delete(sport);
   if (sport === state.sport && state.page !== 'odds') refreshView();
   if (state.page === 'odds' && slateSports().includes(sport)) refreshView(sport);
+}
+
+const modelQueue = [];
+let modelPump = null;
+
+function scheduleModelRecord(sport, games, books) {
+  if (!teamModels[sport] || sport === 'all' || sport === 'props') return;
+  const existing = modelQueue.find(job => job.sport === sport);
+  if (existing) {
+    existing.games = games;
+    existing.books = books;
+  } else modelQueue.push({ sport, games, books });
+  if (modelPump) return;
+  const start = () => { modelPump = pumpModelQueue(); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(start));
+  else setTimeout(start, 48);
+}
+
+async function pumpModelQueue() {
+  while (modelQueue.length) {
+    if (interactionBusy()) {
+      await new Promise(resolve => setTimeout(resolve, 220));
+      continue;
+    }
+    const job = modelQueue.shift();
+    await teamModels[job.sport].recordSlate({ games: job.games, books: job.books }).catch(error => {
+      console.warn('Verdict model', error);
+    });
+    if (state.page === 'models' && (selectedModel === job.sport || selectedModel === 'all')) syncLedger('model');
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  modelPump = null;
+  if (modelQueue.length) modelPump = pumpModelQueue();
 }
 
 function feedStatus(sports) {
@@ -240,58 +258,14 @@ function teamMark(team) {
   return `<span class="odds-team-mark">${logo ? `<img src="${e(logo)}" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer">` : e(team.code)}</span>`;
 }
 
-function exchangeWinnerSides(game, row) {
-  if (row.type !== 'moneyline' || /\b(?:regulation only|incl\.? overtime|first half|first period|to qualify|to advance)\b/i.test(row.label)) return [];
-  if (game.sport === 'soccer' && !row.outcomes.some(quote => /^(draw|tie)$/i.test(quote.label))
-    && !row.id?.startsWith('polymarket-event-')) return [];
-  return row.outcomes.flatMap(quote => {
-    const sides = ['home', 'away'].filter(key => sameScheduledTeams(game[key], quote.label, game.sport));
-    if (sides.length === 1) return [[sides[0], quote]];
-    if (!sides.length && /^(draw|tie)$/i.test(quote.label)) return [['draw', quote]];
-    return [];
-  });
-}
-
-function exchangeQuotes(game) {
-  const prices = {};
-  for (const row of game.exchangeMarkets ?? []) {
-    for (const [side, quote] of exchangeWinnerSides(game, row)) {
-      if (!Number.isFinite(quote.ask) || quote.ask <= 0 || quote.ask >= 1 || quote.ask >= (prices[side]?.ask ?? 1)) continue;
-      prices[side] = { ask: quote.ask, text: predictionQuote(quote, row), source: row.source };
-    }
-  }
-  return prices;
-}
-
-function exchangeWinSignal(game) {
-  for (const row of game.exchangeMarkets ?? []) {
-    const age = Date.now() - Date.parse(row.fetchedAt);
-    if (!(age >= -60_000 && age <= 120_000)) continue;
-    const matched = {};
-    for (const [side, quote] of exchangeWinnerSides(game, row)) {
-      const { bid, ask } = quote;
-      if (!Number.isFinite(bid) || !Number.isFinite(ask) || bid <= 0 || ask >= 1 || bid > ask || ask - bid > .15) continue;
-      matched[side] = (bid + ask) / 2;
-    }
-    if (!matched.home || !matched.away || (game.sport === 'soccer' && !matched.draw)) continue;
-    const total = Object.values(matched).reduce((sum, value) => sum + value, 0);
-    if (total < .9 || total > 1.1) continue;
-    return { chances: Object.fromEntries(Object.entries(matched).map(([side, value]) => [side, value / total])), source: row.source + ' midpoint' };
-  }
-  return null;
-}
-
 function oddsGameCard(game) {
   const books = state.board.get(game.sport)?.books ?? [];
   const lookup = state.winnerLookups.get(slateGameKey(game));
   const fresh = lookup?.expires > Date.now();
-  const signal = matchupWinSignal(game, books, { context: fresh ? lookup.context : null, exchange: exchangeWinSignal(game) });
-  const quotes = exchangeQuotes(game);
+  const signal = matchupWinSignal(game, books, { context: fresh ? lookup.context : null });
   const partsFor = side => {
     const book = signal.prices[side];
-    const contract = quotes[side];
-    return [book && { text: formatOdds(book.odds), label: book.book + ' ' + formatOdds(book.odds) },
-      contract && { text: contract.text, label: contract.source + ' ' + contract.text }].filter(Boolean);
+    return book ? [{ text: formatOdds(book.odds), label: `${book.book} ${formatOdds(book.odds)}` }] : [];
   };
   const rows = ['away', 'home'].map(side => {
     const team = game[side];
@@ -306,9 +280,8 @@ function oddsGameCard(game) {
   const ring = oddsRing(chance, signal.impliedOnly ? 'Implied' : label, signal.source ? `${game[favorite]?.name ?? label} · ${signal.source}` : 'Win estimate unavailable');
   const count = game.bookIds?.length ?? 0;
   const coverage = draw ? `Draw ${draw} · ` : '';
-  const exchangeLabel = game.exchangeMarkets?.length ? ' · Exchange' : '';
-  const marketLabel = coverage + (signal.source === 'Sportsbook consensus' || !signal.source && count
-    ? `${count} ${count === 1 ? 'book' : 'books'}${exchangeLabel}` : signal.source || (game.exchangeMarkets?.length ? 'Exchange quotes' : 'Odds not posted'));
+  const marketLabel = coverage + (signal.source === 'Sportsbook consensus' || (!signal.source && count)
+    ? `${count} ${count === 1 ? 'book' : 'books'}` : signal.source || 'Odds not posted');
   const records = ['away', 'home'].flatMap(side => {
     const team = fresh ? lookup.context?.teams?.find(item => item.requestedSide === side) : null;
     const record = game[side].record ?? team?.records?.find(item => item.label === 'Overall')?.summary;
@@ -449,7 +422,7 @@ function renderMatchupDialog(focusSelector) {
   const fixtures = slateFixtures([original.sport]);
   const game = fixtures.find(fixture => fixture.id === original.id)
     ?? fixtures.find(fixture => sameScheduledMatchup(fixture, original))
-    ?? { ...original, markets: [], bookIds: [], exchangeMarkets: [] };
+    ?? { ...original, markets: [], bookIds: [] };
   const books = state.board.get(game.sport)?.books ?? [];
   const types = [...new Set(game.markets.map(market => market.type))];
   const type = types.includes(selected.type) ? selected.type : types[0];
@@ -485,14 +458,11 @@ function renderMatchupDialog(focusSelector) {
   const lookup = state.winnerLookups.get(slateGameKey(game));
   const winSignal = matchupWinSignal(game, books, {
     context: context ?? (lookup?.expires > Date.now() ? lookup.context : null),
-    exchange: exchangeWinSignal(game),
   });
-  const contracts = exchangeQuotes(game);
-  const exchangeDetails = exchangeMarketDetails(game.exchangeMarkets);
   const ask = `<button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Verdict</button>`;
   const markup = renderBoardMatchupCard(game, {
-    entry, books, context, action: matchupAction, panels, boardTake: true, ask, winSignal, contracts,
-    details: (entry ? `${controls}<div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>${quotes}` : '') + exchangeDetails,
+    entry, books, context, action: matchupAction, panels, boardTake: true, ask, winSignal,
+    details: entry ? `${controls}<div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>${quotes}` : '',
   });
   const active = document.activeElement;
   const panel = active?.closest?.('[data-matchup-panel]');
@@ -513,112 +483,26 @@ function pageTitle(title, text) {
   return `<header class="page-title"><h1>${title}</h1><p>${text}</p></header>`;
 }
 
-const predictionDocs = 'https://oddslink.app/blog/prediction-market-odds-explained/';
-function predictionKey({ source, sport, type, startsAt, teams = [], outcomes = [] }) {
-  const normalize = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const day = typeof startsAt === 'string' ? startsAt.slice(0, 10) : '';
-  return [normalize(source), sport, type, day, teams.map(normalize).sort().join('|'),
-    type === 'moneyline' ? '' : outcomes.map(({ label }) => normalize(label)).sort().join('|')].join(':');
-}
-
-function predictionMarkets(scope = allSports) {
-  const recentTargets = [...state.targetedPredictions.values()]
-    .filter(snapshot => Date.now() - Date.parse(snapshot.fetchedAt) < 2 * 60_000)
-    .flatMap(snapshot => snapshot.markets);
-  const direct = [...recentTargets, ...(state.directPredictions?.markets ?? [])];
-  const fromBoard = scope.flatMap(sport => state.board.get(sport)?.predictions?.markets ?? []);
-  const records = [...direct, ...fromBoard].filter(row => scope.includes(row.sport));
-  return [...new Map(records.map(row => [predictionKey(row), row]).reverse()).values()].reverse();
-}
-
-async function loadPredictionSnapshot(path) {
-  try {
-    const response = await fetch(path, {
-      headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) return null;
-    const snapshot = await response.json();
-    if (!Array.isArray(snapshot.markets) || !Number.isFinite(Date.parse(snapshot.fetchedAt))) return null;
-    return { ...snapshot, markets: snapshot.markets.map(row => ({
-      ...row, source: row.source ?? snapshot.source, fetchedAt: row.fetchedAt ?? snapshot.fetchedAt,
-    })) };
-  } catch {
-    return null;
-  }
-}
-
-async function refreshPredictions(force = false) {
-  if (state.predictionRequest) return state.predictionRequest;
-  if (!force && Date.now() - state.predictionRequestedAt < IN_PLAY_REFRESH_MS) return;
-  state.predictionRequestedAt = Date.now();
-  const work = loadPredictionSnapshot('/api/predictions').then(snapshot => {
-    if (snapshot) state.directPredictions = snapshot;
-  });
-  state.predictionRequest = work;
-  try {
-    await work;
-  } finally {
-    state.predictionRequest = null;
-    if (state.page === 'odds') refreshView();
-  }
-}
-
-async function findTargetedPrediction(teams) {
-  const params = new URLSearchParams({ sport: teams[0].sport });
-  teams.forEach(({ name }) => params.append('team', name));
-  const key = params.toString();
-  const existing = state.targetedPredictions.get(key);
-  if (existing && Date.now() - Date.parse(existing.fetchedAt) < IN_PLAY_REFRESH_MS) return;
-  const snapshot = await loadPredictionSnapshot(`/api/predictions?${key}`);
-  if (snapshot) {
-    if (state.targetedPredictions.size >= 12) state.targetedPredictions.delete(state.targetedPredictions.keys().next().value);
-    state.targetedPredictions.set(key, snapshot);
-  }
-}
-
-function predictionQuote({ ask }, row) {
-  return `${row.provider === 'OddsLink' ? '≈' : ''}${(ask * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
-}
-
-function exchangeMarketDetails(markets = []) {
-  if (!markets.length) return '';
-  const groups = markets.map(row => {
-    const heading = `${row.source} · ${row.label || marketTypeNames[row.type] || 'Contract'}`;
-    const href = typeof row.url === 'string' && row.url.startsWith('https://') ? row.url : predictionDocs;
-    const quotes = row.outcomes.filter(quote => Number.isFinite(quote.ask) && quote.ask > 0 && quote.ask < 1)
-      .map(quote => `<li><span>${e(quote.label)}</span><strong>${e(predictionQuote(quote, row))}</strong></li>`).join('');
-    return quotes ? `<section class="matchup-context-group"><h4><a href="${e(href)}" target="_blank" rel="noopener noreferrer">${e(heading)}</a></h4>
-      <ul class="matchup-books">${quotes}</ul></section>` : '';
-  }).join('');
-  return groups ? `<section aria-label="Exchange contract prices">${groups}</section>` : '';
-}
-
 function odds() {
   const windows = `<div class="chips odds-window" aria-label="Upcoming time window">${[24, 48].map(hours =>
     `<button type="button" class="chip ${state.oddsHours === hours ? 'active' : ''}" aria-pressed="${state.oddsHours === hours}" data-hours="${hours}">Next ${hours}h</button>`).join('')}</div>`;
-  return `${pageTitle('Odds board', 'Sportsbook odds / exchange contract price')}
+  return `${pageTitle('Odds board', 'Sportsbook odds')}
     <div class="odds-toolbar">${windows}${sportFilters(true)}</div>
     ${feedStatus(slateSports())}${slate(state.oddsHours)}`;
 }
 
 function prompts() {
-  const game = boardData()?.games[0];
-  return [
-    'What’s the lock of the day?',
-    'Make me a 2-leg parlay',
-    'What’s trading on Kalshi and Polymarket?',
-    game ? `If I put $20 on ${game.away.name} to win, what would it pay?` : 'What are the current moneylines?',
-  ];
-}
+  return ['Play of the day', 'Best underdog', 'Best spread', 'Best value'];}
 function promptButtons(values = prompts()) {
   return values.map((prompt) => `<button class="prompt" data-ask="${e(prompt)}">${e(prompt)}</button>`).join('');
 }
 
 function chatSuggestions() {
   return [
-    ['Top play', 'What’s the lock of the day?'],
-    ['Build a parlay', 'Make me a 2-leg parlay'],
-    ['Compare prices', 'What are the current moneylines?'],
+    ['Play of the day', 'Play of the day'],
+    ['Best underdog', 'Best underdog'],
+    ['Best spread', 'Best spread'],
+    ['Best value', 'Best value'],
   ].map(([label, question]) => `<button class="prompt" data-ask="${e(question)}">${e(label)}</button>`).join('');
 }
 
@@ -737,15 +621,16 @@ function chatReply(turn) {
   const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
+    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
     disclose: (research, index) => {
       const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
         ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
       ].join('');
       const cited = index ? source : credits;
+      const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
       const model = !index && Number.isFinite(answer.modelProbability)
-        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || 'Top Lean') : 'Model play of the day'}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
+        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || (answer.teamPick ? 'Top Lean' : 'Lean')) : e(answer.teamPick ? pickName : (answer.title || 'Model play of the day'))}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
       const matchup = research.trim()
         ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
       const odds = narrative || cited
@@ -754,7 +639,13 @@ function chatReply(turn) {
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
-  if (cards) return `${ticket || quotedPayout ? message : ''}${cards}`;
+  const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
+  const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
+    ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+  const fallbackWarning = answer.lean
+    ? `<p class="verdict-fallback-warning">${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
+    : '';
+  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${fallbackWarning}${cards}`;
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -777,8 +668,8 @@ function chatTurn(turn) {
 
 function chatNote() {
   if (state.researchRequest) return 'Checking live prices…';
-  const available = [...state.board.values()].filter(board => board.games.length || board.predictions?.markets?.length).length;
-  return available ? `Live prices in ${available} ${available === 1 ? 'sport' : 'sports'}` : 'Sportsbooks and prediction markets';
+  const available = [...state.board.values()].filter(board => board.games.length).length;
+  return available ? `Live prices in ${available} ${available === 1 ? 'sport' : 'sports'}` : 'Sportsbook odds';
 }
 
 function research() {
@@ -793,7 +684,7 @@ function research() {
     <form class="chat-composer" id="research-form">
       <label class="chat-sr-only" for="research-question">Message Verdict</label>
       <div class="chat-input-row">
-        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Message…">${e(state.draft)}</textarea>
+        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Ask for a play, or type a bet…">${e(state.draft)}</textarea>
         <button class="button primary chat-send" type="submit" aria-label="Send message" title="Send message" ${state.draft.trim() ? '' : 'disabled'}>${icon('send')}</button>
       </div>
     </form>
@@ -960,9 +851,8 @@ function refreshOddsPage(force = false) {
     const fresh = ['available', 'unsupported'].includes(state.schedules.get(sport)?.status);
     return force || now - (state.scheduleRequested.get(sport) ?? 0) >= (fresh ? 15 * 60_000 : REFRESH_MS);
   });
-  if (!oddsDue.length && !scheduleDue.length && !force && now - state.predictionRequestedAt < IN_PLAY_REFRESH_MS) return;
+  if (!oddsDue.length && !scheduleDue.length && !force) return;
   const work = Promise.all([
-    refreshPredictions(force),
     ...oddsDue.map(async (sport, index) => {
       if (index) await new Promise(resolve => setTimeout(resolve, index * 620));
       await refreshOdds(sport);
@@ -1008,15 +898,12 @@ function refreshResearchSources(priority = [], force = false) {
     const age = Date.now() - (state.lastRequested.get(sport) ?? 0);
     return force || state.loading.has(sport) || age >= (state.board.has(sport) ? oddsRefreshInterval(sport) : 15_000);
   });
-  if (!sports.length && !force && Date.now() - state.predictionRequestedAt < IN_PLAY_REFRESH_MS) return null;
+  if (!sports.length && !force) return null;
 
-  const work = Promise.all([
-    ...sports.map(async (sport, index) => {
-      if (index) await new Promise(resolve => setTimeout(resolve, index * 620));
-      await refreshOdds(sport);
-    }),
-    refreshPredictions(force),
-  ]);
+  const work = Promise.all(sports.map(async (sport, index) => {
+    if (index) await new Promise(resolve => setTimeout(resolve, index * 620));
+    await refreshOdds(sport);
+  }));
   state.researchRequest = work;
   if (state.page === 'research') refreshView();
   void work.finally(() => {
@@ -1026,88 +913,87 @@ function refreshResearchSources(priority = [], force = false) {
   return work;
 }
 
+function gamesForTeams(games, teams) {
+  return (games ?? []).filter(game => teams.every(team =>
+    [game.away?.name, game.home?.name].some(name => sameSlateTeam(name, team.name))));
+}
+
+function sideForTeam(game, team) {
+  if (sameSlateTeam(game?.away?.name, team?.name)) return 'away';
+  if (sameSlateTeam(game?.home?.name, team?.name)) return 'home';
+  return null;
+}
+
+function teamCardRequest(question, interpretation) {
+  const teams = interpretation?.teams ?? [];
+  if (!teams.length || teams.length > 2 || interpretation.ambiguity?.length) return null;
+  if (teams.some(team => team.sport !== teams[0].sport) || !Object.hasOwn(teamModels, teams[0].sport)) return null;
+  const query = String(question ?? '').toLowerCase();
+  if (/\b(?:parlay|sgp|props?|payout|stake|\$\s?\d|if i (?:put|bet|risk)|arbitrage|\barb\b)\b/.test(query)) return null;
+  if (/\b(?:play|pick|bet|lock) of (?:the )?(?:day|night)\b|\b(?:best bet|top play)\b/.test(query)) return null;
+  let market = null;
+  if (/\bmoney\s*lines?\b|\bml\b/.test(query)) market = 'moneyline';
+  else if (/\bspreads?\b|\bhandicaps?\b|\bpuck lines?\b|\brun lines?\b/.test(query)) market = 'spread';
+  else if (/\b(?:game\s+)?totals?\b|\bover\s*under\b/.test(query)) market = 'total';
+  const signed = query.match(/(?:^|[^\d])([+-−]\d+(?:\.\d+)?)(?!\d)/);
+  const line = signed ? Number(signed[1].replace('−', '-')) : null;
+  if (line != null && !market) market = Math.abs(line) <= 60 ? 'spread' : 'total';
+  return { sport: teams[0].sport, teams, market, line };
+}
+
 function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
   const { games, books, boards } = researchData(allSports);
   turn.books = books;
   const interpretation = interpretResearch(turn.question, { games, books });
   const question = interpretation.question;
   const finish = (answer) => {
-    const markets = predictionMarkets();
-    const prediction = (only) => predictionAnswer(question, { markets: predictionMarkets(), interpretation, only });
-    const explicitPrediction = isPredictionQuestion(question);
-    const sportsbook = () => analyzeResearch(question, { games, books, previousAnswer, interpretation });
-    if (answer) {
-      turn.answer = answer;
-    } else if (explicitPrediction && !interpretation.ambiguity?.length) {
-      turn.answer = prediction(true) ?? {
-        title: 'Prediction-market search',
-        summary: 'The connected markets returned no open price for that request. Try another game, market, or venue.',
-        points: [], related: [],
-      };
-    } else {
-      turn.answer = sportsbook();
-      const requestedBook = liveBookRequest(question, books);
-      if (!interpretation.ambiguity?.length && !requestedBook.book && !requestedBook.missing) {
-        const generic = !interpretation.teams.length && ['Available sportsbook odds', 'In-play odds'].includes(turn.answer.title);
-        if (!turn.answer.related?.length || generic) turn.answer = prediction(false) ?? turn.answer;
-        if (!interpretation.teams.length && !turn.answer.sources?.length
-          && ['Choose a matchup or market', 'Odds are unavailable', 'No listed fixtures', 'No matching odds on the board'].includes(turn.answer.title)) {
-          const highlights = liveBoardHighlights(question, { games, books });
-          turn.answer = highlights?.related.length ? highlights
-            : predictionAnswer('Show current prediction markets', { markets, only: true }) ?? highlights ?? turn.answer;
-        }
-      }
-    }
-    const recordSnapshot = () => {
-      const quotedSports = new Set((turn.answer.related ?? []).map(({ game }) => game.sport));
-      const requestedSports = quotedSports.size ? quotedSports : new Set(interpretation.sports);
-      turn.snapshot = boards
-        .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
-        .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
-    };
-    const teams = interpretation.teams;
-    const venues = predictionSourcesInQuestion(question);
-    const restrictedBook = liveBookRequest(question, books);
-    const canLookup = !answer && !turn.answer.related?.length && !turn.answer.sources?.length
-      && !interpretation.ambiguity?.length && teams.length > 0 && teams.length <= 2
-      && teams.every(team => team.sport === teams[0].sport)
-      && !restrictedBook.book && !restrictedBook.missing
-      && (!venues.length || venues.includes('Polymarket'))
-      && !/\b(?:parlays?|props?|injuries|injury|weather|live scores?|final scores?|standings)\b/i.test(question);
-    if (canLookup) {
-      const fallback = turn.answer;
-      turn.answer = null;
-      return findTargetedPrediction(teams).then(() => {
-        turn.answer = prediction(explicitPrediction) ?? fallback;
-        recordSnapshot();
-      });
-    }
-    recordSnapshot();
+    turn.answer = answer || analyzeResearch(question, { games, books, previousAnswer, interpretation });
+    const quotedSports = new Set((turn.answer?.related ?? []).map(({ game }) => game.sport));
+    const requestedSports = quotedSports.size ? quotedSports : new Set(interpretation.sports);
+    turn.snapshot = boards
+      .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
+      .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
-  if (!offline && /\b(?:play|pick|bet|lock) of (?:the )?(?:day|night)\b|\b(?:best bet|top play) (?:today|tonight)\b/i.test(question)
-    && !/\b(?:parlay|prediction markets?|polymarket|kalshi)\b/i.test(question)) {
-    const scope = researchScope(question);
-    const sport = scope.find(value => Object.hasOwn(teamModels, value))
-      ?? interpretation.teams.find(team => Object.hasOwn(teamModels, team.sport))?.sport ?? 'nba';
-    if ((scope.length && !scope.includes(sport)) || interpretation.teams.some(team => team.sport !== sport)) {
-      finish({ title: 'Model coverage', summary: 'The games model covers NBA, WNBA, college basketball, NFL, college football, NHL, MLB, and soccer. Props stay in shadow on Model Learning.', related: [] });
+  if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
+    const recent = boards.filter(board => {
+      const age = Date.now() - Date.parse(board.fetchedAt);
+      return Number.isFinite(age) && age <= 300_000;
+    });
+    if (!recent.length) {
+      finish({ title: 'Current model prices unavailable', summary: 'Verdict needs a recent odds snapshot to rank today’s picks.', related: [] });
       return;
     }
-    const board = boards.find(snapshot => snapshot.sport === sport);
-    const requested = liveBookRequest(question, books);
-    const names = interpretation.teams.map(team => team.name);
-    const eligible = (board?.games ?? []).filter(game => names.every(name => [game.home.name, game.away.name].includes(name)));
-    const priceAge = Date.now() - Date.parse(board?.fetchedAt);
-    if (!Number.isFinite(priceAge) || priceAge > 300_000 || requested.missing) {
-      finish({ title: 'Current model prices unavailable',
-        summary: requested.missing ? `The current board has no quotes from ${requested.missing}.` : `Verdict needs a recent ${TEAM_MODELS[sport].label} odds snapshot to rank today’s picks.`, related: [] });
-      return;
-    }
-    return teamModels[sport].dailyPlay({ games: eligible, books: requested.book ? requested.books : books }).then(finish);
+    return teamModels.nba.ask(question, {
+      games: recent.flatMap(board => board.games || []),
+      books,
+    }).then(answer => {
+      finish(answer || {
+        title: 'No matching play',
+        summary: 'Verdict could not match that to a posted line.',
+        related: [],
+      });
+    });
   }
   if (forecast && !interpretation.ambiguity?.length) {
     const sport = interpretation.sports[0] ?? researchScope(question)[0] ?? turn.priority[0] ?? 'nba';
     return answerForecast(question, { games, sport }).then(finish);
+  }
+  const card = !offline ? teamCardRequest(question, interpretation) : null;
+  if (card) {
+    const board = boards.find(snapshot => snapshot.sport === card.sport);
+    const priceAge = Date.now() - Date.parse(board?.fetchedAt);
+    const matching = gamesForTeams(board?.games, card.teams)
+      .sort((left, right) => String(left.startsAt).localeCompare(String(right.startsAt)));
+    if (Number.isFinite(priceAge) && priceAge <= 300_000 && matching.length) {
+      const game = matching[0];
+      const side = card.teams.length === 1 && card.market && card.market !== 'total'
+        ? sideForTeam(game, card.teams[0]) : null;
+      return teamModels[card.sport].teamPlay({
+        games: [game], boardGames: board.games, books, market: card.market, side, line: card.line,
+      }).then(answer => {
+        finish(answer);
+      });
+    }
   }
   return finish(offline);
 }
@@ -1185,13 +1071,24 @@ function refreshModelSlates(force = false) {
 
 function refreshModelPage(force = false) {
   if (selectedModel === 'props') return;
-  const board = state.board.get(selectedModel);
-  const pending = board
-    ? teamModels[selectedModel].recordSlate({ games: board.games, books: board.books }, force)
-    : teamModels[selectedModel].refresh(force);
-  if (!board || force) void refreshOdds(selectedModel);
+  const sports = selectedModel === 'all'
+    ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
+    : [selectedModel];
+  modelWork += 1;
+  const pending = (async () => {
+    try {
+      for (const sport of sports) {
+        const board = state.board.get(sport);
+        if (!board || force) void refreshOdds(sport);
+        if (board) await teamModels[sport].recordSlate({ games: board.games, books: board.books }, force);
+        else await teamModels[sport].refresh(force);
+      }
+    } finally {
+      modelWork -= 1;
+    }
+  })();
   render();
-  void Promise.resolve(pending).then(() => {
+  void pending.then(() => {
     if (state.page === 'models' && selectedModel !== 'props') syncLedger('model');
   });
 }
@@ -1259,8 +1156,13 @@ function playVisible(play) {
   return verdictOk && trackOk;
 }
 
+function activeLearning() {
+  if (selectedModel === 'all' || selectedModel === 'props') return teamModels.all;
+  return teamModels[selectedModel];
+}
+
 function modelDayPlays(day) {
-  return teamModels[selectedModel].snapshot().evaluations
+  return activeLearning().snapshot().evaluations
     .filter(play => (play.day || easternDayKey(play.startsAt)) === day && playVisible(play));
 }
 
@@ -1277,7 +1179,7 @@ function modelPlayCard(play) {
   const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
   const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
   return `<article class="ledger-play">
-    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${e(verdictText(play))}</span></div>
+    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${selectedModel === 'all' && play.sport ? `${e(String(play.sport).toUpperCase())} · ` : ''}${e(verdictText(play))}</span></div>
     <p>${e(play.mk || (play.side === 'home' ? 'Home' : 'Away'))} · ${e(play.away)} at ${e(play.home)}</p>
     <p>${e(play.reason || '')}${play.playableText ? ` · ${e(play.playableText)}` : ''}${play.lock ? ` · Locked ${e(formatOdds(play.lock.price))}` : ''}</p>
     <dl>
@@ -1304,7 +1206,7 @@ function openMissedDay(day) {
 }
 
 function modelLedgerHtml() {
-  const snap = teamModels[selectedModel].snapshot();
+  const snap = activeLearning().snapshot();
   const month = ensureLedgerMonth('model');
   const today = pacificDayKey(Date.now());
   const filter = ledgerView.model.filter;
@@ -1382,24 +1284,30 @@ function handleLedgerClick(button) {
 }
 
 function modelPage() {
-  const tabs = `<div class="chips model-tabs" aria-label="Model">${[...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
+  const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'Fair line, auto-learner, and every evaluated play') + tabs;
-  const shared = teamModels.nba.snapshot();
+  const shared = teamModels.all.snapshot();
   if (selectedModel === 'props') return `${heading}<div class="model-stack">${renderLearningPanels(shared.learning)}${propsModelPage()}</div>`;
-  const { label } = TEAM_MODELS[selectedModel];
-  const { error, pending, lastLoaded, learning } = teamModels[selectedModel].snapshot();
+  const sportSnaps = selectedModel === 'all'
+    ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
+    : [teamModels[selectedModel].snapshot()];
+  const error = sportSnaps.map(snap => snap.error).find(Boolean) || '';
+  const lastLoaded = Math.max(0, ...sportSnaps.map(snap => snap.lastLoaded || 0));
+  const learning = activeLearning().snapshot().learning;
+  const label = selectedModel === 'all' ? 'All sports' : TEAM_MODELS[selectedModel].label;
+  const busy = modelWork > 0 || sportSnaps.some(snap => snap.pending);
   const track = ledgerView.model.track;
   const trackChips = [['all', 'All tracks'], ['main', 'Main Game Picks'], ['model', 'Model-only'], ['coord', 'Coordinator']]
     .map(([key, name]) => `<button type="button" class="chip${track === key ? ' active' : ''}" data-cal-scope="model" data-cal-track="${key}" aria-pressed="${track === key}">${name}</button>`).join('');
   return `${heading}<div class="model-stack">
-    <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
+    <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
-      <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+      <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} ${selectedModel === 'all' ? 'combines every sport the games model grades.' : 'prices come from sportsbooks only.'} DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
   </div>`;
 }
 
@@ -1467,8 +1375,7 @@ function showDialog(title, content, matchup = false) {
 
 function showAbout() {
   showDialog('Method & sources', `<p>Sportsbook quotes come from the <a href="https://oddslink.app/docs/api-reference/operations/publicboard/" target="_blank" rel="noopener noreferrer">OddsLink public board</a>. The feed aggregates sportsbook prices and reports snapshot and sportsbook update times. Upcoming prices cover up to 36 hours where available.</p>
-    <p>The 24- and 48-hour schedule also uses <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> fixtures where supported. Scheduled games can appear before a sportsbook quote reaches the feed.</p>
-    <p>The prediction board shows contract buy prices in cents per $1. It uses direct <a href="https://docs.polymarket.com/" target="_blank" rel="noopener noreferrer">Polymarket prices</a> and rounded <a href="https://oddslink.app/blog/prediction-market-odds-explained/" target="_blank" rel="noopener noreferrer">exchange quotes from OddsLink</a>.</p>
+    <p>The full daily slate also uses the <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> scoreboard. DraftKings moneyline, spread, and total are posted for games the OddsLink board does not list, and OddsLink’s other sportsbooks stay on the games both feeds share. Verdict quotes sportsbooks only, in American odds.</p>
     <p>Verdict uses the connected Ollama model to explain verified prices when the server is reachable. The exact source quotes stay attached to the answer.</p>
     <p>Matchup cards use exact-line sportsbook quotes for their market estimates. Team form and event updates come from <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> when a matching event is available.</p>
     <p>Suggested plays require −150 or better for each selection.</p>
@@ -1496,7 +1403,7 @@ document.addEventListener('click', (event) => {
   const { page, sport, hours, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
-  if (state.page === 'models' && (model === 'props' || MODEL_SPORTS.includes(model))) {
+  if (state.page === 'models' && (model === 'props' || model === 'all' || MODEL_SPORTS.includes(model))) {
     selectedModel = model;
     render();
     refreshModelPage();
@@ -1542,7 +1449,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
   if (action === 'learn-rollback' && state.page === 'models') {
-    const model = teamModels[selectedModel === 'props' ? 'nba' : selectedModel];
+    const model = teamModels[selectedModel === 'props' || selectedModel === 'all' ? 'nba' : selectedModel];
     model.rollback();
     render();
   }
@@ -1576,6 +1483,7 @@ document.addEventListener('submit', (event) => {
   }
 });
 document.addEventListener('input', (event) => {
+  noteInteraction();
   if (event.target.id === 'research-question') {
     state.draft = event.target.value;
     resizeComposer(event.target);
@@ -1616,6 +1524,10 @@ window.addEventListener('popstate', () => {
   if (state.page === 'odds') refreshOddsPage();
   if (state.page === 'models') refreshModelPage();
 });
+setModelPause(interactionBusy);
+window.addEventListener('scroll', noteInteraction, { passive: true, capture: true });
+window.addEventListener('touchstart', noteInteraction, { passive: true });
+window.addEventListener('touchmove', noteInteraction, { passive: true });
 if (location.hash === '#home') history.replaceState(null, '', '#odds');
 if (Object.hasOwn(pageLabels, location.hash.slice(1))) state.page = location.hash.slice(1);
 render();

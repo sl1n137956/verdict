@@ -1,12 +1,13 @@
 /** Shared model log. My Board storage is never read or written here. */
 
 import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
-import { liveBestPrice } from '../live-analysis.js';
+import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
 import { starsFromEdge } from './strength.js';
 import { defaultLearnState, summarizeRows, mainRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
-import { seedHistory } from './specialists.js';
+import { seedHistoryAsync } from './specialists.js';
+import { answerModelQuestion } from './ask.js';
 import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
 import { decideProp } from './props.js';
 
@@ -93,37 +94,105 @@ function sessionFor(storage) {
   return bag;
 }
 
-let artifactPromise = null;
-async function loadArtifacts(state) {
-  if (state.pack || state.artifacts === 'missing') return state.pack || null;
-  if (!artifactPromise) {
-    artifactPromise = (async () => {
-      const base = '/models/';
-      const names = ['specialists_v1.json', 'paper_v1.json', 'hist_nba.json', 'hist_nhl.json', 'hist_nfl.json', 'hist_ncaab.json'];
-      const fetched = await Promise.all(names.map(async name => {
-        const response = await fetch(base + name, { credentials: 'omit' });
-        if (!response.ok) throw new Error(name);
-        return response.json();
-      }));
-      const [specialists, paper, nba, nhl, nfl, ncaab] = fetched;
-      return {
-        models: specialists.models,
-        paper: paper.models,
-        nfl: specialists.nfl_static,
-        season: specialists.nfl_static?.season || 2026,
-        states: {
-          nba: seedHistory('nba', nba),
-          nhl: seedHistory('nhl', nhl),
-          nfl: seedHistory('nfl', nfl),
-          ncaab: seedHistory('ncaab', ncaab),
-        },
-      };
-    })().catch(() => null);
+const HISTORY_FILES = { nba: 'hist_nba.json', nhl: 'hist_nhl.json', nfl: 'hist_nfl.json', ncaab: 'hist_ncaab.json' };
+const fileCache = new Map();
+let pauseCheck = () => false;
+
+/** The page sets this so history parsing waits while someone is typing or scrolling. */
+export function setModelPause(check) {
+  pauseCheck = typeof check === 'function' ? check : () => false;
+}
+
+async function yieldMain() {
+  do {
+    await new Promise(resolve => setTimeout(resolve, pauseCheck() ? 140 : 0));
+  } while (pauseCheck());
+}
+
+async function readModelFile(name) {
+  const response = await fetch('/models/' + name, { credentials: 'omit' });
+  if (!response.ok) throw new Error(name);
+  await yieldMain();
+  const text = await response.text();
+  await yieldMain();
+  return JSON.parse(text);
+}
+
+function cachedModelFile(name) {
+  if (!fileCache.has(name)) {
+    const pending = readModelFile(name).catch(error => {
+      fileCache.delete(name);
+      throw error;
+    });
+    fileCache.set(name, pending);
   }
-  const pack = await artifactPromise;
-  state.pack = pack;
-  state.artifacts = pack ? true : 'missing';
-  return pack;
+  return fileCache.get(name);
+}
+
+/** Specialists load once. Each sport's history loads only when that sport is graded. paper_v1.json stays unread until something asks for it. */
+export function filesForSports(sports) {
+  const files = ['specialists_v1.json'];
+  for (const sport of sports || []) {
+    const name = HISTORY_FILES[sport];
+    if (name && !files.includes(name)) files.push(name);
+  }
+  return files;
+}
+
+const historyCache = new Map();
+async function historyFor(sport) {
+  const name = HISTORY_FILES[sport];
+  if (!name) return null;
+  if (!historyCache.has(sport)) {
+    historyCache.set(sport, cachedModelFile(name)
+      .then(hist => seedHistoryAsync(sport, hist, yieldMain))
+      .catch(error => {
+        historyCache.delete(sport);
+        throw error;
+      }));
+  }
+  return historyCache.get(sport);
+}
+
+async function loadPack(sports) {
+  const wanted = [...new Set((sports || []).filter(sport => HISTORY_FILES[sport]))];
+  let specialists = null;
+  try {
+    specialists = await cachedModelFile('specialists_v1.json');
+  } catch {
+    return null;
+  }
+  await yieldMain();
+  const states = {};
+  for (const sport of wanted) {
+    try {
+      states[sport] = await historyFor(sport);
+    } catch {
+      states[sport] = null;
+    }
+    await yieldMain();
+  }
+  return {
+    models: specialists.models,
+    nfl: specialists.nfl_static,
+    season: specialists.nfl_static?.season || 2026,
+    states,
+  };
+}
+
+function slateSignature(games) {
+  let hash = 2166136261;
+  for (const game of games || []) {
+    hash = Math.imul(hash ^ String(game?.id || '').length, 16777619);
+    for (const market of game?.markets || []) {
+      for (const option of market.options || []) {
+        const price = option.odds?.draftkings ?? option.odds?.dk;
+        hash = Math.imul(hash ^ (Number(price) || 0), 16777619);
+        hash = Math.imul(hash ^ (Number(option.line) || 0), 16777619);
+      }
+    }
+  }
+  return hash >>> 0;
 }
 
 function namesMatch(row, result) {
@@ -340,6 +409,92 @@ export function chooseResearchCard(evaluations, games, books) {
   return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
 }
 
+function cardFromQuotes(quotes, lean) {
+  const top = quotes[0];
+  if (!top) return null;
+  return {
+    related: [top],
+    lean,
+    badge: lean ? 'Best available lock' : '',
+    note: lean ? FALLBACK_NOTE : '',
+    probability: top.modelProbability,
+    reason: top.reason,
+    playableText: top.playableText,
+    stars: top.stars,
+  };
+}
+
+/** One DraftKings card for a named game. A side that misses the strict Bet bar stays a lean. */
+export function chooseTeamCard(evaluations, games, books, request = {}) {
+  const slateIds = new Set((games || []).filter(game => game && !game.inPlay).map(game => String(game.id)));
+  const onSlate = (evaluations || []).filter(play => slateIds.has(String(play.gameId)));
+  const marketOf = play => RESEARCH_MARKETS[play.mk] || play.mk;
+  let pool = onSlate;
+  if (request.market) {
+    const matched = pool.filter(play => marketOf(play) === request.market);
+    if (matched.length) pool = matched;
+  }
+  if (request.side) {
+    const matched = pool.filter(play => play.side === request.side);
+    if (matched.length) pool = matched;
+  }
+  if (request.line != null && Number.isFinite(Number(request.line))) {
+    const line = Number(request.line);
+    const matched = pool.filter(play => {
+      const point = Number(play.point);
+      return point === line || (request.market === 'spread' && point === -line);
+    });
+    if (matched.length) pool = matched;
+  }
+  const isBet = play => play.verdict === 'good' || play.verdict === 'qualified';
+  const bet = cardFromQuotes(quotesForPlays(researchRank(pool.filter(isBet)), games, books), false);
+  if (bet) return bet;
+  for (const play of fallbackLocks(pool.filter(play => !isBet(play)))) {
+    const quote = quotesForPlays([play], games, books, { slateBadge: 'Best available lock', slateNote: FALLBACK_NOTE });
+    const card = cardFromQuotes(quote, true);
+    if (card) return card;
+  }
+  if (pool !== onSlate) return chooseTeamCard(evaluations, games, books, {});
+  return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
+}
+
+function requestedSideQuote(game, books, { market, side, line } = {}) {
+  if (!game || !market) return null;
+  const markets = (game.markets || []).filter(item => item.type === market);
+  if (!markets.length) return null;
+  const numericLine = Number(line);
+  const exact = Number.isFinite(numericLine)
+    ? markets.find(item => (item.options || []).some(option => (!side || option.id === side)
+      && (Number(option.line) === numericLine || (market === 'spread' && Number(option.line) === -numericLine))))
+    : null;
+  const selectedMarket = exact || markets[0];
+  const option = (selectedMarket.options || []).find(item => item.id === side) || selectedMarket.options?.[0];
+  if (!option) return null;
+  const best = postedBest(option, books, Number(option.odds?.draftkings));
+  if (!best || !isDraftKingsBook(best.book)) return null;
+  const comparable = (books || []).filter(book => selectedMarket.options.every(item => Number.isFinite(Number(item.odds?.[book.id]))));
+  const probability = liveConsensus(selectedMarket, option.id, comparable.length ? comparable : [best.book], game);
+  const edge = Number.isFinite(probability) && Number.isFinite(best.decimal) ? probability - (1 / best.decimal) : null;
+  const stars = starsFromEdge(edge);
+  return {
+    related: [{
+      game, market: selectedMarket, option, best,
+      modelProbability: Number.isFinite(probability) ? probability : null,
+      expectedReturn: edge,
+      edge, stars,
+      reason: 'Requested DraftKings side',
+      playableText: '',
+    }],
+    lean: true,
+    badge: 'Best available lock',
+    note: FALLBACK_NOTE,
+    probability: Number.isFinite(probability) ? probability : null,
+    reason: 'Requested DraftKings side',
+    playableText: '',
+    stars,
+  };
+}
+
 function toEvaluation(row) {
   const result = row.res === 'win' ? 'Won' : row.res === 'loss' ? 'Lost' : row.res === 'push' ? 'Push' : row.res === 'void' ? 'Void' : '';
   return {
@@ -367,9 +522,60 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
   let pending = false;
   let lastLoaded = 0;
 
+  function rowsForSport(state) {
+    if (sport === 'props') return [];
+    if (!sport || sport === 'all') return state.rows;
+    return state.rows.filter(row => row.sport === sport);
+  }
+
+  function coverageView(state) {
+    const days = {};
+    for (const [key, value] of Object.entries(state.coverage || {})) {
+      const [day, keySport] = String(key).split('|');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      if (sport && sport !== 'all' && keySport && keySport !== sport) continue;
+      days[day] = value;
+    }
+    return days;
+  }
+
+  function learningView(state) {
+    const rows = rowsForSport(state);
+    const shadow = !sport || sport === 'all' || sport === 'props'
+      ? state.shadow
+      : state.shadow.filter(row => row.sport === sport || row.l === sport);
+    const groups = {
+      sharp: mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
+      model: rows.filter(row => row.ms === 'model'),
+      coord: rows.filter(row => row.ms === 'coord'),
+      props: shadow,
+      ml: rows.filter(row => row.ms === 'coord' && row.sp === 'ml'),
+      spread: rows.filter(row => row.ms === 'coord' && row.sp === 'spread'),
+      total: rows.filter(row => row.ms === 'coord' && row.sp === 'total'),
+    };
+    const tracks = {};
+    for (const [key, track] of Object.entries(state.tracks)) {
+      const sum = summarizeRows(groups[key] || []);
+      tracks[key] = { ...track, w: sum.w, l: sum.l, u: Math.round(sum.u * 100) / 100, n: sum.n };
+    }
+    return {
+      tracks,
+      calibration: calibrationBuckets(rows.filter(row => row.y === 0 || row.y === 1).map(row => ({ p: row.p, y: row.y }))),
+      params: state.learn,
+      log: state.learn.log,
+      band: state.learn.band,
+      propsPaused: state.propsPaused,
+      pauseAt: state.pauseAt,
+      artifacts: state.artifacts,
+      main: summarizeRows(mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row))),
+      shadow: summarizeRows(shadow),
+      pod: state.pod.named,
+    };
+  }
+
   function snapshot() {
     const state = bag.state;
-    const sportRows = onePerBet(state.rows.filter(row => !sport || row.sport === sport || sport === 'props'));
+    const sportRows = onePerBet(rowsForSport(state));
     const visible = sport === 'props' ? state.shadow : sportRows;
     const evaluations = (sport === 'props' ? state.shadow.map(row => ({
       ...toEvaluation({ ...row, home: row.pn, away: row.k, sd: row.sd, mk: row.k, sport: row.l, v: 'watch', reason: 'Props paused — tracking in shadow' }),
@@ -378,26 +584,13 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     const graded = evaluations.filter(play => play.result === 'Won' || play.result === 'Lost');
     const won = graded.filter(play => play.result === 'Won').length;
     const profit = graded.reduce((sum, play) => sum + (play.result === 'Won' ? units('win', play.odds) : 0), 0);
-    const main = summarizeRows(mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row)));
     return {
       evaluated: { trained: results.length, backtest: [] },
       picks: evaluations.filter(play => play.verdict === 'good'),
       evaluations, won, graded: graded.length, units: profit - (graded.length - won),
       profit, loss: graded.length - won, lastLoaded, error, pending,
-      coverage: sport === 'props' ? state.coverage : Object.fromEntries(Object.entries(state.coverage).filter(([key]) => key.endsWith(`|${sport}`) || !key.includes('|')).map(([key, value]) => [key.split('|')[0], value])),
-      learning: {
-        tracks: state.tracks,
-        calibration: calibrationBuckets(state.rows.filter(row => row.y === 0 || row.y === 1).map(row => ({ p: row.p, y: row.y }))),
-        params: state.learn,
-        log: state.learn.log,
-        band: state.learn.band,
-        propsPaused: state.propsPaused,
-        pauseAt: state.pauseAt,
-        artifacts: state.artifacts,
-        main,
-        shadow: summarizeRows(state.shadow),
-        pod: state.pod.named,
-      },
+      coverage: coverageView(state),
+      learning: learningView(state),
     };
   }
 
@@ -421,11 +614,25 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     }
   }
 
-  async function recordSlate({ games, books } = {}, force = false) {
+  let recordQueue = Promise.resolve();
+  async function recordSlate(input, force = false) {
+    const run = recordQueue.then(() => recordSlateNow(input, force));
+    recordQueue = run.then(() => {}, () => {});
+    return run;
+  }
+
+  async function recordSlateNow({ games, books } = {}, force = false) {
     if (!Array.isArray(games) || !Array.isArray(books)) return snapshot();
     if (sport === 'mma' || sport === 'tennis') return snapshot();
     await refresh(force);
-    const pack = await loadArtifacts(bag.state).catch(() => null);
+    const signature = slateSignature(games);
+    bag.signatures ??= {};
+    if (!force && bag.signatures[sport] === signature && bag.state.artifacts === true) return snapshot();
+    const pack = await loadPack([sport]).catch(() => null);
+    if (pack) {
+      bag.state.pack = pack;
+      bag.state.artifacts = true;
+    } else if (bag.state.artifacts !== true) bag.state.artifacts = 'missing';
     const now = clock();
     const adapted = games.filter(game => game && !game.inPlay).map(game => ({
       ...game,
@@ -473,6 +680,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     gradeRows(bag.state.rows, results);
     runLearners(bag.state, now);
     rollTracks(bag.state);
+    if (pack) bag.signatures[sport] = signature;
     bag.persist();
     return snapshot();
   }
@@ -508,6 +716,54 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     };
   }
 
+  async function teamPlay({ games, boardGames, books, market, side, line }) {
+    const slate = Array.isArray(boardGames) && boardGames.length ? boardGames : games;
+    const snap = await recordSlate({ games: slate, books });
+    const ranked = chooseTeamCard(snap.evaluations, games, books, { market, side, line });
+    const requested = requestedSideQuote(games?.[0], books, { market, side, line });
+    const rankedSide = ranked.related[0];
+    const sameSide = rankedSide && (!market || rankedSide.market?.type === market) && (!side || rankedSide.option?.id === side);
+    const choice = requested && !sameSide ? requested : ranked;
+    if (!choice.related.length) {
+      return {
+        title: 'Slate prices unavailable',
+        summary: `${config.label} has no DraftKings price for that matchup on the current slate.`,
+        related: [],
+        teamPick: true,
+      };
+    }
+    const best = choice.related[0].best;
+    const breakEven = Number.isFinite(best?.decimal) ? 1 / best.decimal : null;
+    const estimate = Number.isFinite(choice.probability) && Number.isFinite(breakEven)
+      ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
+      : '';
+    return {
+      title: choice.lean ? 'Best available lock' : 'Verdict pick',
+      summary: choice.lean ? choice.note : `${config.label} rates this DraftKings price against the no-vig fair line.`,
+      modelLabel: `${config.label} games model`,
+      modelProbability: choice.probability,
+      lean: choice.lean,
+      badge: choice.badge,
+      note: choice.note,
+      stars: choice.stars,
+      teamPick: true,
+      related: choice.related,
+      points: [choice.playableText, choice.reason, estimate].filter(Boolean),
+    };
+  }
+
+  async function ask(question, { games, books } = {}) {
+    const suspended = {
+      coord: bag.state.tracks.coord.suspended,
+      total: bag.state.tracks.total.suspended,
+      spread: bag.state.tracks.spread.suspended,
+      ml: bag.state.tracks.ml.suspended,
+    };
+    return answerModelQuestion(question, {
+      games, books, learn: bag.state.learn, suspended, loadPack,
+    });
+  }
+
   function rollback() {
     const prev = bag.state.learn.prev;
     if (!prev) return snapshot();
@@ -527,7 +783,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     return snapshot();
   }
 
-  return { refresh, dailyPlay, recordSlate, snapshot, rollback, unlock, sport };
+  return { refresh, dailyPlay, teamPlay, recordSlate, snapshot, rollback, unlock, ask, sport };
 }
 
 export function shadowProp(input, now = Date.now()) {
