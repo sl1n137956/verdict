@@ -1,3 +1,5 @@
+import { attachEspnScoreboard, ESPN_SLATE_SPORTS } from './espn-board.js';
+
 export const LIVE_SPORTS = [
   { id: 'nba', label: 'NBA' },
   { id: 'nfl', label: 'NFL' },
@@ -279,11 +281,7 @@ export function normalizeOddsBoard(payload, sport = payload?.sport_key) {
   const games = payload.fixtures.map((fixture) => normalizeFixture(fixture, sport, fetchedAt, bookMap))
     .filter(Boolean)
     .sort((left, right) => Number(right.inPlay) - Number(left.inPlay) || left.startsAt.localeCompare(right.startsAt));
-  const predictions = {
-    source: 'OddsLink',
-    fetchedAt,
-    markets: payload.fixtures.flatMap((fixture) => readPredictions(fixture, sport, fetchedAt)),
-  };
+  const predictions = { source: 'OddsLink', fetchedAt, markets: [] };
   return { sport, games, books: [...bookMap.values()].sort(bookOrder), fetchedAt, source: 'OddsLink', predictions };
 }
 
@@ -310,6 +308,13 @@ export async function loadLiveOdds({ sport, signal } = {}) {
   } catch {
     if (signal?.aborted) throw signal.reason;
     throw new Error('The odds feed returned an unreadable response.');
+  }
+  if (ESPN_SLATE_SPORTS[sport] && payload?.espn?.status !== 'merged') {
+    try {
+      payload = await attachEspnScoreboard(payload, sport, { signal });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+    }
   }
   return normalizeOddsBoard(payload, sport);
 }

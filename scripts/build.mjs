@@ -56,11 +56,12 @@ async function build(outputRoot) {
 
   const workerPath = join(outputRoot, 'dist/server/index.js');
   const manifestOutput = join(outputRoot, manifestPath);
-  const [source, predictionSource, ollamaSource, matchupSource] = await Promise.all([
+  const [source, predictionSource, ollamaSource, matchupSource, espnSource] = await Promise.all([
     readFile(join(projectRoot, 'worker/index.js'), 'utf8'),
     readFile(join(projectRoot, 'worker/polymarket.js'), 'utf8'),
     readFile(join(projectRoot, 'worker/ollama.js'), 'utf8'),
     readFile(join(clientRoot, 'matchup-context.js'), 'utf8'),
+    readFile(join(clientRoot, 'espn-board.js'), 'utf8'),
   ]);
   // The hosted artifact has a single Worker entry point. Keep provider internals scoped.
   const scopedSource = (entry, code) =>
@@ -69,6 +70,7 @@ async function build(outputRoot) {
     + scopedSource('fetchPolymarket', predictionSource)
     + scopedSource('handleResearchAi', ollamaSource)
     + scopedSource('handleMatchupContext', matchupSource)
+    + scopedSource('attachEspnScoreboard', espnSource)
     + source;
   await Promise.all([mkdir(dirname(workerPath), { recursive: true }), mkdir(dirname(manifestOutput), { recursive: true })]);
   await Promise.all([
