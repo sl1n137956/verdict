@@ -43,4 +43,4 @@ Bundled OCR software and model licenses are in `dist/vendor/ocr`.
 
 ## Head-to-head model results
 
-The private GitHub workflow records NBA and NFL DraftKings moneyline decisions every 30 minutes and grades them with ESPN finals. The first observed pregame price for each model and side is frozen. The comparison keeps qualifying bets separate from hypothetical watch and pass returns. The published Site includes a snapshot. Open the linked private ledger on GitHub and load the saved JSON into Model Learning for the latest scheduled results.
+The private GitHub workflow records NBA and NFL DraftKings moneyline decisions every 30 minutes and grades them with ESPN finals. The first observed pregame price for each model and side is frozen. The comparison keeps qualifying bets separate from hypothetical watch and pass returns. For automatic sync, set the server-side Sites secret `VERDICT_LEDGER_GITHUB_TOKEN` to a fine-grained GitHub token for this repository alone with Contents read-only access. The Site fetches the private ledger on the server and keeps the published snapshot and JSON import available as fallbacks.

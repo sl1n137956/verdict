@@ -1,4 +1,5 @@
 import { readComparison, renderComparison } from './model-comparison.js';
+import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
@@ -622,7 +623,7 @@ function chatReply(turn) {
   const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
+    action: matchupAction, readPrice: entry => turn.priceChecks?.get(priceCheckKey(entry)), panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
     disclose: (research, index) => {
       const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
@@ -639,14 +640,15 @@ function chatReply(turn) {
       return `${model}${matchup}${odds}`;
     },
   });
-  const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
+  const matchupLabel = turn.focusMatchup ? `<p class="model-pick-label">${e(turn.focusMatchup.away.name)} vs ${e(turn.focusMatchup.home.name)}</p>` : '';
+  const message = `<div class="chat-reply">${matchupLabel}<p class="chat-reply-text">${e(opening)}</p></div>`;
   const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
   const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
     ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
   const fallbackWarning = answer.lean
     ? `<p class="verdict-fallback-warning">${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
     : '';
-  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${fallbackWarning}${cards}`;
+  if (cards) return `${ticket || quotedPayout ? message : ''}${ticket || quotedPayout ? '' : matchupLabel}${modelTag}${fallbackWarning}${cards}`;
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -838,6 +840,47 @@ async function addOllamaReply(turn) {
   }
 }
 
+function priceCheckKey({game, market, option}) {
+  return JSON.stringify([game.id, market.id, option.id]);
+}
+
+async function recheckResearchPrice(button) {
+  const reply = button.closest('[id^="chat-reply-"]');
+  const turn = state.chat.find(item => reply?.id === 'chat-reply-' + item.id);
+  const key = button.dataset.quoteRecheck;
+  const origin = matchupEntries(turn?.answer?.related).find(entry => priceCheckKey(entry) === key);
+  if (!origin) return;
+  turn.priceChecks ??= new Map();
+  if (turn.priceChecks.get(key)?.pending) return;
+  turn.priceChecks.set(key, {pending:true});
+  updateChatReply(turn);
+  let text = 'No fresh quote for this exact selection.';
+  try {
+    await refreshOdds(origin.game.sport);
+    const board = state.board.get(origin.game.sport);
+    const game = board?.games.find(item => item.id === origin.game.id);
+    const market = game?.markets.find(item => item.id === origin.market.id);
+    const option = market?.options.find(item => item.id === origin.option.id);
+    const odds = option?.odds?.[origin.best.book.id];
+    const checkedAt = game?.bookmakerUpdates?.[origin.best.book.id] ?? board?.fetchedAt;
+    const age = Date.now() - Date.parse(checkedAt);
+    if (!state.errors.has(origin.game.sport) && age >= -60_000 && age <= 300_000 && comparePrice(origin, odds)) {
+      const check = comparePrice(origin, odds);
+      const moved = odds === origin.best.odds ? 'Price unchanged' : `Moved from ${formatOdds(origin.best.odds)}`;
+      let status = check.label + ' · ' + check.reason;
+      if (check.label !== 'Pass' && !game.inPlay && teamModels[game.sport]) {
+        const answer = await teamModels[game.sport].teamPlay({games:[game], boardGames:board.games, books:board.books,
+          market:market.type, side:option.id, line:option.line ?? market.line});
+        const matched = answer?.related?.find(entry => priceCheckKey(entry) === key && entry.best.odds === odds);
+        status = matched && answer.lean === false ? 'Still qualifies as a play.' : 'Pass · The refreshed model did not confirm this exact quote as a play.';
+      }
+      text = `${origin.best.book.name} ${formatOdds(odds)} · ${moved} · Updated ${timeLabel.format(new Date(checkedAt))} ET. ${status}`;
+    }
+  } catch { /* The original quote remains available in the card. */ }
+  turn.priceChecks.set(key, {text});
+  updateChatReply(turn);
+}
+
 function oddsRefreshInterval(sport) {
   return state.board.get(sport)?.games.some(game => game.inPlay) ? IN_PLAY_REFRESH_MS : REFRESH_MS;
 }
@@ -954,6 +997,26 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
       .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
       .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
+  const follow = matchupFollowUp(question, interpretation, previousMatchup(previousAnswer) ?? previousAnswer?.focusMatchupEntry);
+  if (follow) {
+    const previous = follow.entry;
+    turn.focusMatchup = previous.game;
+    if (follow.odds !== undefined) {
+      const check = comparePrice(previous, follow.odds);
+      finish({ title: 'Price check', summary: `${previous.option.label} at ${formatOdds(follow.odds)} · ${check.label}. ${check.reason}`,
+        points: [`Hypothetical price. Break-even ${asPercent(check.breakEven, 1)}.${check.playableAt !== null ? ' Earlier playable price: ' + formatOdds(check.playableAt) + '.' : ''}`],
+        related: [], focusMatchupEntry: previous });
+      return;
+    }
+    const board = boards.find(item => item.sport === previous.game.sport);
+    const age = Date.now() - Date.parse(board?.fetchedAt);
+    const game = board?.games.find(item => item.id === previous.game.id || sameScheduledMatchup(item, previous.game));
+    if (game && age >= -60_000 && age < 300_000 && teamModels[game.sport]) {
+      return teamModels[game.sport].teamPlay({ games: [game], boardGames: board.games, books, market: follow.market }).then(finish);
+    }
+    finish({ title: 'Current prices unavailable', summary: 'I remembered the matchup, but could not verify a fresh line for it.', related: [], focusMatchupEntry: previous });
+    return;
+  }
   if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
     const recent = boards.filter(board => {
       const age = Date.now() - Date.parse(board.fetchedAt);
@@ -1081,22 +1144,33 @@ function refreshModelSlates(force = false) {
 
 const comparison = { runs: [], mode: 'forward', show: 'bets', loading: null, notice: '' };
 
-function loadModelComparison() {
-  if (comparison.loading) return;
-  comparison.loading = fetch('./model-comparison-seed.json').then(response => {
-    if (!response.ok) throw new Error();
-    return response.json();
-  }).then(data => {
-    if (!comparison.imported) comparison.runs = readComparison(data);
-  }).catch(() => {
-    if (!comparison.imported) comparison.notice = 'The published comparison snapshot is unavailable.';
-  }).finally(() => {
+function loadModelComparison(force = false) {
+  if (comparison.loading || !force && Date.now() - (comparison.checkedAt ?? 0) < 120_000) return;
+  comparison.checkedAt = Date.now();
+  comparison.loading = (async () => {
+    try {
+      const response = await fetch('/api/model-ledger', { signal: AbortSignal.timeout(9000) });
+      if (!response.ok) throw new Error();
+      comparison.runs = readComparison(await response.json());
+      comparison.notice = 'Synced from the private GitHub ledger.';
+    } catch {
+      if (!comparison.runs.length && !comparison.imported) {
+        try {
+          const seed = await fetch('./model-comparison-seed.json');
+          if (!seed.ok) throw new Error();
+          comparison.runs = readComparison(await seed.json());
+        } catch { /* Report unavailable below. */ }
+      }
+      comparison.notice = comparison.runs.length ? 'Showing saved results. Live ledger sync is unavailable.' : 'Comparison results are unavailable.';
+    }
+  })().finally(() => {
+    comparison.loading = null;
     if (state.page === 'models') render();
   });
 }
 
 function refreshModelPage(force = false) {
-  loadModelComparison();
+  loadModelComparison(force);
   if (selectedModel === 'props') return;
   const sports = selectedModel === 'all'
     ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
@@ -1434,6 +1508,7 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if (handleLedgerClick(button)) return;
   if (button.dataset.action === 'import-comparison') {
     $app.querySelector('#model-comparison-file')?.click();
@@ -1609,5 +1684,6 @@ setInterval(() => {
   if (document.hidden) return;
   if (state.page === 'research') void refreshResearchSources();
   else if (state.page === 'odds') refreshOddsPage();
+  else if (state.page === 'models') loadModelComparison();
   refreshModelSlates();
 }, IN_PLAY_REFRESH_MS);

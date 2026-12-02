@@ -194,9 +194,32 @@ function serveAsset(path, method) {
   });
 }
 
+const LEDGER_URL = 'https://api.github.com/repos/sl1n137956/verdict/contents/data/model-comparison.json?ref=main';
+let syncedLedger;
+
+async function serveModelLedger(request, env) {
+  if (request.method !== 'GET') return error('Use GET to read the model ledger.', 405);
+  if (!env?.VERDICT_LEDGER_GITHUB_TOKEN) return error('Automatic ledger sync is not configured.', 503);
+  try {
+    if (syncedLedger?.expiresAt > Date.now()) return snapshotResponse(syncedLedger.body);
+    const upstream = await fetch(LEDGER_URL, {
+      headers: { accept: 'application/vnd.github.raw+json', authorization: 'Bearer ' + env.VERDICT_LEDGER_GITHUB_TOKEN },
+      redirect: 'error', signal: AbortSignal.timeout(7000),
+    });
+    if (!upstream.ok || Number(upstream.headers.get('content-length')) > 8_000_000) throw new Error();
+    const body = await upstream.text();
+    if (body.length > 8_000_000 || !Array.isArray(JSON.parse(body)?.runs)) throw new Error();
+    syncedLedger = { body, expiresAt: Date.now() + 90_000 };
+    return snapshotResponse(body);
+  } catch {
+    return error('The private ledger is temporarily unavailable.', 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/model-ledger') return serveModelLedger(request, env);
     if (url.pathname === '/api/research-ai') return handleResearchAi(request, env);
     if (url.pathname === '/api/matchup-context') return handleMatchupContext(request);
     if (url.pathname === '/api/odds' || url.pathname === '/api/predictions') {

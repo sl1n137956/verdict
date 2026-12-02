@@ -93,6 +93,7 @@ async function finish(rows) {
       if (!game) continue;
       if (game.winner) row.result=sameScheduledTeams(game[game.winner],row[row.side],sport)?'Won':'Lost';
       else if (Number.isFinite(game.scores?.home)&&game.scores.home===game.scores.away) row.result='Push';
+      if (row.result) row.settledAt = new Date().toISOString();
     }
   }
 }

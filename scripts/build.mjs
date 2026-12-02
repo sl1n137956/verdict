@@ -86,6 +86,7 @@ async function serve(workerPath, port) {
   const origin = `http://127.0.0.1:${port}`;
   const runtime = {
     VERDICT_OLLAMA_LOCAL: true,
+    VERDICT_LEDGER_GITHUB_TOKEN: process.env.VERDICT_LEDGER_GITHUB_TOKEN,
     VERDICT_OLLAMA_URL: process.env.VERDICT_OLLAMA_URL ?? process.env.LINECRAFT_OLLAMA_URL ?? 'http://127.0.0.1:11434',
     VERDICT_OLLAMA_TOKEN: process.env.VERDICT_OLLAMA_TOKEN ?? process.env.LINECRAFT_OLLAMA_TOKEN,
     VERDICT_OLLAMA_MODEL: process.env.VERDICT_OLLAMA_MODEL ?? process.env.LINECRAFT_OLLAMA_MODEL,

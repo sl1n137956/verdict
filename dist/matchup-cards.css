@@ -1061,3 +1061,7 @@ table.matchup-books {
   .form-injury { grid-template-columns: minmax(0, 1fr) auto; }
   .form-injury-meta { grid-column: 1 / -1; justify-items: start; text-align: left; }
 }
+
+.matchup-price-review { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .6rem; }
+.matchup-price-review small { color:var(--card-muted); }
+.matchup-price-review p { flex-basis:100%; margin:0; color:var(--card-text); }

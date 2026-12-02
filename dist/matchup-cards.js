@@ -253,7 +253,7 @@ function playRating(game, context, side, quote) {
     <small>${escape(explanation)}</small></div>`;
 }
 
-function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false } = {}) {
+function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';
@@ -302,6 +302,14 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const quick = disclose
     ? (actionMarkup ? `<div class="matchup-quick matchup-actions">${actionMarkup}</div>` : '')
     : `<div class="matchup-quick matchup-actions">${breakEvenLabel}${actionMarkup || floorNote}</div>`;
+  const quoteTimestamp = oddsTime(evidence.selection.quotedAt);
+  const latest = readPrice?.(entry);
+  const quoteReview = `<div class="matchup-price-review">
+    ${quoteTimestamp ? `<small>Original quote · ${escape(quoteTimestamp)}</small>` : ''}
+    ${entry.playableText ? `<small>${escape(entry.playableText)}</small>` : ''}
+    ${readPrice ? `<button type="button" class="button compact subtle" data-quote-recheck="${escape(JSON.stringify([game.id, market.id, option.id]))}"${latest?.pending ? ' disabled' : ''}>${latest?.pending ? 'Checking price…' : 'Recheck price'}</button>` : ''}
+    ${latest?.text ? `<p role="status">${escape(latest.text)}</p>` : ''}
+  </div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
   if (disclose) {
     const detail = disclose(analysis + form + extraResearch, index);
@@ -316,7 +324,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
       <div class="research-pick-more"${expanded ? '' : ' hidden inert'}><div class="research-pick-more-inner">
-        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${statGrid}${detail}${additional}</div></div>
+        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${quoteReview}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${statGrid}${detail}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
@@ -324,22 +332,22 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   </section>`;
 }
 
-export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false }) {
+export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false, readPrice }) {
   if (!entries.length) return '';
   if (disclose && (showAll || entries.length > 1)) {
     const legs = entries.map((entry, index) =>
-      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose })).join('');
+      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose, readPrice })).join('');
     return `<div class="matchup-card-stack" aria-label="${showAll ? 'Parlay legs' : 'Picks'}">${legs}</div>`;
   }
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {
     const index = offset + 1;
-    const card = renderCard(entry, books, readContext(entry.game), action, index, panels);
+    const card = renderCard(entry, books, readContext(entry.game), action, index, panels, { readPrice });
     return `<details class="matchup-section matchup-more" data-matchup-extra="${index}"${panels.has('extra:' + index) ? ' open' : ''}>
       <summary>${escape(entry.option.label)} · ${escape(formatOdds(entry.best.odds))}</summary>${card}</details>`;
   }).join('');
   return renderCard(first, books, readContext(first.game), action, 0, panels, {
-    disclose, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
+    disclose, readPrice, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
   });
 }
 

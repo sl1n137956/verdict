@@ -19,6 +19,8 @@ export function renderComparison(runs, mode, show, sport, notice) {
   const selected = runs.filter(run => run.mode === mode && (sport === 'all' || sport === run.sport));
   const all = selected.flatMap(run => run.picks);
   const recent = selected.map(run => run.time).sort().at(-1);
+  const graded = all.map(pick => pick.settledAt).filter(value => Number.isFinite(Date.parse(value))).sort().at(-1);
+  const missing = selected.filter(run => run.quoted === 0).length;
   const cards = models.map(model => {
     const rows = all.filter(pick => pick.model === model && (show === 'all' || pick.decision === 'Bet'));
     const summary = summarizeModelPlays(rows);
@@ -38,6 +40,8 @@ export function renderComparison(runs, mode, show, sport, notice) {
     <div class="chips" aria-label="Test period">${control('mode','forward','Forward test',mode==='forward')}${control('mode','backtest','Backtest',mode==='backtest')}</div>
     <div class="chips" aria-label="Decision type">${control('show','bets','Bets',show==='bets')}${control('show','all','All decisions',show==='all')}</div>
     <p>${show==='all' ? 'Returns for watches and passes are hypothetical. ' : ''}${recent ? 'Latest snapshot shown: ' + escape(new Date(recent).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'})) : 'No snapshots in this view.'}</p>
+    ${graded ? `<p>Latest grading: ${escape(new Date(graded).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'}))}</p>` : ''}
+    ${missing ? `<p>${missing} captured ${missing === 1 ? 'slate had' : 'slates had'} no usable pregame moneylines.</p>` : ''}
     <div class="model-grid">${cards}</div>
     <div class="model-comparison-actions">
       <button type="button" class="button compact" data-action="import-comparison">Import results</button>
