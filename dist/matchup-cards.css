@@ -36,7 +36,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .9rem;
-  container-type: inline-size;
+  container: matchup / inline-size;
   min-width: 0;
   padding: var(--card-gutter);
   border: 1px solid var(--line);
@@ -819,3 +819,160 @@ table.matchup-books {
 
 .research-pick-section .chat-reply-points { margin-top: 0; }
 .research-pick-section .chat-source { margin-top: .15rem; }
+
+.form-panel { display: grid; gap: .75rem; min-width: 0; }
+.form-updates { border-top: 0; padding-top: .15rem; }
+.form-block { display: grid; gap: .45rem; min-width: 0; }
+.form-block > h4 {
+  margin: 0;
+  color: var(--card-text);
+  font-size: .78rem;
+  font-weight: 780;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.form-venue { margin: 0; }
+.form-venue > span,
+.form-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.7rem;
+  padding: .12rem .7rem;
+  border: 1px solid rgba(120, 179, 226, .35);
+  border-radius: 999px;
+  background: rgba(120, 179, 226, .12);
+  color: var(--acc-hi);
+  font-size: .75rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.form-source { margin: .1rem 0 0; }
+.form-source a:hover { background: rgba(120, 179, 226, .2); color: #fff; }
+.form-note, .form-empty { margin: 0; color: var(--card-muted); font-size: .78rem; }
+.form-team-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+.form-team-card {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  padding: .7rem .75rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(8, 18, 32, .55);
+  container: form-team / inline-size;
+}
+.form-team-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; }
+.form-team-head strong { color: var(--card-text); font-size: .88rem; letter-spacing: -.01em; }
+.form-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.25rem;
+  padding: .05rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--card-muted);
+  font-size: .68rem;
+  font-weight: 750;
+}
+.form-chip.is-positive { color: #60be99; border-color: rgba(96, 190, 153, .4); background: rgba(54, 182, 136, .12); }
+.form-chip.is-negative { color: #ffa4a4; border-color: rgba(213, 120, 113, .45); background: rgba(224, 95, 85, .12); }
+.form-games { display: grid; margin: 0; padding: 0; list-style: none; }
+.form-game {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem .4rem;
+  padding: .38rem 0;
+  border-top: 1px solid var(--card-line);
+  color: var(--card-muted);
+  font-size: .75rem;
+}
+.form-place {
+  display: inline-flex;
+  align-items: center;
+  padding: .02rem .38rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--card-muted);
+  font-size: .62rem;
+  font-weight: 750;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.form-result {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 800;
+}
+.form-result.is-win { color: #60be99; background: rgba(54, 182, 136, .16); }
+.form-result.is-loss { color: #ffa4a4; background: rgba(224, 95, 85, .16); }
+.form-result.is-tie { color: var(--card-muted); background: rgba(255, 255, 255, .06); }
+.form-game-main {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  min-width: 0;
+  color: var(--card-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+.form-game a.form-game-main:hover { color: var(--acc-hi); }
+.form-opponent {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-score {
+  flex-shrink: 0;
+  color: var(--card-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.form-game time { color: var(--card-muted); font-size: .68rem; text-align: right; white-space: nowrap; }
+.form-injury-list, .form-note-list { display: grid; margin: 0; padding: .15rem .7rem .35rem; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: rgba(8, 18, 32, .45); }
+.form-injury, .form-note-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .3rem .55rem;
+  padding: .45rem 0;
+  border-top: 1px solid var(--card-line);
+  color: var(--card-text);
+  font-size: .78rem;
+}
+.form-injury:first-child, .form-note-list > li:first-child { border-top: 0; }
+.form-injury a, .form-note-title a { color: var(--card-text); font-weight: 750; text-decoration: none; }
+.form-injury a:hover, .form-note-title a:hover { color: var(--acc-hi); }
+.form-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.3rem;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.form-status.is-out { color: #ffa4a4; background: rgba(224, 95, 85, .16); }
+.form-status.is-watch { color: #dfb160; background: rgba(227, 169, 53, .16); }
+.form-status.is-probable { color: #60be99; background: rgba(54, 182, 136, .16); }
+.form-status.is-neutral { color: var(--card-muted); background: rgba(255, 255, 255, .06); }
+.form-injury-meta { display: grid; justify-items: end; min-width: 0; color: var(--card-muted); text-align: right; }
+.form-injury-meta small, .form-note-list small { color: var(--card-muted); font-size: .7rem; }
+.form-note-list > li { grid-template-columns: minmax(0, 1fr) auto; }
+.form-note-list p { grid-column: 1 / -1; margin: 0; color: var(--card-muted); font-size: .75rem; }
+
+@container matchup (min-width: 34rem) {
+  .form-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container matchup (max-width: 32rem) {
+  .form-injury { grid-template-columns: minmax(0, 1fr) auto; }
+  .form-injury-meta { grid-column: 1 / -1; justify-items: start; text-align: left; }
+}
