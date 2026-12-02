@@ -125,39 +125,79 @@ function alternateList(evidence, index, panels, inline = false) {
     : detailPanel('alternates', 'Alternate lines', body, index, panels);
 }
 
+function injuryParts(note) {
+  const pieces = String(note.title).split(' · ');
+  if (pieces.length < 2) return { player: note.title, status: '' };
+  return { player: pieces.slice(0, -1).join(' · '), status: pieces.at(-1) };
+}
+
+function injuryStatusClass(status) {
+  const value = status.toLowerCase();
+  if (/\bout\b/.test(value)) return 'is-out';
+  if (/day[-\s]?to[-\s]?day|questionable|doubtful/.test(value)) return 'is-watch';
+  if (/probable/.test(value)) return 'is-probable';
+  return 'is-neutral';
+}
+
+function resultClass(result) {
+  if (result === 'W') return 'is-win';
+  if (result === 'L') return 'is-loss';
+  return 'is-tie';
+}
+
+function recentTeamCard(team) {
+  const wins = team.recent.filter(game => game.result === 'W').length;
+  const scored = team.recent.filter(game => Number.isFinite(game.scoreFor) && Number.isFinite(game.scoreAgainst));
+  const margin = scored.length ? scored.reduce((sum, game) => sum + game.scoreFor - game.scoreAgainst, 0) / scored.length : null;
+  const marginClass = margin > 0 ? 'is-positive' : margin < 0 ? 'is-negative' : '';
+  const games = team.recent.map(game => {
+    const score = [game.scoreFor, game.scoreAgainst].every(Number.isFinite) ? `${game.scoreFor}–${game.scoreAgainst}` : '';
+    const matchup = `${game.side === 'away' ? 'at' : 'vs'} ${game.opponent}${score ? ` ${score}` : ''}`;
+    const linked = providerLink(game.url, matchup) || escape(matchup);
+    const date = oddsTime(game.date);
+    const result = ['W', 'L', 'T'].includes(game.result) ? game.result : '–';
+    return `<li class="form-game"><span class="form-result ${resultClass(game.result)}" aria-label="${result === 'W' ? 'Win' : result === 'L' ? 'Loss' : 'Tie'}">${escape(result)}</span><span class="form-game-main">${linked}</span>${date ? `<time datetime="${escape(game.date)}">${escape(date)}</time>` : ''}</li>`;
+  }).join('');
+  return `<article class="form-team-card"><header class="form-team-head"><strong>${escape(team.name)}</strong><span class="form-chip">${wins} of last ${team.recent.length} won</span>${margin === null ? '' : `<span class="form-chip ${marginClass}">${escape(points.format(margin))} avg. margin</span>`}</header><ul class="form-games">${games}</ul></article>`;
+}
+
+function injuryRow(note) {
+  const { player, status } = injuryParts(note);
+  const name = providerLink(note.url, player) || `<span>${escape(player)}</span>`;
+  const pill = status ? `<span class="form-status ${injuryStatusClass(status)}">${escape(status)}</span>` : '';
+  const meta = [note.team ? `<span>${escape(note.team)}</span>` : '', note.detail ? `<small>${escape(note.detail)}</small>` : ''].join('');
+  return `<li class="form-injury">${name}${pill}${meta ? `<span class="form-injury-meta">${meta}</span>` : ''}</li>`;
+}
+
 function contextSection(context, entry, index, panels, inline = false) {
   const { source, event, teams, notes } = context ?? {};
-  const noteGroups = [['injury', 'Injury reports'], ['lineup', 'Lineups'], ['news', 'Matchup news']].flatMap(([type, label]) => {
+  const otherNotes = [['lineup', 'Lineups'], ['news', 'Matchup news']].flatMap(([type, label]) => {
     const items = (notes ?? []).filter(note => note.type === type && note.title);
-    return items.length ? [`<section class="matchup-context-group"><h4>${label}</h4><ul class="matchup-context-list">${items.map(note =>
-      `<li>${providerLink(note.url, note.title) || escape(note.title)}${note.team ? ` · ${escape(note.team)}` : ''}${note.detail ? ` <span>${escape(note.detail)}</span>` : ''}</li>`).join('')}</ul></section>`] : [];
+    return items.length ? [`<section class="form-block"><h4>${label}</h4><ul class="form-note-list">${items.map(note =>
+      `<li><span class="form-note-title">${providerLink(note.url, note.title) || escape(note.title)}</span>${note.team ? `<small>${escape(note.team)}</small>` : ''}${note.detail ? `<p>${escape(note.detail)}</p>` : ''}</li>`).join('')}</ul></section>`] : [];
   });
-  const recent = (teams ?? []).filter(team => team.recent?.length).map(team => {
-    const wins = team.recent.filter(game => game.result === 'W').length;
-    const scored = team.recent.filter(game => Number.isFinite(game.scoreFor) && Number.isFinite(game.scoreAgainst));
-    const margin = scored.length ? scored.reduce((sum, game) => sum + game.scoreFor - game.scoreAgainst, 0) / scored.length : null;
-    const form = margin === null ? '' : ` · ${points.format(margin)} avg. margin`;
-    return `<li><strong>${escape(team.name)} · ${wins} of last ${team.recent.length} won${escape(form)}</strong><ul>${team.recent.map(game => {
-      const score = [game.scoreFor, game.scoreAgainst].every(Number.isFinite) ? ` ${game.scoreFor}–${game.scoreAgainst}` : '';
-      const label = [game.result, game.opponent].filter(Boolean).join(game.side === 'away' ? ' at ' : ' vs ');
-      const date = oddsTime(game.date);
-      return `<li>${providerLink(game.url, label + score) || escape(label + score)}${date ? ` <small>${escape(date)}</small>` : ''}</li>`;
-    }).join('')}</ul></li>`;
-  });
+  const injuries = (notes ?? []).filter(note => note.type === 'injury' && note.title);
+  const recentTeams = (teams ?? []).filter(team => team.recent?.length);
   const line = entry?.option?.line ?? entry?.market?.line;
   const previous = [...new Map((teams ?? []).flatMap(team => team.recent ?? [])
     .filter(game => game.id && Number.isFinite(game.scoreFor) && Number.isFinite(game.scoreAgainst))
     .map(game => [game.id, game.scoreFor + game.scoreAgainst])).values()];
   const total = entry?.market?.type === 'total' && Number.isFinite(line) && previous.length
-    ? `<p>Recent final scores · ${previous.filter(score => score < line).length} under, ${previous.filter(score => score > line).length} over, ${previous.filter(score => score === line).length} at ${escape(line)} across ${previous.length} distinct games.</p>` : '';
+    ? `<p class="form-note">Recent final scores · ${previous.filter(score => score < line).length} under, ${previous.filter(score => score > line).length} over, ${previous.filter(score => score === line).length} at ${escape(line)} across ${previous.length} distinct games.</p>` : '';
+  const recent = recentTeams.length
+    ? `<section class="form-block"><h4>Recent results</h4><div class="form-team-grid">${recentTeams.map(recentTeamCard).join('')}</div></section>` : '';
+  const injuryBlock = injuries.length
+    ? `<section class="form-block"><h4>Injury reports</h4><ul class="form-injury-list">${injuries.map(injuryRow).join('')}</ul></section>`
+    : recent || otherNotes.length
+      ? `<section class="form-block"><h4>Injury reports</h4><p class="form-empty">No injury reports listed.</p></section>` : '';
+  const sourceLink = providerLink(source?.url, 'ESPN matchup page');
   const body = context?.matched
-    ? `${event?.venue ? `<p>${escape(event.venue)}</p>` : ''}${total}${recent.length
-      ? `<section class="matchup-context-group"><h4>Recent results</h4><ul class="matchup-context-list">${recent.join('')}</ul></section>` : ''}${noteGroups.join('')}
-      ${!recent.length && !noteGroups.length ? '<p>ESPN matched this fixture. Recent results and event updates are unavailable.</p>' : ''}
-      <p class="chat-source">${providerLink(source?.url, 'ESPN matchup page') || 'Source · ESPN'}</p>`
+    ? `<div class="form-panel">${event?.venue ? `<p class="form-venue"><span>${escape(event.venue)}</span></p>` : ''}${total}${recent}${injuryBlock}${otherNotes.join('')}
+      ${!recent && !injuries.length && !otherNotes.length ? '<p class="form-empty">ESPN matched this fixture. Recent results and event updates are unavailable.</p>' : ''}
+      <p class="form-source">${sourceLink || 'Source · ESPN'}</p></div>`
     : context === undefined ? '<p role="status">Checking matchup context…</p>'
       : '<p>ESPN matchup context is unavailable for this event.</p>';
-  return inline ? (context === null ? '' : `<section class="matchup-context-group"><h4>Team form &amp; updates</h4>${body}</section>`)
+  return inline ? (context === null ? '' : `<section class="matchup-context-group form-updates"><h4>Team form &amp; updates</h4>${body}</section>`)
     : detailPanel('context', '<span aria-hidden="true">🗞️</span> Team form &amp; updates', body, index, panels);
 }
 
