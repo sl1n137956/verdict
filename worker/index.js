@@ -203,10 +203,19 @@ async function serveModelLedger(request, env) {
   try {
     if (syncedLedger?.expiresAt > Date.now()) return snapshotResponse(syncedLedger.body);
     const upstream = await fetch(LEDGER_URL, {
-      headers: { accept: 'application/vnd.github.raw+json', authorization: 'Bearer ' + env.VERDICT_LEDGER_GITHUB_TOKEN },
+      headers: {
+        accept: 'application/vnd.github.raw+json',
+        authorization: 'Bearer ' + env.VERDICT_LEDGER_GITHUB_TOKEN,
+        'user-agent': 'Verdict-Model-Ledger',
+        'x-github-api-version': '2022-11-28',
+      },
       redirect: 'error', signal: AbortSignal.timeout(7000),
     });
-    if (!upstream.ok || Number(upstream.headers.get('content-length')) > 8_000_000) throw new Error();
+    if (!upstream.ok) {
+      console.warn('GitHub ledger upstream status', upstream.status);
+      throw new Error();
+    }
+    if (Number(upstream.headers.get('content-length')) > 8_000_000) throw new Error();
     const body = await upstream.text();
     if (body.length > 8_000_000 || !Array.isArray(JSON.parse(body)?.runs)) throw new Error();
     syncedLedger = { body, expiresAt: Date.now() + 90_000 };
