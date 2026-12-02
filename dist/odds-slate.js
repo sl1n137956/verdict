@@ -48,6 +48,11 @@ function matchedGame(odds, scheduled) {
   const direct = sameScheduledTeams(odds.away, scheduled.away, odds.sport)
     && sameScheduledTeams(odds.home, scheduled.home, odds.sport);
   const pairs = !direct && reversed ? [scheduled.home, scheduled.away] : [scheduled.away, scheduled.home];
+  let moneyline = scheduled.espnMoneyline;
+  if (moneyline && !direct && reversed) {
+    const { away, home } = moneyline.prices;
+    moneyline = { ...moneyline, prices: { ...moneyline.prices, away: home, home: away } };
+  }
   const closed = isClosed(odds) ? odds : isClosed(scheduled) ? scheduled : null;
   const inPlay = !closed && (odds.inPlay === true || scheduled.inPlay === true);
   return {
@@ -59,6 +64,7 @@ function matchedGame(odds, scheduled) {
     scheduleOnly: false,
     ...(closed ? { closed: true } : {}),
     ...(scheduled.espnId ? { espnId: scheduled.espnId } : {}),
+    espnMoneyline: moneyline ?? null,
     ...(scheduled.source ? { scheduleSource: scheduled.source } : {}),
   };
 }

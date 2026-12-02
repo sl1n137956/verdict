@@ -821,6 +821,43 @@ table.matchup-books {
 .research-pick-section .chat-source { margin-top: .15rem; }
 
 .form-panel { display: grid; gap: .75rem; min-width: 0; }
+.matchup-win-chips { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.matchup-win-chips > span {
+  padding: .15rem .5rem;
+  border: 1px solid var(--line2);
+  border-radius: .55rem;
+  background: var(--card-panel);
+  color: var(--card-text);
+  font-size: .76rem;
+}
+.matchup-win-chips > small, .matchup-snapshot > span, .matchup-play-rating > small {
+  color: var(--card-muted);
+  font-size: .75rem;
+}
+.matchup-snapshot { display: grid; gap: .3rem; }
+.matchup-snapshot dl { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; }
+.matchup-snapshot dl > div {
+  flex: 1 1 5rem;
+  padding: .35rem .5rem;
+  border-radius: .45rem;
+  background: var(--card-panel);
+  text-align: center;
+}
+.matchup-snapshot dt { color: var(--card-muted); font-size: .72rem; }
+.matchup-snapshot dd { margin: 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.matchup-play-rating {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--line2);
+  border-radius: .65rem;
+  background: var(--card-panel);
+  color: var(--card-support);
+}
+.matchup-stars { color: #efb84c; letter-spacing: .1em; }
+.matchup-stars span { color: var(--card-muted); opacity: .55; }
 .form-updates { border-top: 0; padding-top: .15rem; }
 .form-block { display: grid; gap: .45rem; min-width: 0; }
 .form-block > h4 {

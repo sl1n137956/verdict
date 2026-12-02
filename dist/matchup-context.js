@@ -111,6 +111,22 @@ function contextTeam(competitor, sport) {
   };
 }
 
+function espnMoneyline(odds, sport) {
+  for (const row of contextList(odds)) {
+    const book = contextText(row?.provider?.displayName ?? row?.provider?.name, 42);
+    if (!book) continue;
+    const sides = sport === 'soccer' ? ['away', 'home', 'draw'] : ['away', 'home'];
+    const prices = Object.fromEntries(sides.flatMap(side => {
+      const raw = row.moneyline?.[side]?.close?.odds ?? row[side + 'TeamOdds']?.moneyLine
+        ?? (side === 'draw' ? row.drawOdds?.moneyLine : undefined);
+      const price = typeof raw === 'number' || typeof raw === 'string' && /^[+-]?\d+$/.test(raw) ? Number(raw) : NaN;
+      return Number.isInteger(price) && Math.abs(price) >= 100 && Math.abs(price) <= 10_000 ? [[side, price]] : [];
+    }));
+    if (Object.keys(prices).length === sides.length) return { book, prices };
+  }
+  return null;
+}
+
 function normalizeContextEvent(event, sport, config) {
   const id = contextId(event?.id);
   const competition = contextList(event?.competitions).find((candidate) => contextId(candidate?.id) === id);
@@ -136,6 +152,7 @@ function normalizeContextEvent(event, sport, config) {
     ? competition.competitors.find(team => team.winner === true)?.homeAway : null;
   return {
     id, startsAt, status, scheduled, winner, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
+    moneyline: scheduled ? espnMoneyline(competition.odds, sport) : null,
     summaryPath: leagueCode ? `soccer/${leagueCode}` : config.path,
   };
 }
@@ -243,7 +260,7 @@ function scheduleGame(event, sport, config) {
     date: `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`,
     time: EASTERN_SCHEDULE_TIME.format(Date.parse(event.startsAt)),
     startsAt: event.startsAt, inPlay: false, status: 'Upcoming', scheduleOnly: true,
-    markets: [], bookIds: [], bookmakerUpdates: {},
+    markets: [], bookIds: [], bookmakerUpdates: {}, espnMoneyline: event.moneyline,
     source: { name: 'ESPN', url: event.source },
   };
 }
@@ -456,7 +473,14 @@ function verifiedContextSummary(payload, event, sport) {
   if (contextId(payload?.header?.id) !== event.id || !event.teams.every(({ id }) => participants.includes(id))) {
     throw new Error('ESPN summary did not match this event.');
   }
+  const predictions = Object.fromEntries(event.teams.flatMap(team => {
+    const value = payload.predictor?.[team.side + 'Team'];
+    const chance = value?.gameProjection == null || value.gameProjection === '' ? NaN : Number(value.gameProjection);
+    return contextId(value?.id) === team.id && Number.isFinite(chance) && chance > 0 && chance < 100 ? [[team.side, chance / 100]] : [];
+  }));
   return {
+    moneyline: event.scheduled ? espnMoneyline(payload.pickcenter, sport) : null,
+    prediction: Math.abs(predictions.home + predictions.away - 1) <= .005 ? predictions : null,
     recent: Object.fromEntries(event.teams.map((team) => [team.id, recentContextGames(payload, event, team, sport)])),
     notes: [
       ...event.teams.flatMap((team) => injuryContextNotes(payload, event, team)),
@@ -565,14 +589,20 @@ export async function handleMatchupContext(request) {
   } catch {
     // The exact scoreboard match still supplies records when the ESPN summary is missing.
   }
+  const oddsOnly = params.get('view') === 'odds';
   const teams = await Promise.all(event.teams.toSorted((left, right) => left.side.localeCompare(right.side))
     .map(async ({ aliases, ...team }) => ({
       ...team, requestedSide: team.id === awayId ? 'away' : 'home',
-      recent: await fillRecentGames(event, team, details?.recent[team.id] ?? []),
+      recent: oddsOnly ? [] : await fillRecentGames(event, team, details?.recent[team.id] ?? []),
     })));
+  const reversed = event.teams.find(team => team.side === 'away')?.id !== awayId;
+  const orient = sides => !sides || !reversed ? sides : { ...sides, home: sides.away, away: sides.home };
+  const moneyline = details?.moneyline ?? event.moneyline;
   return contextResponse({
     source: { name: 'ESPN', url: event.source }, matched: true, detailsAvailable: Boolean(details),
     event: { id: event.id, startsAt: event.startsAt, status: event.status, venue: event.venue },
-    teams, notes: details?.notes ?? [],
+    teams, notes: oddsOnly ? [] : details?.notes ?? [],
+    espnMoneyline: moneyline ? { ...moneyline, prices: orient(moneyline.prices) } : null,
+    prediction: orient(details?.prediction) ?? null,
   });
 }

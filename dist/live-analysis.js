@@ -37,6 +37,37 @@ export function liveConsensus(market, optionId, books = [], game) {
   return probabilities.length ? probabilities.reduce((total, probability) => total + probability, 0) / probabilities.length : null;
 }
 
+export function matchupWinSignal(game, books, { context, exchange } = {}) {
+  const market = game.markets?.find(({ type }) => type === 'moneyline');
+  const primary = Object.fromEntries((market?.options ?? []).flatMap(option => {
+    const price = liveBestPrice(option, books);
+    return price ? [[option.id, { odds: price.odds, book: price.book.name }]] : [];
+  }));
+  const espn = game.inPlay ? null : context?.espnMoneyline ?? game.espnMoneyline;
+  const backup = Object.fromEntries(Object.entries(espn?.prices ?? {}).map(([side, odds]) =>
+    [side, { odds, book: espn.book + ' via ESPN' }]));
+  const prices = { ...backup, ...primary };
+  const chances = market?.options.map(({ id }) => [id, liveConsensus(market, id, books, game)]) ?? [];
+  if (chances.length && chances.every(([, chance]) => Number.isFinite(chance))) {
+    return { chances: Object.fromEntries(chances), prices, source: 'Sportsbook consensus' };
+  }
+  const implied = Object.entries(backup).map(([side, { odds }]) => [side, impliedProbability(odds)]);
+  if (implied.length && implied.every(([, chance]) => Number.isFinite(chance))) {
+    const sum = implied.reduce((total, [, chance]) => total + chance, 0);
+    return { chances: Object.fromEntries(implied.map(([side, chance]) => [side, chance / sum])), prices, source: espn.book + ' via ESPN' };
+  }
+  if (exchange) return { ...exchange, prices };
+  if (!game.inPlay && context?.prediction && game.sport !== 'soccer') {
+    return { chances: context.prediction, prices, source: 'ESPN model' };
+  }
+  const quoted = Object.entries(primary).filter(([, { odds }]) => Number.isFinite(impliedProbability(odds)));
+  if (quoted.length === 1) {
+    const [[side, quote]] = quoted;
+    return { chances: { [side]: impliedProbability(quote.odds) }, prices, source: quote.book + ' implied', impliedOnly: true };
+  }
+  return { chances: {}, prices, source: '' };
+}
+
 export function liveArbitrage(games = [], books = []) {
   if (books.length < 2) return [];
   return games.flatMap((game) => game.markets.flatMap((market) => {

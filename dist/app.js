@@ -1,6 +1,6 @@
 import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
-import { liveBestPrice, liveConsensus, liveBoardHighlights, liveBookRequest } from './live-analysis.js';
+import { liveBestPrice, liveConsensus, liveBoardHighlights, liveBookRequest, matchupWinSignal } from './live-analysis.js';
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
@@ -49,7 +49,7 @@ const state = {
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
   directPredictions: null, targetedPredictions: new Map(), predictionRequest: null, predictionRequestedAt: 0, researchRequest: null,
   aiStatus: null, aiStatusRequest: null, aiController: null,
-  matchupContexts: new Map(),
+  matchupContexts: new Map(), winnerLookups: new Map(),
 };
 const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 const timeLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -64,6 +64,8 @@ let selectedModel = 'nba';
 let propStudy = { pending: false, data: null, error: '' };
 let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
 let selectedExchange = null;
+let winnerObserver;
+let winnerLookupCount = 0;
 let toastTimeout;
 
 function e(value) {
@@ -204,42 +206,71 @@ function teamMark(team) {
   return `<span class="odds-team-mark">${logo ? `<img src="${e(logo)}" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer">` : e(team.code)}</span>`;
 }
 
-function oddsGameCard(game) {
+function exchangeWinSignal(game, markets) {
+  for (const row of markets) {
+    const [away, home] = row.teams ?? [];
+    const age = Date.now() - Date.parse(row.fetchedAt);
+    if (!away || !home || row.teams.length !== 2 || row.type !== 'moneyline' || !!row.inPlay !== !!game.inPlay
+      || !sameScheduledMatchup(game, { ...row, away, home }) || !(age >= -60_000 && age <= 120_000)) continue;
+    const matched = {};
+    for (const quote of row.outcomes) {
+      const side = ['home', 'away'].find(key => sameScheduledTeams(game[key], quote.label, game.sport))
+        ?? (/^(draw|tie)$/i.test(quote.label) ? 'draw' : null);
+      const { bid, ask } = quote;
+      if (!side || !Number.isFinite(bid) || !Number.isFinite(ask) || bid <= 0 || ask >= 1 || bid > ask || ask - bid > .15) continue;
+      matched[side] = (bid + ask) / 2;
+    }
+    if (!matched.home || !matched.away || (game.sport === 'soccer' && !matched.draw)) continue;
+    const total = Object.values(matched).reduce((sum, value) => sum + value, 0);
+    if (total < .9 || total > 1.1) continue;
+    return { chances: Object.fromEntries(Object.entries(matched).map(([side, value]) => [side, value / total])), source: row.source + ' midpoint' };
+  }
+  return null;
+}
+
+function oddsGameCard(game, exchanges) {
   const books = state.board.get(game.sport)?.books ?? [];
-  const market = game.markets.find(({ type }) => type === 'moneyline');
-  const priceFor = side => {
-    const option = market?.options.find(({ id }) => id === side);
-    return option ? liveBestPrice(option, books) : null;
-  };
+  const lookup = state.winnerLookups.get(slateGameKey(game));
+  const fresh = lookup?.expires > Date.now();
+  const signal = matchupWinSignal(game, books, { context: fresh ? lookup.context : null, exchange: exchangeWinSignal(game, exchanges) });
   const rows = ['away', 'home'].map(side => {
     const team = game[side];
-    const best = priceFor(side);
+    const best = signal.prices[side];
     return `<span class="odds-game-team">${teamMark(team)}<strong>${e(team.name)}</strong>
-      ${best ? `<span class="odds-team-price" aria-label="${e(best.book.name + ' moneyline ' + formatOdds(best.odds))}">${e(formatOdds(best.odds))}</span>` : ''}</span>`;
+      ${best ? `<span class="odds-team-price" title="${e(best.book)}" aria-label="${e(best.book + ' moneyline ' + formatOdds(best.odds))}">${e(formatOdds(best.odds))}</span>` : ''}</span>`;
   }).join('');
-  const draw = priceFor('draw');
-  const homeChance = market ? liveConsensus(market, 'home', books, game) : null;
-  const ring = oddsRing(homeChance, 'Home', game.home.name + ' market win estimate');
+  const draw = signal.prices.draw;
+  const [favorite, chance] = Object.entries(signal.chances).sort((left, right) => right[1] - left[1])[0] ?? [];
+  const label = game[favorite]?.code ?? (favorite === 'draw' ? 'Draw' : 'No line');
+  const ring = oddsRing(chance, signal.impliedOnly ? 'Implied' : label, signal.source ? `${game[favorite]?.name ?? label} · ${signal.source}` : 'Win estimate unavailable');
   const count = game.bookIds?.length ?? 0;
   const coverage = draw ? `Draw ${formatOdds(draw.odds)} · ` : '';
-  const marketLabel = market ? `${coverage}${count} ${count === 1 ? 'book' : 'books'}` : count ? `${count} ${count === 1 ? 'book' : 'books'}` : 'Odds not posted';
-  return renderSlateCard(game, rows, ring, marketLabel, 'game', slateGameKey(game));
+  const marketLabel = coverage + (signal.source === 'Sportsbook consensus' || !signal.source && count
+    ? `${count} ${count === 1 ? 'book' : 'books'}` : signal.source || 'Odds not posted');
+  const records = ['away', 'home'].flatMap(side => {
+    const team = fresh ? lookup.context?.teams?.find(item => item.requestedSide === side) : null;
+    const record = game[side].record ?? team?.records?.find(item => item.label === 'Overall')?.summary;
+    return record ? [`<span>${e(game[side].code)} ${e(record)}</span>`] : [];
+  }).join('');
+  const lookupNeeded = !fresh && (!signal.source || signal.impliedOnly) && !game.inPlay && state.schedules.get(game.sport)?.supported;
+  return renderSlateCard(game, rows, ring, marketLabel, 'game', slateGameKey(game), { records, lookupNeeded });
 }
 
 function oddsRing(value, label, description) {
   return Number.isFinite(value) && value >= 0 && value <= 1 ? `<span class="odds-win-ring"
-    aria-label="${e(description)} ${asPercent(value)}" style="--chance:${(value * 100).toFixed(2)}%">
+    role="img" aria-label="${e(description)} ${asPercent(value)}" title="${e(description)}" style="--chance:${(value * 100).toFixed(2)}%">
     <span><strong>${asPercent(value)}</strong><small>${e(label)}</small></span>
-  </span>` : '';
+  </span>` : '<span class="odds-win-ring is-unpriced" role="img" aria-label="Win estimate unavailable"><span><strong>—</strong><small>No line</small></span></span>';
 }
 
-function renderSlateCard(game, rows, ring, marketLabel, action, key) {
+function renderSlateCard(game, rows, ring, marketLabel, action, key, { records, lookupNeeded } = {}) {
   const time = Date.parse(game.startsAt);
   const start = Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '';
-  return `<button type="button" class="odds-game-card" data-${action}="${e(key)}" aria-haspopup="dialog">
+  return `<button type="button" class="odds-game-card" data-${action}="${e(key)}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
+    ${records ? `<span class="odds-team-records">${records}</span>` : ''}
     <span class="odds-game-footer"><span>${e(marketLabel)}</span><span>View matchup</span></span>
   </button>`;
 }
@@ -250,7 +281,45 @@ function slate(hours) {
     const pending = state.slateRequest || slateSports().some(sport => state.scheduleLoading.has(sport));
     return `<p class="panel notice" role="status">${pending ? 'Checking schedules and sportsbooks…' : 'The connected feeds have no matchups in this window.'}</p>`;
   }
-  return slateSections(games, oddsGameCard);
+  const exchanges = predictionMarkets(slateSports());
+  return slateSections(games, game => oddsGameCard(game, exchanges));
+}
+
+function watchWinnerLookups() {
+  winnerObserver?.disconnect();
+  if (typeof IntersectionObserver !== 'function' || state.page !== 'odds' || state.oddsView !== 'sportsbooks') return;
+  const cards = $app.querySelectorAll('[data-win-lookup]');
+  if (!cards.length) return;
+  const games = new Map();
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || winnerObserver !== observer) continue;
+      const key = target.dataset.game;
+      const existing = state.winnerLookups.get(key);
+      if (existing?.pending || existing?.expires > Date.now()) continue;
+      if (winnerLookupCount >= 3) break;
+      const game = games.get(key);
+      if (!game) continue;
+      observer.unobserve(target);
+      winnerLookupCount++;
+      state.winnerLookups.set(key, { pending: true });
+      const params = matchupParams(game);
+      params.set('view', 'odds');
+      void requestMatchupData(`/api/matchup-context?${params}`).catch(() => null).then(context => {
+        if (state.winnerLookups.size > 240) {
+          const oldest = [...state.winnerLookups].find(([, value]) => !value.pending);
+          if (oldest) state.winnerLookups.delete(oldest[0]);
+        }
+        state.winnerLookups.set(key, { context, expires: Date.now() + 5 * 60_000 });
+      }).finally(() => {
+        winnerLookupCount--;
+        if (state.page === 'odds' && state.oddsView === 'sportsbooks') refreshView();
+      });
+    }
+  }, { rootMargin: '180px 0px' });
+  winnerObserver = observer;
+  for (const game of slateFixtures()) games.set(slateGameKey(game), game);
+  for (const card of cards) observer.observe(card);
 }
 
 function slateSections(games, renderCard) {
@@ -362,10 +431,20 @@ function renderMatchupDialog(focusSelector) {
     ...selected.context, teams: selected.context.teams.map(team => ({
       ...team, requestedSide: (team.requestedSide ?? team.side) === 'away' ? 'home' : 'away',
     })),
+    prediction: selected.context.prediction && { home: selected.context.prediction.away, away: selected.context.prediction.home },
+    espnMoneyline: selected.context.espnMoneyline && {
+      ...selected.context.espnMoneyline, prices: { ...selected.context.espnMoneyline.prices,
+        home: selected.context.espnMoneyline.prices.away, away: selected.context.espnMoneyline.prices.home },
+    },
   } : selected.context;
+  const lookup = state.winnerLookups.get(slateGameKey(game));
+  const winSignal = matchupWinSignal(game, books, {
+    context: context ?? (lookup?.expires > Date.now() ? lookup.context : null),
+    exchange: exchangeWinSignal(game, predictionMarkets([game.sport])),
+  });
   const ask = `<button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Research</button>`;
   const markup = renderBoardMatchupCard(game, {
-    entry, books, context, action: matchupAction, panels, boardTake: true, ask,
+    entry, books, context, action: matchupAction, panels, boardTake: true, ask, winSignal,
     details: entry ? `${controls}<div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>${quotes}` : '',
   });
   const active = document.activeElement;
@@ -471,8 +550,14 @@ function predictionCard(row) {
       <strong>${e(name)}</strong><span class="odds-team-price">${e(predictionQuote(option, row))}</span></span>`;
   }).join('');
   const first = row.outcomes[0];
+  const [away, home] = row.teams ?? [];
+  const matchup = away && home ? { ...row, away: { name: away }, home: { name: home } } : null;
+  const signal = matchup ? exchangeWinSignal(matchup, [row]) : null;
+  const [side, chance] = Object.entries(signal?.chances ?? {}).sort((left, right) => right[1] - left[1])[0] ?? [];
+  const team = side === 'draw' ? 'Draw' : matchup?.[side]?.name;
   return renderSlateCard({ ...row, league: row.league || row.sport.toUpperCase() }, rows,
-    oddsRing(first?.ask, 'Ask', (first?.label ?? '') + ' contract ask'),
+    signal ? oddsRing(chance, team.slice(0, 3).toUpperCase(), team + ' · ' + signal.source)
+      : oddsRing(first?.ask, 'Ask', (first?.label ?? '') + ' contract ask'),
     `${row.source} · ${marketTypeNames[row.type] ?? row.type}`, 'prediction', predictionKey(row));
 }
 
@@ -501,7 +586,8 @@ function openPredictionCard(key) {
     if (opened && (selectedExchange !== view || !$dialog.open)) return;
     const scroll = opened ? $dialog.scrollTop : 0;
     const ask = `<button class="button compact" data-ask="${e(`What is the ${row.source} ${marketTypeNames[row.type]?.toLowerCase() ?? row.type} for ${title}?`)}">${icon('chat')} Ask Research</button>`;
-    showDialog(title, renderBoardMatchupCard(game, { context, boardTake: true, exchange: {
+    const winSignal = game ? matchupWinSignal(game, [], { context, exchange: exchangeWinSignal(game, [row]) }) : null;
+    showDialog(title, renderBoardMatchupCard(game, { context, winSignal, boardTake: true, exchange: {
       label: row.label || title, source: row.source, href, ask, fetchedAt: row.fetchedAt,
       outcomes: row.outcomes.map(option => ({ label: option.label, price: predictionQuote(option, row) })),
     } }), true);
@@ -584,14 +670,19 @@ async function requestMatchupData(path) {
   return publicContext.ok ? publicContext.json() : null;
 }
 
+function matchupParams(game) {
+  const params = new URLSearchParams({ sport: game.sport, away: game.away.name, home: game.home.name, startsAt: game.startsAt });
+  if (game.espnId) params.set('eventId', game.espnId);
+  return params;
+}
+
 async function loadMatchupContext(game) {
   if (!Number.isFinite(Date.parse(game.startsAt))) return null;
   const key = matchupContextKey(game);
   let record = state.matchupContexts.get(key);
   if (record?.expiresAt > Date.now()) return record.value;
   if (!record?.pending) {
-    const params = new URLSearchParams({ sport: game.sport, away: game.away.name, home: game.home.name, startsAt: game.startsAt });
-    if (game.espnId) params.set('eventId', game.espnId);
+    const params = matchupParams(game);
     record = { pending: (async () => {
       try {
         const data = await requestMatchupData(`/api/matchup-context?${params}`);
@@ -894,6 +985,7 @@ function refreshOddsPage(force = false) {
   });
   if (!oddsDue.length && !scheduleDue.length) return;
   const work = Promise.all([
+    refreshPredictions(force),
     ...oddsDue.map(async (sport, index) => {
       if (index) await new Promise(resolve => setTimeout(resolve, index * 620));
       await refreshOdds(sport);
@@ -1231,6 +1323,7 @@ function render() {
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;
   if (thread) resizeComposer($app.querySelector('#research-question'));
+  watchWinnerLookups();
 }
 
 function setResearchPickExpanded(card, open) {

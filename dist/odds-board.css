@@ -210,8 +210,20 @@
 }
 .odds-win-ring strong { font-size: .85rem; }
 .odds-win-ring small { font-size: .65rem; color: var(--muted); }
+.odds-win-ring.is-unpriced, .matchup-dialog .matchup-ring.is-unpriced {
+  background: var(--line2);
+  box-shadow: none;
+}
 .matchup-dialog .matchup-ring {
   background: conic-gradient(from -90deg, var(--positive) var(--chance), var(--negative) 0);
+}
+.odds-team-records { display: flex; flex-wrap: wrap; gap: .32rem; }
+.odds-team-records > span {
+  padding: .12rem .45rem;
+  border: 1px solid var(--line2);
+  border-radius: 99px;
+  color: var(--mut);
+  font-size: .72rem;
 }
 
 .odds-game-footer {

@@ -1,5 +1,6 @@
-import { formatOdds, isPlayableOdds } from './engine.js';
+import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { buildMatchupEvidence } from './matchup-evidence.js';
+import { matchupWinSignal } from './live-analysis.js';
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const points = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
@@ -202,6 +203,39 @@ function contextSection(context, entry) {
   return `<section class="matchup-context-group form-updates"><h4>Team form &amp; updates</h4>${body}</section>`;
 }
 
+function teamSnapshot(game, context, signal, side) {
+  const team = game?.[side];
+  if (!team) return '';
+  const detail = context?.teams?.find(item => (item.requestedSide ?? item.side) === side);
+  const record = (detail?.records?.find(item => item.label === 'Overall') ?? detail?.records?.[0])?.summary ?? team.record;
+  const recent = (detail?.recent ?? []).filter(row => Number.isFinite(row.scoreFor) && Number.isFinite(row.scoreAgainst));
+  const wins = recent.filter(row => row.result === 'W').length;
+  const losses = recent.filter(row => row.result === 'L').length;
+  const ties = recent.length - wins - losses;
+  const margin = recent.length ? recent.reduce((sum, row) => sum + row.scoreFor - row.scoreAgainst, 0) / recent.length : null;
+  const stats = [record && ['Record', record], recent.length > 0 && [`Last ${recent.length}`, `${wins}–${losses}${ties ? '–' + ties : ''}`],
+    margin !== null && ['Avg. margin', points.format(margin)]].filter(Boolean);
+  const labels = Object.entries(signal?.chances ?? {}).map(([key, chance]) => {
+    const name = key === 'draw' ? 'Draw' : game[key]?.code ?? game[key]?.name;
+    return `<span>${escape(name)} <strong>${percentage(chance)}</strong></span>`;
+  });
+  return `${labels.length ? `<div class="matchup-win-chips">${labels.join('')}<small>${escape(signal.source)}</small></div>` : ''}
+    ${stats.length ? `<div class="matchup-snapshot"><span>${escape(team.code ?? team.name)} form</span><dl>${stats.map(([key, value]) =>
+      `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></div>` : ''}`;
+}
+
+function playRating(game, context, side, quote) {
+  if (!quote || !side || game?.inPlay || game?.sport === 'soccer' || !isPlayableOdds(quote.odds)) return '';
+  const chance = context?.prediction?.[side];
+  if (!Number.isFinite(chance)) return '';
+  const edge = (chance - impliedProbability(quote.odds)) * 100;
+  const stars = edge < 1 ? 0 : edge < 3 ? 1 : edge < 5 ? 2 : edge < 7 ? 3 : edge < 10 ? 4 : 5;
+  const explanation = `ESPN model ${percentage(chance)} · ${points.format(edge)} percentage points vs. break-even at ${formatOdds(quote.odds)}`;
+  return `<div class="matchup-play-rating" title="${escape(explanation)}"><strong>${stars ? `Bet strength ${stars}/5` : 'No model edge'}</strong>
+    ${stars ? `<span class="matchup-stars" aria-hidden="true">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></span>` : ''}
+    <small>${escape(explanation)}</small></div>`;
+}
+
 function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
@@ -209,7 +243,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const { outcomes, marketChance, breakEven, gapPercentagePoints, comparableCount, settlement } = evidence;
   const selectionColor = option.id === 'under' ? 'coral' : 'mint';
   const estimateTitle = settlement === 'push' ? 'No-vig side share' : 'No-vig estimate';
-  const share = outcomes.length ? Math.min(100, Math.max(0, marketChance * 100)) : null;
+  const winner = market.type === 'moneyline' ? matchupWinSignal(game, books, { context }) : null;
+  const chance = outcomes.length ? marketChance : winner?.chances[option.id];
+  const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
   const floor = isPlayableOdds(best.odds) ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
   const statGrid = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
@@ -227,8 +263,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const head = matchupHead(game);
   const intro = `<div class="matchup-intro">
       ${matchupTeams(game, context, scheduleFallback)}
-      ${share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" aria-label="${percentage(marketChance)} no-vig estimate">
-        <div class="matchup-ring-label"><strong>${percentage(marketChance)}</strong><small>Market</small></div></div>`}
+      ${share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" role="img" aria-label="${escape(percentage(chance) + ' · ' + (outcomes.length ? 'Market estimate' : winner.source))}">
+        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${outcomes.length ? 'Market' : winner.impliedOnly ? 'Implied' : winner.source === 'ESPN model' ? 'Model' : 'Market'}</small></div></div>`}
     </div>`;
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
@@ -250,7 +286,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
-      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">${statGrid}${detail}${additional}</div></div>
+      ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}
+      <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">
+        ${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${statGrid}${detail}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
@@ -322,22 +360,32 @@ function boardForm(entry, context) {
   return { support, risks, take };
 }
 
-function renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask }) {
+function renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask, winSignal }) {
   const evidence = entry ? buildMatchupEvidence(entry, books) : null;
-  const chance = evidence?.marketChance;
+  const signal = winSignal ?? (game ? matchupWinSignal(game, books, { context }) : null);
+  const [favorite, chance] = Object.entries(signal?.chances ?? {}).sort((left, right) => right[1] - left[1])[0] ?? [];
+  const teamSide = entry?.market.type === 'moneyline' && ['away', 'home'].includes(entry.option.id) ? entry.option.id
+    : ['away', 'home'].includes(favorite) ? favorite : 'home';
+  const quote = entry?.market.type === 'moneyline' ? entry.best : signal?.prices[teamSide];
+  const favoriteLabel = favorite === 'draw' ? 'Draw' : game?.[favorite]?.code ?? game?.[favorite]?.name;
   const price = entry ? `<div class="matchup-offer"><div><small>${escape(entry.market.label)} · ${escape(entry.best.book.name)}</small>
     <h3>${escape(entry.option.label)}</h3></div><strong class="matchup-price">${escape(formatOdds(entry.best.odds))}</strong></div>`
     : exchange ? `<div class="matchup-offer"><div><small>${escape(exchange.source)} · Contract buy prices</small><h3>${escape(exchange.label)}</h3></div></div>
       <ul class="matchup-books">${exchange.outcomes.map(row => `<li><span>${escape(row.label)}</span><strong>${escape(row.price)}</strong></li>`).join('')}</ul>
       ${oddsTime(exchange.fetchedAt) ? `<p class="chat-source">Quote snapshot · ${escape(oddsTime(exchange.fetchedAt))}</p>` : ''}`
+    : quote ? `<div class="matchup-offer"><div><small>Moneyline · ${escape(quote.book)}</small><h3>${escape(game[teamSide].name)} ML</h3></div>
+      <strong class="matchup-price">${escape(formatOdds(quote.odds))}</strong></div>`
     : '<p class="matchup-insight">Sportsbook odds have not posted for this matchup.</p>';
   const { support, risks, take } = boardForm(entry, context);
   const footer = exchange ? `<div class="matchup-actions"><a class="button compact" href="${escape(exchange.href)}" target="_blank" rel="noopener noreferrer">Open exchange</a>${exchange.ask}</div>`
     : `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;
   return `<section class="matchup-card verdict-board-take" data-matchup-index="0" aria-label="Matchup breakdown">
     ${game ? `${matchupHead(game)}<div class="matchup-intro">${matchupTeams(game, context, true)}
-      ${Number.isFinite(chance) && evidence.outcomes.length ? `<div class="matchup-ring" style="--chance:${(chance * 100).toFixed(2)}%"><div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>Market</small></div></div>` : ''}</div>` : ''}
+      <div class="matchup-ring${Number.isFinite(chance) ? '' : ' is-unpriced'}" role="img" aria-label="${escape(Number.isFinite(chance) ? `${favoriteLabel} ${percentage(chance)} · ${signal.source}` : 'Win estimate unavailable')}"${Number.isFinite(chance) ? ` style="--chance:${(chance * 100).toFixed(2)}%"` : ''}>
+        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${escape(Number.isFinite(chance) ? signal.impliedOnly ? 'Implied' : favoriteLabel : 'No line')}</small></div></div></div>
+      ${teamSnapshot(game, context, signal, teamSide)}` : ''}
     ${price}${footer}
+    ${!exchange && (!entry || entry.market.type === 'moneyline') ? playRating(game, context, teamSide, quote) : ''}
     <section class="matchup-insight verdict-take"><h4>✦ Verdict read</h4><p>${escape(take)}</p></section>
     ${evidence?.outcomes.length || support.length || risks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
       ${evidence ? marketSplit(evidence) : ''}
@@ -349,8 +397,8 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
   </section>`;
 }
 
-export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set(), boardTake = false, details, exchange, ask } = {}) {
-  if (boardTake) return renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask });
+export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set(), boardTake = false, details, exchange, ask, winSignal } = {}) {
+  if (boardTake) return renderBoardTake(game, { entry, books, context, action, panels, details, exchange, ask, winSignal });
   if (!game?.away?.name || !game?.home?.name) return '';
   if (entry?.game && entry.game.id === game.id && entry.market && entry.option && entry.best) {
     const card = renderCard({ ...entry, game }, books, context, action, 0, panels, { scheduleFallback: true });
