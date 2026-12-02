@@ -186,6 +186,7 @@ export async function handleResearchAi(request, env = {}) {
     return ollamaResponse({ text, model });
   } catch {
     if (timeout.aborted) return ollamaError('AI_TIMEOUT', 'Ollama took too long to respond. Try again shortly.', 504);
-    return ollamaError('AI_UNAVAILABLE', 'The Ollama connection could not answer this question.', 502);
+    // A down local relay is not a research failure. A 200 keeps the page console quiet; the client ignores an empty reply.
+    return ollamaResponse({ unavailable: true, text: '', model: null });
   }
 }

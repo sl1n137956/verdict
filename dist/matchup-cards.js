@@ -244,7 +244,12 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const selectionColor = option.id === 'under' ? 'coral' : 'mint';
   const estimateTitle = settlement === 'push' ? 'No-vig side share' : 'No-vig estimate';
   const winner = market.type === 'moneyline' ? matchupWinSignal(game, books, { context }) : null;
-  const chance = outcomes.length ? marketChance : winner?.chances[option.id];
+  const postedModel = Number.isFinite(entry.modelProbability) ? entry.modelProbability : null;
+  const chance = postedModel ?? (outcomes.length ? marketChance : winner?.chances[option.id]);
+  const ringCaption = postedModel != null ? 'Model'
+    : outcomes.length ? 'Market'
+      : winner?.impliedOnly ? 'Implied' : winner?.source === 'ESPN model' ? 'Model' : 'Market';
+  const ringSource = postedModel != null ? 'Verdict model' : outcomes.length ? 'Market estimate' : winner?.source || '';
   const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
   const floor = isPlayableOdds(best.odds) ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
@@ -263,8 +268,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const head = matchupHead(game);
   const intro = `<div class="matchup-intro">
       ${matchupTeams(game, context, scheduleFallback)}
-      ${share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" role="img" aria-label="${escape(percentage(chance) + ' · ' + (outcomes.length ? 'Market estimate' : winner.source))}">
-        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${outcomes.length ? 'Market' : winner.impliedOnly ? 'Implied' : winner.source === 'ESPN model' ? 'Model' : 'Market'}</small></div></div>`}
+      ${share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" role="img" aria-label="${escape(percentage(chance) + ' · ' + ringSource)}">
+        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${ringCaption}</small></div></div>`}
     </div>`;
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
@@ -274,6 +279,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
   const quick = `<div class="matchup-quick matchup-actions">${disclose ? breakEvenLabel : ''}${floor}</div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
+  const slateMark = entry.slateBadge
+    ? `<p class="research-slate-note"><span class="research-slate-badge">${escape(entry.slateBadge)}</span><span>${escape(entry.slateNote || '')}</span></p>`
+    : '';
   if (disclose) {
     const detail = disclose(analysis + form + extraResearch, index);
     const expanded = Boolean(panels?.has?.(index + ':open'));
@@ -281,7 +289,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" aria-label="${label} research">
       <div class="matchup-pick-header">
         <button type="button" class="matchup-card-hit" data-research-pick-toggle aria-expanded="${expanded}" aria-label="${cue} for ${label}"></button>
-        ${head}${intro}
+        ${head}${slateMark}${intro}
       </div>
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>

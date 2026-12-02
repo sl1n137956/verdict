@@ -776,7 +776,7 @@ function chatReply(turn) {
       ].join('');
       const cited = index ? source : credits;
       const model = !index && Number.isFinite(answer.modelProbability)
-        ? `<section class="research-pick-section research-pick-model"><h3>Model play of the day</h3><p><strong>${e(answer.modelLabel ?? 'NBA Elo')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p></section>` : '';
+        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || 'Top Lean') : 'Model play of the day'}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
       const matchup = research.trim()
         ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
       const odds = narrative || cited
@@ -786,7 +786,7 @@ function chatReply(turn) {
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
   const modelTag = Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>${e(answer.modelLabel ?? 'NBA Elo')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+    ? `<p class="model-pick-label${answer.lean ? ' is-lean' : ''}"><strong>${answer.lean ? e(answer.badge || 'Top Lean') : 'Model play of the day'}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate${answer.note ? ` · ${e(answer.note)}` : ''}</span></p>` : '';
   if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${parlay}${cards}`;
 
   const notes = [
@@ -1510,20 +1510,21 @@ function modelPage() {
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'Fair line, auto-learner, and every evaluated play') + tabs;
   const shared = teamModels.nba.snapshot();
-  if (selectedModel === 'props') return heading + renderLearningPanels(shared.learning) + propsModelPage();
+  if (selectedModel === 'props') return `${heading}<div class="model-stack">${renderLearningPanels(shared.learning)}${propsModelPage()}</div>`;
   const { label } = TEAM_MODELS[selectedModel];
   const { error, pending, lastLoaded, learning } = teamModels[selectedModel].snapshot();
   const track = ledgerView.model.track;
   const trackChips = [['all', 'All tracks'], ['main', 'Main Game Picks'], ['model', 'Model-only'], ['coord', 'Coordinator']]
     .map(([key, name]) => `<button type="button" class="chip${track === key ? ' active' : ''}" data-cal-scope="model" data-cal-track="${key}" aria-pressed="${track === key}">${name}</button>`).join('');
-  return `${heading}
+  return `${heading}<div class="model-stack">
     <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. My Board only changes when you tail or log a bet.</p></details>`;
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. My Board only changes when you tail or log a bet.</p></details>
+  </div>`;
 }
 
 function rail() {

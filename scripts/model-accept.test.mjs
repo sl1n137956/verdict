@@ -10,6 +10,7 @@ import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.j
 import { applyLock, boardPickAtLock, cooled, podUpdate } from '../dist/model/locks.js';
 import { segmentDecision, propsRetune, v131Step, trackShouldSuspend, mainRows, onePerBet } from '../dist/model/learn.js';
 import { quotesFromGame } from '../dist/model/pipeline.js';
+import { chooseResearchCard, createModelLearning } from '../dist/model/store.js';
 
 test('odds primitives match the v226 reference values', () => {
   assert.ok(Math.abs(imp(-110) - 0.5238095) < 1e-4);
@@ -186,4 +187,89 @@ test('prediction-market prices never enter a model quote', () => {
   assert.deepEqual(books, ['draftkings']);
   const source = ['odds.js', 'fair.js', 'pipeline.js', 'props.js', 'store.js'].map(name => readFileSync(new URL(`../dist/model/${name}`, import.meta.url), 'utf8')).join('\n');
   assert.equal(/api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{12,}/i.test(source), false);
+});
+
+function memoryStore() {
+  const data = new Map();
+  return {
+    getItem(key) { return data.has(key) ? data.get(key) : null; },
+    setItem(key, value) { data.set(key, String(value)); },
+  };
+}
+
+function slateGame(id, awayPrice, homePrice) {
+  return {
+    id, sport: 'nba', league: 'NBA', inPlay: false,
+    startsAt: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+    away: { name: `Away ${id}`, code: 'AWY' },
+    home: { name: `Home ${id}`, code: 'HME' },
+    markets: [{
+      id: 'moneyline:2', type: 'moneyline', label: 'Moneyline',
+      options: [
+        { id: 'away', label: `Away ${id}`, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
+        { id: 'home', label: `Home ${id}`, odds: { draftkings: homePrice, pinnacle: homePrice } },
+      ],
+    }],
+  };
+}
+
+const slateBooks = [
+  { id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' },
+  { id: 'pinnacle', name: 'Pinnacle', kind: 'sportsbook' },
+];
+
+test('research shows qualified bets before a watch, and a thin slate still returns one pick card', () => {
+  const game = slateGame('g', 140, -160);
+  const watch = { gameId: 'g', mk: 'ml', side: 'home', verdict: 'watch', stars: 2, expectedReturn: 0.01, probability: 0.58, odds: -160, reason: '−250 floor', playableText: 'Playable down to -150' };
+  const avoid = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'avoid', stars: 1, expectedReturn: 0.4, probability: 0.7, odds: 140, reason: 'Pass' };
+  const lean = chooseResearchCard([watch, avoid], [game], slateBooks);
+  assert.equal(lean.lean, true);
+  assert.equal(lean.badge, 'Top Lean');
+  assert.equal(lean.related.length, 1);
+  assert.equal(lean.related[0].option.id, 'home');
+  assert.equal(lean.related[0].best.book.name, 'DraftKings');
+  assert.equal(lean.related[0].best.odds, -160);
+  assert.equal(lean.related[0].slateBadge, 'Top Lean');
+  assert.match(lean.note, /not a strict qualified Bet/);
+  assert.equal(watch.verdict, 'watch');
+
+  const bet = { gameId: 'g', mk: 'ml', side: 'away', verdict: 'good', stars: 3, expectedReturn: 0.02, probability: 0.48, odds: 140, reason: 'Cleared the fair line' };
+  const qualified = chooseResearchCard([watch, bet], [game], slateBooks);
+  assert.equal(qualified.lean, false);
+  assert.equal(qualified.badge, '');
+  assert.equal(qualified.related[0].option.id, 'away');
+  assert.equal(qualified.related[0].slateBadge, undefined);
+  assert.equal(bet.verdict, 'good');
+
+  const onlyPass = chooseResearchCard([
+    { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.02, probability: 0.51, odds: -110 },
+  ], [game], slateBooks);
+  assert.equal(onlyPass.badge, 'Best on Slate');
+  assert.equal(onlyPass.related.length, 1);
+  assert.equal(onlyPass.related[0].modelProbability, 0.51);
+});
+
+test('a slate with no strict bet still returns a research card and does not rewrite grades', async () => {
+  const games = [slateGame('thin', -400, -400)];
+  const model = createModelLearning({
+    sport: 'nba', fetchResults: async () => [], clock: () => Date.now(), storage: memoryStore(),
+  });
+  const answer = await model.dailyPlay({ games, books: slateBooks });
+  assert.ok(answer.related?.length >= 1);
+  assert.equal(answer.related[0].best.book.name, 'DraftKings');
+  assert.doesNotMatch(`${answer.title} ${answer.summary}`, /cleared the DraftKings price/);
+  const snap = model.snapshot();
+  const slate = snap.evaluations.filter(play => play.gameId === 'thin');
+  assert.ok(slate.length > 0);
+  const goods = slate.filter(play => play.verdict === 'good' || play.verdict === 'qualified');
+  if (goods.length) {
+    assert.equal(answer.lean, false);
+  } else {
+    assert.equal(answer.lean, true);
+    assert.ok(answer.badge === 'Top Lean' || answer.badge === 'Best on Slate');
+    assert.match(answer.note, /not a strict qualified Bet/);
+    assert.ok(slate.every(play => play.verdict !== 'good'));
+  }
+  const verdicts = snap.evaluations.map(play => [play.id, play.verdict]);
+  assert.deepEqual(model.snapshot().evaluations.map(play => [play.id, play.verdict]), verdicts);
 });
