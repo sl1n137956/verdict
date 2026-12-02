@@ -9,7 +9,8 @@ import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
-import { createModelLearning, MODEL_SPORTS, TEAM_MODELS } from './model-learning.js';
+import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
+import { parseAsk } from './model/ask.js';
 import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
@@ -63,7 +64,10 @@ const $app = document.querySelector('#app');
 const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
 const teamModels = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, createModelLearning({ sport })]));
+teamModels.all = createModelLearning({ sport: 'all', fetchResults: null });
 let selectedModel = 'nba';
+let modelWork = 0;
+let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
   model: { month: '', filter: 'all', track: 'all' },
@@ -117,6 +121,14 @@ function slateFixtures(sports = slateSports()) {
     sports.flatMap(sport => state.schedules.get(sport)?.games ?? []));
 }
 
+function noteInteraction() {
+  lastInteraction = Date.now();
+}
+
+function interactionBusy() {
+  return Date.now() - lastInteraction < 220;
+}
+
 function refreshView(sport) {
   const focus = document.activeElement;
   if (state.page === 'research') {
@@ -127,6 +139,11 @@ function refreshView(sport) {
     return;
   }
   if (focus && $app.contains(focus) && focus.matches('input, textarea, select')) return;
+  if (state.page === 'odds' && Date.now() - lastInteraction < 160) {
+    clearTimeout(refreshView.timer);
+    refreshView.timer = setTimeout(() => refreshView(sport), 180);
+    return;
+  }
   if ($dialog.open) {
     if (state.matchup && (!sport || state.matchup.game.sport === sport)) renderMatchupDialog();
     return;
@@ -149,11 +166,7 @@ async function refreshOdds(sport = state.sport) {
       const result = await loadLiveOdds({ sport });
       state.board.set(sport, result);
       state.errors.delete(sport);
-      if (teamModels[sport]) {
-        void teamModels[sport].recordSlate({ games: result.games, books: result.books }).then(() => {
-          if (state.page === 'models' && selectedModel === sport) syncLedger('model');
-        });
-      }
+      if (teamModels[sport]) scheduleModelRecord(sport, result.games, result.books);
     } catch {
       state.errors.set(sport, 'The odds feed is temporarily unavailable.');
     }
@@ -164,6 +177,39 @@ async function refreshOdds(sport = state.sport) {
   state.loading.delete(sport);
   if (sport === state.sport && state.page !== 'odds') refreshView();
   if (state.page === 'odds' && slateSports().includes(sport)) refreshView(sport);
+}
+
+const modelQueue = [];
+let modelPump = null;
+
+function scheduleModelRecord(sport, games, books) {
+  if (!teamModels[sport] || sport === 'all' || sport === 'props') return;
+  const existing = modelQueue.find(job => job.sport === sport);
+  if (existing) {
+    existing.games = games;
+    existing.books = books;
+  } else modelQueue.push({ sport, games, books });
+  if (modelPump) return;
+  const start = () => { modelPump = pumpModelQueue(); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(start));
+  else setTimeout(start, 48);
+}
+
+async function pumpModelQueue() {
+  while (modelQueue.length) {
+    if (interactionBusy()) {
+      await new Promise(resolve => setTimeout(resolve, 220));
+      continue;
+    }
+    const job = modelQueue.shift();
+    await teamModels[job.sport].recordSlate({ games: job.games, books: job.books }).catch(error => {
+      console.warn('Verdict model', error);
+    });
+    if (state.page === 'models' && (selectedModel === job.sport || selectedModel === 'all')) syncLedger('model');
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  modelPump = null;
+  if (modelQueue.length) modelPump = pumpModelQueue();
 }
 
 function feedStatus(sports) {
@@ -446,23 +492,17 @@ function odds() {
 }
 
 function prompts() {
-  const game = boardData()?.games[0];
-  return [
-    'What’s the lock of the day?',
-    'Make me a 2-leg parlay',
-    'What are the current moneylines?',
-    game ? `If I put $20 on ${game.away.name} to win, what would it pay?` : 'Lakers moneyline',
-  ];
-}
+  return ['Play of the day', 'Best underdog', 'Best spread', 'Best value'];}
 function promptButtons(values = prompts()) {
   return values.map((prompt) => `<button class="prompt" data-ask="${e(prompt)}">${e(prompt)}</button>`).join('');
 }
 
 function chatSuggestions() {
   return [
-    ['Top play', 'What’s the lock of the day?'],
-    ['Build a parlay', 'Make me a 2-leg parlay'],
-    ['Compare prices', 'What are the current moneylines?'],
+    ['Play of the day', 'Play of the day'],
+    ['Best underdog', 'Best underdog'],
+    ['Best spread', 'Best spread'],
+    ['Best value', 'Best value'],
   ].map(([label, question]) => `<button class="prompt" data-ask="${e(question)}">${e(label)}</button>`).join('');
 }
 
@@ -581,7 +621,7 @@ function chatReply(turn) {
   const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
+    action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack),
     disclose: (research, index) => {
       const narrative = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
@@ -590,7 +630,7 @@ function chatReply(turn) {
       const cited = index ? source : credits;
       const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
       const model = !index && Number.isFinite(answer.modelProbability)
-        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || 'Top Lean') : pickName}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
+        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || (answer.teamPick ? 'Top Lean' : 'Lean')) : e(answer.teamPick ? pickName : (answer.title || 'Model play of the day'))}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
       const matchup = research.trim()
         ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
       const odds = narrative || cited
@@ -601,9 +641,9 @@ function chatReply(turn) {
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
   const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
   const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label"><strong>${pickName}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+    ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
   const fallbackWarning = answer.lean
-    ? `<p class="verdict-fallback-warning">This play didn't clear the model's strict top-tier bar, but right now it's the best available lock of the day based on the model.</p>`
+    ? `<p class="verdict-fallback-warning">${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
     : '';
   if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${fallbackWarning}${cards}`;
 
@@ -644,7 +684,7 @@ function research() {
     <form class="chat-composer" id="research-form">
       <label class="chat-sr-only" for="research-question">Message Verdict</label>
       <div class="chat-input-row">
-        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Message…">${e(state.draft)}</textarea>
+        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Ask for a play, or type a bet…">${e(state.draft)}</textarea>
         <button class="button primary chat-send" type="submit" aria-label="Send message" title="Send message" ${state.draft.trim() ? '' : 'disabled'}>${icon('send')}</button>
       </div>
     </form>
@@ -914,29 +954,25 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
       .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
       .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
-  if (!offline && /\b(?:play|pick|bet|lock) of (?:the )?(?:day|night)\b|\b(?:best bet|top play) (?:today|tonight)\b/i.test(question)
-    && !/\bparlay\b/i.test(question)) {
-    const scope = researchScope(question);
-    const sport = scope.find(value => Object.hasOwn(teamModels, value))
-      ?? interpretation.teams.find(team => Object.hasOwn(teamModels, team.sport))?.sport ?? 'nba';
-    if ((scope.length && !scope.includes(sport)) || interpretation.teams.some(team => team.sport !== sport)) {
-      finish({ title: 'Model coverage', summary: 'The games model covers NBA, WNBA, college basketball, NFL, college football, NHL, MLB, and soccer. Props stay in shadow on Model Learning.', related: [] });
+  if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
+    const recent = boards.filter(board => {
+      const age = Date.now() - Date.parse(board.fetchedAt);
+      return Number.isFinite(age) && age <= 300_000;
+    });
+    if (!recent.length) {
+      finish({ title: 'Current model prices unavailable', summary: 'Verdict needs a recent odds snapshot to rank today’s picks.', related: [] });
       return;
     }
-    const board = boards.find(snapshot => snapshot.sport === sport);
-    const requested = liveBookRequest(question, books);
-    const names = interpretation.teams.map(team => team.name);
-    const eligible = (board?.games ?? []).filter(game => names.every(name =>
-      [game.home.name, game.away.name].some(team => sameSlateTeam(team, name))));
-    const priceAge = Date.now() - Date.parse(board?.fetchedAt);
-    if (!Number.isFinite(priceAge) || priceAge > 300_000 || requested.missing) {
-      finish({ title: 'Current model prices unavailable',
-        summary: requested.missing ? `The current board has no quotes from ${requested.missing}.` : `Verdict needs a recent ${TEAM_MODELS[sport].label} odds snapshot to rank today’s picks.`, related: [] });
-      return;
-    }
-    return teamModels[sport].dailyPlay({ games: eligible.length ? eligible : board.games, books: requested.book ? requested.books : books }).then(answer => {
+    return teamModels.nba.ask(question, {
+      games: recent.flatMap(board => board.games || []),
+      books,
+    }).then(answer => {
       if (answer?.related?.length) turn.matchupPanels = new Set(['0:open']);
-      finish(answer);
+      finish(answer || {
+        title: 'No matching play',
+        summary: 'Verdict could not match that to a posted line.',
+        related: [],
+      });
     });
   }
   if (forecast && !interpretation.ambiguity?.length) {
@@ -1037,13 +1073,24 @@ function refreshModelSlates(force = false) {
 
 function refreshModelPage(force = false) {
   if (selectedModel === 'props') return;
-  const board = state.board.get(selectedModel);
-  const pending = board
-    ? teamModels[selectedModel].recordSlate({ games: board.games, books: board.books }, force)
-    : teamModels[selectedModel].refresh(force);
-  if (!board || force) void refreshOdds(selectedModel);
+  const sports = selectedModel === 'all'
+    ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
+    : [selectedModel];
+  modelWork += 1;
+  const pending = (async () => {
+    try {
+      for (const sport of sports) {
+        const board = state.board.get(sport);
+        if (!board || force) void refreshOdds(sport);
+        if (board) await teamModels[sport].recordSlate({ games: board.games, books: board.books }, force);
+        else await teamModels[sport].refresh(force);
+      }
+    } finally {
+      modelWork -= 1;
+    }
+  })();
   render();
-  void Promise.resolve(pending).then(() => {
+  void pending.then(() => {
     if (state.page === 'models' && selectedModel !== 'props') syncLedger('model');
   });
 }
@@ -1111,8 +1158,13 @@ function playVisible(play) {
   return verdictOk && trackOk;
 }
 
+function activeLearning() {
+  if (selectedModel === 'all' || selectedModel === 'props') return teamModels.all;
+  return teamModels[selectedModel];
+}
+
 function modelDayPlays(day) {
-  return teamModels[selectedModel].snapshot().evaluations
+  return activeLearning().snapshot().evaluations
     .filter(play => (play.day || easternDayKey(play.startsAt)) === day && playVisible(play));
 }
 
@@ -1129,7 +1181,7 @@ function modelPlayCard(play) {
   const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
   const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
   return `<article class="ledger-play">
-    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${e(verdictText(play))}</span></div>
+    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${selectedModel === 'all' && play.sport ? `${e(String(play.sport).toUpperCase())} · ` : ''}${e(verdictText(play))}</span></div>
     <p>${e(play.mk || (play.side === 'home' ? 'Home' : 'Away'))} · ${e(play.away)} at ${e(play.home)}</p>
     <p>${e(play.reason || '')}${play.playableText ? ` · ${e(play.playableText)}` : ''}${play.lock ? ` · Locked ${e(formatOdds(play.lock.price))}` : ''}</p>
     <dl>
@@ -1156,7 +1208,7 @@ function openMissedDay(day) {
 }
 
 function modelLedgerHtml() {
-  const snap = teamModels[selectedModel].snapshot();
+  const snap = activeLearning().snapshot();
   const month = ensureLedgerMonth('model');
   const today = pacificDayKey(Date.now());
   const filter = ledgerView.model.filter;
@@ -1234,24 +1286,30 @@ function handleLedgerClick(button) {
 }
 
 function modelPage() {
-  const tabs = `<div class="chips model-tabs" aria-label="Model">${[...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
+  const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'Fair line, auto-learner, and every evaluated play') + tabs;
-  const shared = teamModels.nba.snapshot();
+  const shared = teamModels.all.snapshot();
   if (selectedModel === 'props') return `${heading}<div class="model-stack">${renderLearningPanels(shared.learning)}${propsModelPage()}</div>`;
-  const { label } = TEAM_MODELS[selectedModel];
-  const { error, pending, lastLoaded, learning } = teamModels[selectedModel].snapshot();
+  const sportSnaps = selectedModel === 'all'
+    ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
+    : [teamModels[selectedModel].snapshot()];
+  const error = sportSnaps.map(snap => snap.error).find(Boolean) || '';
+  const lastLoaded = Math.max(0, ...sportSnaps.map(snap => snap.lastLoaded || 0));
+  const learning = activeLearning().snapshot().learning;
+  const label = selectedModel === 'all' ? 'All sports' : TEAM_MODELS[selectedModel].label;
+  const busy = modelWork > 0 || sportSnaps.some(snap => snap.pending);
   const track = ledgerView.model.track;
   const trackChips = [['all', 'All tracks'], ['main', 'Main Game Picks'], ['model', 'Model-only'], ['coord', 'Coordinator']]
     .map(([key, name]) => `<button type="button" class="chip${track === key ? ' active' : ''}" data-cal-scope="model" data-cal-track="${key}" aria-pressed="${track === key}">${name}</button>`).join('');
   return `${heading}<div class="model-stack">
-    <div class="model-toolbar"><p role="status">${pending ? 'Loading ESPN results…' : error ? e(error)
+    <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
-      <button type="button" class="button compact" data-action="refresh-model"${pending ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+      <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} ${selectedModel === 'all' ? 'combines every sport the games model grades.' : 'prices come from sportsbooks only.'} DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
   </div>`;
 }
 
@@ -1346,7 +1404,7 @@ document.addEventListener('click', (event) => {
   const { page, sport, hours, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
-  if (state.page === 'models' && (model === 'props' || MODEL_SPORTS.includes(model))) {
+  if (state.page === 'models' && (model === 'props' || model === 'all' || MODEL_SPORTS.includes(model))) {
     selectedModel = model;
     render();
     refreshModelPage();
@@ -1392,7 +1450,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
   if (action === 'learn-rollback' && state.page === 'models') {
-    const model = teamModels[selectedModel === 'props' ? 'nba' : selectedModel];
+    const model = teamModels[selectedModel === 'props' || selectedModel === 'all' ? 'nba' : selectedModel];
     model.rollback();
     render();
   }
@@ -1426,6 +1484,7 @@ document.addEventListener('submit', (event) => {
   }
 });
 document.addEventListener('input', (event) => {
+  noteInteraction();
   if (event.target.id === 'research-question') {
     state.draft = event.target.value;
     resizeComposer(event.target);
@@ -1466,6 +1525,10 @@ window.addEventListener('popstate', () => {
   if (state.page === 'odds') refreshOddsPage();
   if (state.page === 'models') refreshModelPage();
 });
+setModelPause(interactionBusy);
+window.addEventListener('scroll', noteInteraction, { passive: true, capture: true });
+window.addEventListener('touchstart', noteInteraction, { passive: true });
+window.addEventListener('touchmove', noteInteraction, { passive: true });
 if (location.hash === '#home') history.replaceState(null, '', '#odds');
 if (Object.hasOwn(pageLabels, location.hash.slice(1))) state.page = location.hash.slice(1);
 render();

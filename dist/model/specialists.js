@@ -156,14 +156,30 @@ export function preFeatures(st, g) {
   return feat;
 }
 
-export function seedHistory(sport, hist) {
-  const st = emptyState(sport);
-  if (!hist?.g) return st;
-  const games = hist.g.map(row => ({
+function historyGames(hist) {
+  return hist.g.map(row => ({
     id: row[0], t: row[1], season: row[2], h: row[8] || row[3], a: row[9] || row[4],
     hs: row[5], as: row[6], neutral: row[7] ? 1 : 0, day: etDayNumber(row[1]),
   })).sort((a, b) => a.t - b.t);
-  for (const g of games) addGame(st, g);
+}
+
+export function seedHistory(sport, hist) {
+  const st = emptyState(sport);
+  if (!hist?.g) return st;
+  for (const g of historyGames(hist)) addGame(st, g);
+  st.through = hist.through;
+  return st;
+}
+
+/** Same seeding as seedHistory, but yields so a large file cannot freeze typing or scrolling. */
+export async function seedHistoryAsync(sport, hist, pause = async () => {}) {
+  const st = emptyState(sport);
+  if (!hist?.g) return st;
+  const games = historyGames(hist);
+  for (let i = 0; i < games.length; i++) {
+    addGame(st, games[i]);
+    if ((i + 1) % 250 === 0) await pause();
+  }
   st.through = hist.through;
   return st;
 }

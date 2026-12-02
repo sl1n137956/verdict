@@ -331,6 +331,13 @@ dialog.matchup-dialog {
   .odds-card-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+@media (hover: none), (max-width: 565px) {
+  .odds-win-ring, .matchup-ring { box-shadow: none; }
+  .odds-game-card { transition: none; content-visibility: auto; contain-intrinsic-size: auto 148px; }
+  .odds-game-card:hover { transform: none; box-shadow: var(--shadow); }
+  .chip, .button, .nav-button, .game-card { transition: none; }
+}
+
 @media (max-width: 565px) {
   .odds-card-grid { grid-template-columns: minmax(0, 1fr); }
   .odds-slate { gap: 17px; }
