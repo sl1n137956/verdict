@@ -1,4 +1,4 @@
-import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
+import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBoardHighlights, liveBookRequest, matchupWinSignal } from './live-analysis.js';
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
@@ -6,8 +6,6 @@ import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
 import { buildResearchAIContext, canUseResearchAI, requestResearchAI } from './ollama-research.js';
 import { isPredictionQuestion, predictionAnswer, predictionSourcesInQuestion } from './prediction-research.js';
-import { createWorkspaces } from './workspaces.js';
-import { parseSlipText, readSlipImage } from './slip.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
@@ -16,8 +14,8 @@ import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 import {
-  createModelCalendar, currentMonthKey, dayTitle, easternDayKey, groupByDay, missedDays, renderLedgerCalendar,
-  renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summarizeTickets, summaryLabel,
+  createModelCalendar, currentMonthKey, dayTitle, easternDayKey, missedDays, renderLedgerCalendar,
+  renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summaryLabel,
 } from './model-calendar.js';
 
 const iconPaths = {
@@ -42,9 +40,8 @@ const iconPaths = {
 const icon = (key) => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[key] ?? iconPaths.ball}</svg>`;
 const sportsIcons = { all: 'layers', nba: 'basketball', nfl: 'football', mlb: 'baseball', nhl: 'hockey', soccer: 'ball', ncaaf: 'football', ncaab: 'basketball', wnba: 'basketball', mma: 'star', tennis: 'ball' };
 const navigation = [
-  ['odds', 'Odds board', 'odds'], ['research', 'Research', 'chat'],
+  ['odds', 'Odds board', 'odds'], ['research', 'Verdict', 'chat'],
   ['models', 'Model Learning', 'layers'],
-  ['board', 'My board', 'ticket'],
 ];
 const pageLabels = Object.fromEntries(navigation.map(([id, name]) => [id, name]));
 const allSports = SPORTS.map(({ id }) => id);
@@ -70,10 +67,8 @@ let selectedModel = 'nba';
 const modelCalendar = createModelCalendar();
 const ledgerView = {
   model: { month: '', filter: 'all', track: 'all' },
-  board: { month: '' },
   open: null,
 };
-const ledgerMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 let propStudy = { pending: false, data: null, error: '' };
 let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
 let winnerObserver;
@@ -91,10 +86,6 @@ function notify(message) {
   $toast.textContent = message;
   toastTimeout = setTimeout(() => { $toast.textContent = ''; }, 3000);
 }
-const workspaces = createWorkspaces({
-  onChange: render,
-  onImportSlip: () => openImport(),
-});
 
 function navButtons() {
   return navigation.map(([id, name, key]) => `<button class="nav-button" aria-label="${name}" ${state.page === id ? 'aria-current="page"' : ''} data-page="${id}">${icon(key)}<span>${name}</span></button>`).join('');
@@ -410,20 +401,6 @@ function quoteTime(game, book) {
   return Number.isFinite(updated.valueOf()) ? `Quote updated ${dateLabel.format(updated)}, ${timeLabel.format(updated)} ET` : 'Quote update time unavailable';
 }
 
-function legFor(game, market, option, book, odds) {
-  return {
-    id: [game.id, market.id, option.id, book.id].join('|'),
-    label: option.label,
-    description: `${matchLabel(game)} · ${market.label}`,
-    odds,
-    marketId: market.id,
-    eventId: game.id,
-    gameId: game.id,
-    book: book.name,
-    probability: undefined,
-  };
-}
-
 const marketTypeNames = { moneyline: 'Moneyline', spread: 'Spread', total: 'Total', totals: 'Total', prop: 'Player props', props: 'Player props', 'player-prop': 'Player props' };
 
 function marketBoard(game, markets, allBooks, showAllBooks) {
@@ -444,13 +421,11 @@ function marketBoard(game, markets, allBooks, showAllBooks) {
         return `<tr><th scope="row">${e(option.label)}</th>${displayed.map((book) => {
           const odds = option.odds[book.id];
           if (!odds) return '<td>—</td>';
-          const leg = legFor(game, market, option, book, odds);
-          const selected = workspaces.hasLeg?.(leg.id);
-          return `<td><button class="price-btn ${odds === best?.odds ? 'best' : ''} ${selected ? 'selected' : ''}" aria-pressed="${!!selected}" aria-label="${e(`${option.label}, ${book.name}, ${formatOdds(odds)}`)}" title="${e(quoteTime(game, book))}" data-price="${e(leg.id)}" data-quoted-price="${e(odds)}">${e(formatOdds(odds))}</button></td>`;
+          return `<td><span class="price-btn ${odds === best?.odds ? 'best' : ''}" title="${e(quoteTime(game, book))}">${e(formatOdds(odds))}</span></td>`;
         }).join('')}<td>${asPercent(liveConsensus(market, option.id, books, game), 1)}</td></tr>`;
       }).join('')}
       </tbody></table>
-    </div><p class="table-note">Highlights show the best observed price for each exact line. Select any price to build a practice ticket.</p>
+    </div><p class="table-note">Highlights show the best observed price for each exact line.</p>
   </div>`;
 }
 
@@ -514,7 +489,7 @@ function renderMatchupDialog(focusSelector) {
   });
   const contracts = exchangeQuotes(game);
   const exchangeDetails = exchangeMarketDetails(game.exchangeMarkets);
-  const ask = `<button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Research</button>`;
+  const ask = `<button type="button" class="button compact" data-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')} Ask Verdict</button>`;
   const markup = renderBoardMatchupCard(game, {
     entry, books, context, action: matchupAction, panels, boardTake: true, ask, winSignal, contracts,
     details: (entry ? `${controls}<div class="matchup-dialog-markets">${marketBoard(game, markets, books, selected.showAllBooks)}</div>${quotes}` : '') + exchangeDetails,
@@ -671,10 +646,8 @@ function chatTyping(label) {
     <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
 }
 
-function matchupAction({ game, market, option, best }) {
-  const leg = legFor(game, market, option, best.book, best.odds);
-  const selected = workspaces.hasLeg?.(leg.id);
-  return `<div class="chat-actions"><button class="button compact ${selected ? 'primary' : ''}" data-price="${e(leg.id)}" data-quoted-price="${e(best.odds)}" aria-pressed="${!!selected}">${icon(selected ? 'x' : 'plus')}${selected ? 'Remove from slip' : 'Add to practice slip'}</button></div>`;
+function matchupAction() {
+  return '';
 }
 
 async function requestMatchupData(path) {
@@ -743,7 +716,6 @@ function chatReply(turn) {
   if (!answer) return chatTyping('Looking up the odds…');
   const related = (answer.related ?? []).filter(({ best }) => best?.book);
   const entries = matchupEntries(related);
-  const playable = related.filter(({ best }) => isPlayableOdds(best.odds));
   const points = Array.isArray(answer.points) ? answer.points : [];
   const { ticket, quotedPayout } = answer;
   const summary = String(answer.summary || answer.title || '');
@@ -762,9 +734,6 @@ function chatReply(turn) {
   const [opening, continuation] = chatOpening(ticketText || (quotedPayout ? answerText : ai?.text || answerText));
   const context = ai || ticket || showResult ? summary : '';
   const remainingPoints = showResult && !continuation ? points.slice(1) : points;
-  const parlay = ticket && playable.length === related.length && playable.length > 1
-    ? `<div class="chat-primary-action"><button class="button subtle" data-parlay="${turn.id}">${icon('ticket')} ${workspaces.ticketCount() ? 'Replace slip with parlay' : 'Add parlay to slip'}</button></div>`
-    : '';
   const credits = attribution + source + (ai ? `<p class="chat-source">Ollama · ${e(ai.model)}</p>` : '');
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
@@ -785,9 +754,12 @@ function chatReply(turn) {
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
-  const modelTag = Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label${answer.lean ? ' is-lean' : ''}"><strong>${answer.lean ? e(answer.badge || 'Top Lean') : 'Model play of the day'}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate${answer.note ? ` · ${e(answer.note)}` : ''}</span></p>` : '';
-  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${parlay}${cards}`;
+  const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
+    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
+  const fallbackWarning = answer.lean
+    ? `<p class="verdict-fallback-warning">This play didn't clear the model's strict top-tier bar, but right now it's the best available lock of the day based on the model.</p>`
+    : '';
+  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${fallbackWarning}${cards}`;
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -798,7 +770,7 @@ function chatReply(turn) {
     notes, credits,
   ].join('');
   const more = chatDisclosure(turn, hasMarkets ? 'Odds and sources' : 'More details', details);
-  return `${message}${parlay}${more}${turn.aiPending ? chatTyping('Writing a reply…') : ''}`;
+  return `${message}${more}${turn.aiPending ? chatTyping('Writing a reply…') : ''}`;
 }
 
 function chatTurn(turn) {
@@ -816,7 +788,7 @@ function chatNote() {
 
 function research() {
   return `<section class="panel chat-view" aria-labelledby="chat-title">
-    <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Research conversation">
+    <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Verdict conversation">
       ${state.chat.length ? '' : `<div class="chat-empty">
         <p class="chat-reply">What are we looking at today?</p>
         <div class="chat-suggestions">${chatSuggestions()}</div>
@@ -1168,7 +1140,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
         await resolveResearchTurn(turn, prior?.answer, offline ?? answerWithoutOdds(query, prior?.answer, interpretation), forecast);
       } catch (error) {
         console.warn('Research search failed', error.message);
-        turn.answer = { title: 'Could not complete the search', summary: 'Please try the question again. Your saved slips are available in My board.', points: [], related: [] };
+        turn.answer = { title: 'Could not complete the search', summary: 'Please try the question again.', points: [], related: [] };
       }
     })();
   } else {
@@ -1273,12 +1245,12 @@ function ensureLedgerMonth(scope) {
 }
 
 function syncLedger(scope) {
-  if (state.page !== (scope === 'model' ? 'models' : 'board')) return;
+  if (scope !== 'model' || state.page !== 'models') return;
   render();
   const open = ledgerView.open;
-  if (!open || open.scope !== scope) return;
+  if (!open || open.scope !== 'model') return;
   if (open.missed) openMissedDay(open.missed);
-  else if (open.day) (scope === 'model' ? openModelDay : openBoardDay)(open.day);
+  else if (open.day) openModelDay(open.day);
 }
 
 function playVisible(play) {
@@ -1306,12 +1278,8 @@ function verdictText(play) {
 }
 
 function modelPlayCard(play) {
-  const tailed = workspaces.isTailed(play.id);
   const result = play.result || 'Pending';
   const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
-  const action = tailed
-    ? `<button type="button" class="button compact" data-untail="${encodeURIComponent(play.id)}">Untail</button>`
-    : `<button type="button" class="button compact" data-tail="${encodeURIComponent(play.id)}">Tail · ${ledgerMoney.format(workspaces.tailStake())}</button>`;
   const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
   return `<article class="ledger-play">
     <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${e(verdictText(play))}</span></div>
@@ -1323,7 +1291,6 @@ function modelPlayCard(play) {
       <div><dt>Fair</dt><dd>${play.fair == null ? '—' : e(asPercent(play.fair, 1))}</dd></div>
       <div><dt>Result</dt><dd class="${resultClass}">${e(result)}</dd></div>
     </dl>
-    ${action}
   </article>`;
 }
 
@@ -1338,40 +1305,7 @@ function openModelDay(day) {
 function openMissedDay(day) {
   ledgerView.open = { scope: 'model', missed: day };
   showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="No record">No record</p>
-    <p>This day was not saved. Verdict writes model evaluations in this browser when the odds board loads, and it does not run a server schedule. A day the app stayed closed, or never finished loading the board, cannot be reconstructed. My Board is unchanged.</p>`);
-}
-
-function boardDayTickets(day) {
-  return workspaces.entries().filter(entry => easternDayKey(entry.savedAt) === day);
-}
-
-function boardPlayCard(entry) {
-  const label = entry.legs.length === 1 ? entry.legs[0].label : `${entry.legs.length}-leg ticket`;
-  const net = entry.status === 'won' ? entry.stake * (entry.decimal - 1) : entry.status === 'lost' ? -entry.stake : 0;
-  const netText = entry.status === 'open' ? 'Open' : entry.status === 'void' ? 'Void' : `${net > 0 ? '+' : ''}${ledgerMoney.format(net)}`;
-  return `<article class="ledger-play">
-    <div class="ledger-play-top"><strong>${e(label)}</strong><span class="ledger-verdict ${entry.tailOf ? 'is-qualified' : 'is-pass'}">${entry.tailOf ? 'Tailed' : 'Logged'}</span></div>
-    <p>${e(formatOdds(entry.legs[0]?.odds))} · ${ledgerMoney.format(entry.stake)} stake${entry.note ? ` · ${e(entry.note)}` : ''}</p>
-    <dl><div><dt>Result</dt><dd>${e(entry.status)}</dd></div><div><dt>Net</dt><dd>${e(netText)}</dd></div></dl>
-    ${entry.legs.length > 1 ? `<ul>${entry.legs.map(leg => `<li>${e(leg.label)} <span>${e(formatOdds(leg.odds))}</span></li>`).join('')}</ul>` : ''}
-    ${entry.tailOf ? `<button type="button" class="button compact" data-untail="${encodeURIComponent(entry.tailOf)}">Untail</button>` : ''}
-  </article>`;
-}
-
-function openBoardDay(day) {
-  const tickets = boardDayTickets(day);
-  const line = summaryLabel(summarizeTickets(tickets)).line;
-  ledgerView.open = { scope: 'board', day };
-  showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="${e(line)}">${e(line)}</p>
-    <div class="ledger-plays">${tickets.map(boardPlayCard).join('') || '<p>No tailed or logged tickets this day.</p>'}</div>`);
-}
-
-function findEvaluation(id) {
-  for (const model of Object.values(teamModels)) {
-    const play = model.snapshot().evaluations.find(item => item.id === id);
-    if (play) return play;
-  }
-  return null;
+    <p>This day was not saved. Verdict writes model evaluations in this browser when the odds board loads, and it does not run a server schedule. A day the app stayed closed, or never finished loading the board, cannot be reconstructed.</p>`);
 }
 
 function modelLedgerHtml() {
@@ -1406,7 +1340,7 @@ function modelLedgerHtml() {
   return renderLedgerCalendar({
     scope: 'model',
     title: 'Model Learning calendar',
-    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades them here and does not change My Board.',
+    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades them here.',
     monthKey: month,
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
@@ -1421,81 +1355,28 @@ function modelLedgerHtml() {
   });
 }
 
-function boardLedgerHtml() {
-  const month = ensureLedgerMonth('board');
-  const today = easternDayKey(Date.now());
-  const tickets = workspaces.entries();
-  const groups = groupByDay(tickets, entry => entry.savedAt);
-  const days = {};
-  const monthTickets = [];
-  for (const [day, items] of groups) {
-    if (!day.startsWith(month)) continue;
-    const summary = summarizeTickets(items);
-    if (!summary.count) continue;
-    days[day] = { summary };
-    monthTickets.push(...items);
-  }
-  return renderLedgerCalendar({
-    scope: 'board',
-    title: 'My Board calendar',
-    note: 'Only bets you tail or log. Untailed model picks and passes stay on Model Learning.',
-    monthKey: month,
-    todayKey: today,
-    openDay: ledgerView.open?.scope === 'board' ? ledgerView.open.day : '',
-    days,
-    periodLine: monthTickets.length ? summaryLabel(summarizeTickets(monthTickets)).line : '',
-  });
-}
-
 function handleLedgerClick(button) {
   const scope = button.dataset.calScope;
-  if (button.dataset.tail || button.dataset.untail) {
-    const encoded = button.dataset.untail || button.dataset.tail;
-    let id = encoded;
-    try { id = decodeURIComponent(encoded); } catch { /* Use the raw id. */ }
-    if (button.dataset.untail) {
-      workspaces.untail(id);
-      notify('Removed from My Board. The model record is unchanged.');
-    } else {
-      const play = findEvaluation(id);
-      if (!play) notify('That model play is no longer saved.');
-      else {
-        try {
-          const before = JSON.stringify(play);
-          const created = workspaces.tailPlay(play);
-          if (JSON.stringify(play) !== before) notify('Tailing changed the model record.');
-          else notify(created ? 'Tailed on My Board only.' : 'That play is already on My Board.');
-        } catch (error) {
-          notify(error.message);
-        }
-      }
-    }
-    const open = ledgerView.open;
-    if (open?.missed) openMissedDay(open.missed);
-    else if (open?.day) (open.scope === 'model' ? openModelDay : openBoardDay)(open.day);
-    return true;
-  }
-  if (!scope || !ledgerView[scope]) return false;
+  if (scope !== 'model' || !ledgerView.model) return false;
   if (button.dataset.calNav) {
-    ledgerView[scope].month = shiftMonth(ensureLedgerMonth(scope), button.dataset.calNav === 'next' ? 1 : -1);
+    ledgerView.model.month = shiftMonth(ensureLedgerMonth('model'), button.dataset.calNav === 'next' ? 1 : -1);
     render();
     return true;
   }
-  if (button.dataset.calTrack && scope === 'model') {
+  if (button.dataset.calTrack) {
     ledgerView.model.track = button.dataset.calTrack;
     render();
     if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
     return true;
   }
-  if (button.dataset.calFilter && scope === 'model') {
+  if (button.dataset.calFilter) {
     ledgerView.model.filter = button.dataset.calFilter;
     render();
     if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
     return true;
   }
   if (button.dataset.calDay) {
-    if (scope === 'model') openModelDay(button.dataset.calDay);
-    else openBoardDay(button.dataset.calDay);
+    openModelDay(button.dataset.calDay);
     return true;
   }
   if (button.dataset.calMissed) {
@@ -1523,17 +1404,10 @@ function modelPage() {
     ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. My Board only changes when you tail or log a bet.</p></details>
+    <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} prices come from sportsbooks only. DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −250, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
   </div>`;
 }
 
-function rail() {
-  const ticket = workspaces.renderTicket();
-  if (state.page === 'research') return ticket;
-  return `${ticket}
-    <section class="panel right-card"><h2>${icon('star')} Research prompts</h2><div class="right-prompts">${promptButtons(prompts().slice(0, 3))}</div></section>
-    <section class="panel right-card"><h2>${icon('info')} Odds sources</h2><p>Sportsbook prices come from OddsLink. Prediction-market prices come from OddsLink and Polymarket.</p><button class="button subtle help-link" data-action="about">Method &amp; sources</button></section>`;
-}
 function render() {
   const page = state.page;
   const previousThread = $app.querySelector('#chat-thread');
@@ -1544,21 +1418,19 @@ function render() {
   }
   const body = ({
     odds, research, models: modelPage,
-    board: () => workspaces.renderBoard(boardLedgerHtml()),
   })[page]();
   const chat = page === 'research';
-  const boardOnly = page === 'odds' || page === 'models';
   const heading = chat
-    ? `<h1 id="chat-title">Research</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span><span class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</span>`
+    ? `<h1 id="chat-title">Verdict</h1><span class="chat-note chat-sr-only">${e(chatNote())}</span><span class="chat-ai-state chat-sr-only" role="status">${e(aiStatusLabel())}</span>`
     : `<div class="crumb"><span class="crumb-root">Workspace</span><span aria-hidden="true" class="separator">/</span><strong>${pageLabels[page]}</strong></div>`;
   const refresh = chat
     ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh every odds source" title="Refresh every odds source"${state.researchRequest ? ' disabled' : ''}>${icon('refresh')}</button>`
     : page === 'odds' ? `<button class="button compact chat-refresh" type="button" data-action="refresh" aria-label="Refresh odds" title="Refresh odds"${oddsRefreshPending() ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}</button>` : '';
-  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark"><img src="./icon-192.png" alt="" width="36" height="36"></span><span class="brand-copy"><strong>Verdict</strong><small>Sports research</small></span></button>
+  $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark"><img src="./icon-192.png" alt="" width="36" height="36"></span><span class="brand-copy"><strong>Verdict</strong><small>Picks and odds</small></span></button>
     <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
-    <div class="sidebar-bottom"><span class="meta">Practice workspace</span></div></aside>
-    <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}<button class="button compact ticket-jump" data-action="ticket" aria-label="Open practice ticket">${icon('ticket')} ${workspaces.ticketCount()}</button><button class="button compact" data-action="import">${icon('photo')} Import<span class="desktop-only"> slip</span></button></div></header>
-    <div class="main-grid${chat ? ' chat-layout' : boardOnly ? ' wide' : ''}"><main id="main" tabindex="-1">${body}</main>${boardOnly ? '' : `<aside class="right" aria-label="Practice ticket and research tools">${rail()}</aside>`}</div></div>
+    <div class="sidebar-bottom"><span class="meta">Live prices</span></div></aside>
+    <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}</div></header>
+    <div class="main-grid wide"><main id="main" tabindex="-1">${body}</main></div></div>
     <nav class="mobile-nav" aria-label="Workspace">${navButtons()}</nav></div>`;
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;
@@ -1599,126 +1471,18 @@ function showAbout() {
   showDialog('Method & sources', `<p>Sportsbook quotes come from the <a href="https://oddslink.app/docs/api-reference/operations/publicboard/" target="_blank" rel="noopener noreferrer">OddsLink public board</a>. The feed aggregates sportsbook prices and reports snapshot and sportsbook update times. Upcoming prices cover up to 36 hours where available.</p>
     <p>The 24- and 48-hour schedule also uses <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> fixtures where supported. Scheduled games can appear before a sportsbook quote reaches the feed.</p>
     <p>The prediction board shows contract buy prices in cents per $1. It uses direct <a href="https://docs.polymarket.com/" target="_blank" rel="noopener noreferrer">Polymarket prices</a> and rounded <a href="https://oddslink.app/blog/prediction-market-odds-explained/" target="_blank" rel="noopener noreferrer">exchange quotes from OddsLink</a>.</p>
-    <p>Research uses the connected Ollama model to explain verified prices when the server is reachable. The exact source quotes and practice-slip selections stay attached to the answer.</p>
+    <p>Verdict uses the connected Ollama model to explain verified prices when the server is reachable. The exact source quotes stay attached to the answer.</p>
     <p>Matchup cards use exact-line sportsbook quotes for their market estimates. Team form and event updates come from <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> when a matching event is available.</p>
     <p>Suggested plays require −150 or better for each selection.</p>
     <p>Break-even probability equals one divided by decimal odds. No-vig consensus removes each book’s margin before averaging the available probabilities. Prices are grouped by identical outcomes and handicap. The sportsbook controls the price available to a customer.</p>
-    <p>Practice tickets multiply decimal prices for a payout illustration. Events that share a game can be correlated. Grade recorded tickets after their results are known.</p>
     <p>The workflows were researched in the <a href="https://apps.apple.com/us/app/snapp-ai-picks-fantasy-dfs/id6789690562" target="_blank" rel="noopener noreferrer">Snapp AI App Store listing</a> and the <a href="https://www.trysnapp.ai/connectors/odds" target="_blank" rel="noopener noreferrer">official odds documentation</a>.</p>`);
 }
 
-let importRequest = 0;
-function slipRow({ label = '', odds = '' } = {}) {
-  return `<div class="slip-entry"><label>Selection<input name="label" value="${e(label)}" required maxlength="120" placeholder="Celtics moneyline"></label><label>Odds<input name="odds" inputmode="numeric" value="${e(odds === '' ? '' : formatOdds(odds))}" required placeholder="-110"></label><button type="button" class="icon-button" data-action="remove-row" aria-label="Remove selection">${icon('x')}</button></div>`;
-}
-
-function openImport() {
-  importRequest++;
-  showDialog('Import a practice slip', `<p>Upload a screenshot or paste slip text. Review the selections and prices before recording.</p>
-    <label>Screenshot<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="slip-image"></label>
-    <p id="ocr-status" role="status"></p>
-    <label>Slip text<textarea id="slip-text" maxlength="12000" placeholder="Celtics moneyline -135&#10;Over 224.5 -110&#10;Stake $25"></textarea></label>
-    <button type="button" class="button" data-action="parse-slip">Read slip text</button>
-    <form class="slip-form" id="slip-form">
-      <div class="slip-rows">${slipRow()}</div>
-      <button type="button" class="button subtle" data-action="add-row">${icon('plus')} Add selection</button>
-      <label>Stake ($)<input type="number" name="stake" min="0.01" max="100000" step="0.01" required value="25"></label>
-      <label>Combined American odds (optional)<input name="combined" inputmode="numeric" placeholder="Enter the exact parlay price if known"></label>
-      <p class="error" id="slip-error" role="alert"></p>
-      <button class="button primary" type="submit">Record practice ticket</button>
-    </form>`);
-}
-
-function applySlip(parsed) {
-  const container = $dialog.querySelector('.slip-rows');
-  if (parsed.selections.length) container.innerHTML = parsed.selections.slice(0, 20).map(slipRow).join('');
-  if (parsed.stake > 0) $dialog.querySelector('[name=stake]').value = parsed.stake;
-  if (parsed.ticketOdds) $dialog.querySelector('[name=combined]').value = formatOdds(parsed.ticketOdds);
-  $dialog.querySelector('#ocr-status').textContent = parsed.selections.length
-    ? `Found ${parsed.selections.length} selection${parsed.selections.length === 1 ? '' : 's'}. Check each price before saving.`
-    : 'No selections found. Enter the details below or edit the slip text.';
-}
-
-function oddsValue(value) {
-  const odds = Number(String(value).trim().replace(/[−–]/g, '-'));
-  if (!Number.isInteger(odds) || Math.abs(odds) < 100 || Math.abs(odds) > 100000) {
-    throw new Error('Enter American odds of at least +100 or -100 in magnitude.');
-  }
-  return odds;
-}
-function recordImport(form) {
-  const data = new FormData(form);
-  const labels = data.getAll('label');
-  const prices = data.getAll('odds');
-  try {
-    const legs = labels.map((label, index) => {
-      const odds = oddsValue(prices[index]);
-      const selection = String(label).trim();
-      if (!selection) throw new Error('Enter a name for each selection.');
-      return { id: crypto.randomUUID(), label: selection, description: 'Imported selection', odds, probability: undefined, book: 'Slip import' };
-    });
-    const exact = String(data.get('combined') ?? '').trim();
-    const combined = exact ? oddsValue(exact) : null;
-    workspaces.recordTicket({ legs, stake: Number(data.get('stake')), decimal: combined ? 1 / impliedProbability(combined) : undefined });
-    $dialog.close();
-    choosePage('board');
-    notify('Practice ticket recorded.');
-  } catch (error) {
-    $dialog.querySelector('#slip-error').textContent = error.message;
-  }
-}
-
-function liveLeg(id) {
-  const [gameId, marketId, optionId, bookId] = id.split('|');
-  const game = [...state.board.values()].flatMap(({ games }) => games).find(({ id: key }) => gameId === key);
-  const market = game?.markets.find(({ id: key }) => marketId === String(key));
-  const option = market?.options.find(({ id: key }) => optionId === String(key));
-  const book = ([...state.board.values()].find(({ games }) => games.some(({ id: key }) => key === gameId))?.books ?? []).find(({ id: key }) => bookId === key);
-  if (!option || !book || !option.odds[book.id]) return null;
-  return legFor(game, market, option, book, option.odds[book.id]);
-}
-
-function stageParlay(turnId) {
-  const answer = state.chat.find(turn => turn.id === Number(turnId))?.answer;
-  if (!answer?.ticket || answer.related.length < 2) return;
-  const quotes = answer.related.map(({ game, market, option, best }) => legFor(game, market, option, best.book, best.odds));
-  const current = quotes.map(quote => liveLeg(quote.id));
-  if (quotes.some((quote, index) => current[index]?.odds !== quote.odds)) {
-    notify('A parlay price changed or expired. Ask for an updated parlay.');
-    return;
-  }
-  try {
-    workspaces.stageTicket(current, { stake: answer.ticket.stake });
-    $app.querySelector(`[data-parlay="${CSS.escape(String(turnId))}"]`)?.focus({ preventScroll: true });
-    notify('Parlay added to your practice slip.');
-  } catch (error) {
-    notify(error.message);
-  }
-}
-
-function addFromPrice(id, previousPrice) {
-  const leg = liveLeg(id);
-  if (!leg) {
-    notify('This price is no longer in the current feed.');
-    return;
-  }
-  if (previousPrice !== undefined && Number(previousPrice) !== leg.odds) {
-    notify(`Price changed to ${formatOdds(leg.odds)}. Use the latest quote on the odds board.`);
-    return;
-  }
-  workspaces.addLeg(leg);
-  const focus = `[data-price="${CSS.escape(id)}"]`;
-  if (state.matchup && $dialog.open) renderMatchupDialog(focus);
-  else $app.querySelector(focus)?.focus({ preventScroll: true });
-}
-
 document.addEventListener('click', (event) => {
-  if (workspaces.handleClick(event)) return;
   if (event.target === $dialog) {
     $dialog.close();
     return;
   }
-  const slipButton = event.target.closest('button[data-price], button[data-parlay]');
   const pickCard = event.target.closest('.is-pick-compact');
   if (pickCard) {
     const toggle = event.target.closest('[data-research-pick-toggle]');
@@ -1730,11 +1494,10 @@ document.addEventListener('click', (event) => {
       return;
     }
   }
-  if (slipButton?.closest('.is-pick-compact')) event.stopPropagation();
   const button = event.target.closest('button');
   if (!button) return;
   if (handleLedgerClick(button)) return;
-  const { page, sport, hours, game, market, ask, price, parlay, action } = button.dataset;
+  const { page, sport, hours, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
   if (state.page === 'models' && (model === 'props' || MODEL_SPORTS.includes(model))) {
@@ -1776,9 +1539,6 @@ document.addEventListener('click', (event) => {
     if (state.matchup && $dialog.open) $dialog.close();
     void openResearch(ask, { focusComposer: event.detail === 0 });
   }
-  if (price) addFromPrice(price, button.dataset.quotedPrice);
-  if (parlay) stageParlay(parlay);
-  if (action === 'import') openImport();
   if (action === 'about') showAbout();
   if (action === 'refresh') {
     if (state.page === 'research') void refreshResearchSources([], true);
@@ -1794,31 +1554,10 @@ document.addEventListener('click', (event) => {
     state.matchup.showAllBooks = !state.matchup.showAllBooks;
     renderMatchupDialog('[data-action="books"]');
   }
-  if (action === 'ticket') {
-    if (!document.querySelector('.right')) choosePage('board');
-    const ticket = document.querySelector('.right');
-    ticket?.setAttribute('tabindex', '-1');
-    ticket?.focus({ preventScroll: true });
-    ticket?.scrollIntoView({ block: 'start' });
-  }
   if (action === 'close') $dialog.close();
-  if (action === 'parse-slip') applySlip(parseSlipText($dialog.querySelector('#slip-text').value));
-  if (action === 'add-row') {
-    const rows = $dialog.querySelector('.slip-rows');
-    if (rows.children.length < 20) {
-      rows.insertAdjacentHTML('beforeend', slipRow());
-      rows.lastElementChild.querySelector('input').focus();
-    }
-  }
-  if (action === 'remove-row') {
-    const row = button.closest('.slip-entry');
-    if (row.parentElement.children.length > 1) row.remove();
-    else row.querySelectorAll('input').forEach((input) => { input.value = ''; });
-  }
 });
 document.addEventListener('toggle', onMatchupToggle, true);
 document.addEventListener('submit', (event) => {
-  if (workspaces.handleSubmit(event)) return;
   if (event.target.id === 'prop-model-form') {
     event.preventDefault();
     if (propStudy.pending) return;
@@ -1839,10 +1578,6 @@ document.addEventListener('submit', (event) => {
     event.preventDefault();
     void openResearch(new FormData(event.target).get('question') ?? '', { fromComposer: true });
   }
-  if (event.target.id === 'slip-form') {
-    event.preventDefault();
-    recordImport(event.target);
-  }
 });
 document.addEventListener('input', (event) => {
   if (event.target.id === 'research-question') {
@@ -1850,43 +1585,24 @@ document.addEventListener('input', (event) => {
     resizeComposer(event.target);
     $app.querySelector('.chat-send').disabled = !state.draft.trim();
   }
-  workspaces.handleInput?.(event);
 });
 document.addEventListener('keydown', (event) => {
   if (event.target.id !== 'research-question' || event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
   if (event.target.value.trim()) event.target.form.requestSubmit();
 });
-document.addEventListener('change', async (event) => {
+document.addEventListener('change', (event) => {
   if (event.target.id === 'board-matchup-pick' && state.matchup) {
     state.matchup.pick = event.target.value;
     renderMatchupDialog('#board-matchup-pick');
-    return;
-  }
-  if (workspaces.handleChange(event)) return;
-  if (event.target.id !== 'slip-image' || !event.target.files[0]) return;
-  const request = ++importRequest;
-  const active = () => request === importRequest && $dialog.open;
-  const status = $dialog.querySelector('#ocr-status');
-  status.textContent = 'Preparing screenshot recognition…';
-  try {
-    const parsed = await readSlipImage(event.target.files[0], { onProgress: (fraction, message) => {
-      if (active()) status.textContent = `${message} ${Math.round(fraction * 100)}%`;
-    } });
-    if (!active()) return;
-    $dialog.querySelector('#slip-text').value = parsed.text;
-    applySlip(parsed);
-  } catch (error) {
-    if (active()) status.textContent = error.message || 'Reading failed. Paste the slip text instead.';
   }
 });
 $dialog.addEventListener('close', () => {
-  importRequest++;
   const game = state.matchup?.game;
   const ledgerWasOpen = Boolean(ledgerView.open);
   ledgerView.open = null;
   state.matchup = null;
-  if (ledgerWasOpen && (state.page === 'models' || state.page === 'board')) render();
+  if (ledgerWasOpen && state.page === 'models') render();
   if (game && state.page === 'odds') {
     const fixture = slateFixtures([game.sport]).find(fixture => fixture.id === game.id || sameScheduledMatchup(fixture, game));
     if (fixture) $app.querySelector(`[data-game="${CSS.escape(slateGameKey(fixture))}"]`)?.focus({ preventScroll: true });

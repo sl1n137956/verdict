@@ -39,7 +39,7 @@ export function renderLearningPanels(learning = {}) {
   const main = learning.main || {};
   return `<section class="panel model-panel learn-panel">
       <h2>Auto-learner</h2>
-      <p>Every evaluated side is tracked here, tailed or not. Main Game Picks use the DraftKings price against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. Coordinator and totals stay suspended until the 300-bet checklist is cleared by hand.</p>
+      <p>Every evaluated side is tracked here. Main Game Picks use the DraftKings price against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. Coordinator and totals stay suspended until the 300-bet checklist is cleared by hand.</p>
       <dl>
         <div><dt>Main picks</dt><dd>${main.w || 0}–${main.l || 0} · ${units(main.u)}</dd></div>
         <div><dt>Props shadow</dt><dd>${learning.shadow?.w || 0}–${learning.shadow?.l || 0} · ${units(learning.shadow?.u)}</dd></div>

@@ -1,6 +1,7 @@
 import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { buildMatchupEvidence } from './matchup-evidence.js';
 import { matchupWinSignal } from './live-analysis.js';
+import { starsFromEdge } from './model/strength.js';
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const points = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
@@ -224,6 +225,22 @@ function teamSnapshot(game, context, signal, side) {
       `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></div>` : ''}`;
 }
 
+function strengthStars(entry, gapPoints) {
+  if (Number.isInteger(entry?.stars) && entry.stars >= 1 && entry.stars <= 5) return entry.stars;
+  const edge = [entry?.edge, entry?.expectedReturn, entry?.gap].find(value => Number.isFinite(value));
+  if (Number.isFinite(edge)) return starsFromEdge(edge);
+  if (Number.isFinite(gapPoints)) return starsFromEdge(gapPoints / 100);
+  return null;
+}
+
+function strengthMarkup(entry, gapPoints) {
+  const stars = strengthStars(entry, gapPoints);
+  if (!stars) return '';
+  const filled = '★'.repeat(stars);
+  const empty = '☆'.repeat(5 - stars);
+  return `<p class="verdict-strength" aria-label="Strength ${stars} out of 5"><span class="verdict-strength-stars" aria-hidden="true">${filled}<span class="is-empty">${empty}</span></span> <strong>${stars}/5</strong></p>`;
+}
+
 function playRating(game, context, side, quote) {
   if (!quote || !side || game?.inPlay || game?.sport === 'soccer' || !isPlayableOdds(quote.odds)) return '';
   const chance = context?.prediction?.[side];
@@ -252,7 +269,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const ringSource = postedModel != null ? 'Verdict model' : outcomes.length ? 'Market estimate' : winner?.source || '';
   const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
-  const floor = isPlayableOdds(best.odds) ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
+  const shownPrice = Number.isInteger(best.odds) && best.odds >= -250 && Math.abs(best.odds) >= 100 && best.odds <= 10_000;
+  const floor = isPlayableOdds(best.odds) || shownPrice ? action(entry) : '<small class="matchup-floor">Price lookup · Plays start at −150</small>';
   const statGrid = `<dl class="matchup-stats"><div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
       <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
@@ -274,14 +292,11 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
       <strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
-    </div>`;
+    </div>${strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
   const quick = `<div class="matchup-quick matchup-actions">${disclose ? breakEvenLabel : ''}${floor}</div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
-  const slateMark = entry.slateBadge
-    ? `<p class="research-slate-note"><span class="research-slate-badge">${escape(entry.slateBadge)}</span><span>${escape(entry.slateNote || '')}</span></p>`
-    : '';
   if (disclose) {
     const detail = disclose(analysis + form + extraResearch, index);
     const expanded = Boolean(panels?.has?.(index + ':open'));
@@ -289,14 +304,13 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" aria-label="${label} research">
       <div class="matchup-pick-header">
         <button type="button" class="matchup-card-hit" data-research-pick-toggle aria-expanded="${expanded}" aria-label="${cue} for ${label}"></button>
-        ${head}${slateMark}${intro}
+        ${head}${intro}
       </div>
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
-      ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}
       <div class="research-pick-more"${expanded ? '' : ' inert'}><div class="research-pick-more-inner">
-        ${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${statGrid}${detail}${additional}</div></div>
+        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${statGrid}${detail}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">

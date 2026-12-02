@@ -3,7 +3,8 @@
 import { loadNbaModelResults, loadNflModelResults } from '../matchup-context.js';
 import { liveBestPrice } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate } from './pipeline.js';
-import { pacificDayKey, units, dec, PROPS_PAUSE_AT } from './odds.js';
+import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
+import { starsFromEdge } from './strength.js';
 import { defaultLearnState, summarizeRows, mainRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
 import { seedHistory } from './specialists.js';
 import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
@@ -215,6 +216,8 @@ function toRow(play, now) {
 }
 
 const RESEARCH_MARKETS = { ml: 'moneyline', sp: 'spread', spread: 'spread', total: 'total', moneyline: 'moneyline' };
+const LONGSHOT_ABOVE = 200;
+const FALLBACK_NOTE = "This play didn't clear the model's strict top-tier bar, but right now it's the best available lock of the day based on the model.";
 
 function researchRank(plays) {
   return [...plays].sort((a, b) =>
@@ -250,16 +253,43 @@ function postedBest(option, books, odds) {
   return liveBestPrice(option, list.filter(book => !book?.kind || book.kind === 'sportsbook'));
 }
 
+function edgeOf(play) {
+  const edge = play?.edge ?? play?.expectedReturn ?? play?.modelEdge;
+  return Number.isFinite(Number(edge)) ? Number(edge) : null;
+}
+
+function priceOf(play) {
+  const odds = Number(play?.odds);
+  return Number.isFinite(odds) ? odds : null;
+}
+
+function isLongshot(play) {
+  const price = priceOf(play);
+  return price != null && price > LONGSHOT_ABOVE;
+}
+
+function respectsFloor(play) {
+  const price = priceOf(play);
+  return price == null || price >= HARD_FLOOR;
+}
+
+function isDraftKingsBook(book) {
+  return book?.id === 'draftkings' || book?.id === 'dk' || /draft\s*kings/i.test(book?.name || '');
+}
+
 function quoteForPlay(play, games, books, lean) {
   const game = (games || []).find(item => item && String(item.id) === String(play.gameId));
   const found = marketForPlay(game, play);
   if (!found) return null;
   const best = postedBest(found.option, books, play.odds);
-  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal)) return null;
+  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal) || !isDraftKingsBook(best.book)) return null;
+  const edge = edgeOf(play);
   return {
     game, market: found.market, option: found.option, best,
     modelProbability: play.probability,
     expectedReturn: play.expectedReturn,
+    edge,
+    stars: starsFromEdge(edge),
     reason: play.reason || '',
     playableText: play.playableText || '',
     ...(lean || {}),
@@ -270,31 +300,44 @@ function quotesForPlays(plays, games, books, lean) {
   return plays.map(play => quoteForPlay(play, games, books, lean)).filter(Boolean);
 }
 
-/** Rank today's slate for Research. Bets stay bets. A thin slate still returns one full pick card. */
+function lockRank(plays) {
+  const probability = play => Number.isFinite(play.probability) ? play.probability : -Infinity;
+  return [...plays].sort((a, b) =>
+    probability(b) - probability(a)
+    || (edgeOf(b) ?? -Infinity) - (edgeOf(a) ?? -Infinity)
+    || String(a.gameId).localeCompare(String(b.gameId))
+    || String(a.side).localeCompare(String(b.side)));
+}
+
+/** Prefer a high-probability DraftKings price at or above −250. Never promote a longshot flyer when a shorter price exists. */
+function fallbackLocks(plays) {
+  let pool = plays.filter(play => priceOf(play) != null);
+  if (!pool.length) pool = plays;
+  const priced = pool.filter(play => !isLongshot(play));
+  if (!priced.length) return [];
+  const floored = priced.filter(respectsFloor);
+  return lockRank(floored.length ? floored : priced);
+}
+
+/** Rank today's slate for Verdict. Qualified bets stay bets. A thin slate still returns one full pick card. */
 export function chooseResearchCard(evaluations, games, books) {
   const slateIds = new Set((games || []).filter(game => game && !game.inPlay).map(game => String(game.id)));
   const onSlate = (evaluations || []).filter(play => slateIds.has(String(play.gameId)));
   const isBet = play => play.verdict === 'good' || play.verdict === 'qualified';
   const bets = researchRank(onSlate.filter(isBet));
-  const watches = researchRank(onSlate.filter(play => play.verdict === 'watch'));
-  const rest = researchRank(onSlate.filter(play => !isBet(play) && play.verdict !== 'watch'));
   const betQuotes = quotesForPlays(bets, games, books);
   if (betQuotes.length) {
-    return { related: betQuotes, lean: false, badge: '', note: '', probability: betQuotes[0].modelProbability, reason: betQuotes[0].reason, playableText: betQuotes[0].playableText };
+    return { related: betQuotes, lean: false, badge: '', note: '', probability: betQuotes[0].modelProbability, reason: betQuotes[0].reason, playableText: betQuotes[0].playableText, stars: betQuotes[0].stars };
   }
-  const leanPlays = [
-    ...watches.map(play => ({ play, badge: 'Top Lean', note: 'Highest-ranked watch on this slate — a lean, not a strict qualified Bet.' })),
-    ...rest.map(play => ({ play, badge: 'Best on Slate', note: 'Best available side on this slate — a lean, not a strict qualified Bet.' })),
-  ];
-  for (const item of leanPlays) {
-    const related = quotesForPlays([item.play], games, books, { slateBadge: item.badge, slateNote: item.note });
+  for (const play of fallbackLocks(onSlate.filter(play => !isBet(play)))) {
+    const related = quotesForPlays([play], games, books, { slateBadge: 'Best available lock', slateNote: FALLBACK_NOTE });
     if (!related.length) continue;
     return {
-      related, lean: true, badge: item.badge, note: item.note,
-      probability: related[0].modelProbability, reason: related[0].reason, playableText: related[0].playableText,
+      related, lean: true, badge: 'Best available lock', note: FALLBACK_NOTE,
+      probability: related[0].modelProbability, reason: related[0].reason, playableText: related[0].playableText, stars: related[0].stars,
     };
   }
-  return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '' };
+  return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
 }
 
 function toEvaluation(row) {
@@ -450,7 +493,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
       ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
       : '';
     return {
-      title: choice.lean ? choice.badge : 'Model play of the day',
+      title: choice.lean ? 'Best available lock' : 'Model play of the day',
       summary: choice.lean
         ? choice.note
         : `${config.label} rates this the strongest DraftKings price versus the no-vig fair line.`,
@@ -459,6 +502,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
       lean: choice.lean,
       badge: choice.badge,
       note: choice.note,
+      stars: choice.stars,
       related: choice.related,
       points: [choice.playableText, choice.reason, estimate].filter(Boolean),
     };

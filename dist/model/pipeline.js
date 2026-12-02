@@ -8,7 +8,7 @@ import { featVals, estimate } from './estimate.js';
 import { evaluateAll, SUPER_PICKY } from './strict.js';
 import { applyPriceFloor, applySharpGate, v212ApplyBoard, sportHasPredictor } from './gates.js';
 import { applySegmentMove } from './learn.js';
-import { gameStrength, starsFromStrength, gamePlayable, playableText } from './strength.js';
+import { gameStrength, starsFromEdge, gamePlayable, playableText } from './strength.js';
 import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr } from './specialists.js';
 
 export function quotesFromGame(game, books = []) {
@@ -205,13 +205,22 @@ function specialistPass(plays, games, ctx) {
   return out;
 }
 
+function playEdge(play) {
+  if (play.ms === 'model') return play.modelEdge ?? play.edge ?? 0;
+  if (play.edgeSharp != null) return play.edgeSharp;
+  if (play.est != null && play.cost != null) return play.est - play.cost;
+  return play.edge ?? 0;
+}
+
 function finish(play) {
-  const str = gameStrength({ ...play, edge: play.ms === 'model' ? play.modelEdge : (play.edgeSharp ?? (play.est != null && play.cost != null ? play.est - play.cost : 0)) });
+  const edge = playEdge(play);
+  const str = gameStrength({ ...play, edge });
   const am = play.nv != null ? gamePlayable(play.nv) : null;
   return {
     ...play,
     str,
-    stars: starsFromStrength(str, play.verdict),
+    edge: play.edge ?? edge,
+    stars: starsFromEdge(edge),
     playable: am,
     playableText: playableText(am),
     fairPct: play.nv,
