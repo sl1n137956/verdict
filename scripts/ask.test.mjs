@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createModelLearning, filesForSports } from '../dist/model/store.js';
+import { answerModelQuestion, parseAsk, rankIntent } from '../dist/model/ask.js';
+
+function memoryStore() {
+  const data = new Map();
+  return {
+    getItem: key => data.has(key) ? data.get(key) : null,
+    setItem: (key, value) => data.set(key, String(value)),
+  };
+}
+
+test('history files load per sport and the unused paper file stays out of the critical set', () => {
+  assert.deepEqual(filesForSports(['nba']), ['specialists_v1.json', 'hist_nba.json']);
+  assert.deepEqual(filesForSports(['ncaab']), ['specialists_v1.json', 'hist_ncaab.json']);
+  assert.equal(filesForSports(['nba', 'nhl']).includes('hist_ncaab.json'), false);
+  assert.equal(filesForSports(['nba', 'nfl', 'nhl', 'ncaab']).includes('paper_v1.json'), false);
+});
+
+test('parses direct bets and ranked questions', () => {
+  assert.equal(parseAsk('mavericks moneyline').market, 'ml');
+  assert.equal(parseAsk('mavs ml').market, 'ml');
+  assert.equal(parseAsk('dallas ml').market, 'ml');
+  assert.deepEqual(parseAsk('mavericks -2.5'), { kind: 'lookup', market: 'spread', line: -2.5, sport: null });
+  assert.equal(parseAsk('mavs +4.5').line, 4.5);
+  assert.equal(parseAsk('celtics -6.5').line, -6.5);
+  assert.deepEqual(
+    { market: parseAsk('nuggets over 225.5').market, side: parseAsk('nuggets over 225.5').totalSide, line: parseAsk('nuggets over 225.5').line },
+    { market: 'total', side: 'over', line: 225.5 },
+  );
+  assert.equal(parseAsk('lakers under 218.5').totalSide, 'under');
+  assert.equal(parseAsk('celtics hornets over 221.5').market, 'total');
+  const prop = parseAsk('jokic over 28.5 points');
+  assert.equal(prop.market, 'prop');
+  assert.equal(prop.player, 'jokic');
+  assert.equal(prop.line, 28.5);
+  assert.equal(parseAsk('tatum over 3.5 threes').stat, 'threes');
+  assert.equal(parseAsk('best underdog play of the day').mode, 'underdog');
+  assert.equal(parseAsk('best dog').mode, 'underdog');
+  assert.equal(parseAsk('best favorite').mode, 'pod');
+  assert.equal(parseAsk('safest play').mode, 'pod');
+  assert.equal(parseAsk('lock of the day').mode, 'pod');
+  assert.equal(parseAsk('play of the day').mode, 'pod');
+  assert.equal(parseAsk('best spread').market, 'spread');
+  assert.equal(parseAsk('best total').market, 'total');
+  assert.equal(parseAsk('best over').market, 'over');
+  assert.equal(parseAsk('best under').market, 'under');
+  assert.equal(parseAsk('best moneyline').market, 'ml');
+  assert.equal(parseAsk('best ml').market, 'ml');
+  assert.equal(parseAsk('best NBA play').mode, 'sport');
+  assert.equal(parseAsk('best NBA play').sport, 'nba');
+  assert.equal(parseAsk('best NCAAB play').sport, 'ncaab');
+  assert.equal(parseAsk('best value').mode, 'value');
+  assert.equal(parseAsk('highest edge').mode, 'value');
+  assert.equal(parseAsk('biggest edge').mode, 'value');
+  assert.deepEqual({ mode: parseAsk('top 3 plays').mode, count: parseAsk('top 3 plays').count }, { mode: 'top', count: 3 });
+  assert.equal(parseAsk('best 2 plays').count, 2);
+  assert.equal(parseAsk('best parlay').mode, 'parlay');
+  assert.equal(parseAsk('2-leg parlay').count, 2);
+  assert.equal(parseAsk('what is a moneyline'), null);
+  assert.equal(parseAsk('if I put $20 on the Lakers what would it pay'), null);
+});
+
+test('underdog ranking skips flyers and prefers a qualified dog', () => {
+  const plays = [
+    { ev: 'a', sport: 'nba', mk: 'ml', side: 'away', verdict: 'watch', price: 140, stars: 4, est: 0.46, edge: 0.03, started: false },
+    { ev: 'b', sport: 'nba', mk: 'ml', side: 'away', verdict: 'good', price: 160, stars: 5, est: 0.44, edge: 0.05, started: false },
+    { ev: 'c', sport: 'nba', mk: 'ml', side: 'away', verdict: 'good', price: 450, stars: 5, est: 0.2, edge: 0.08, started: false },
+    { ev: 'd', sport: 'nba', mk: 'ml', side: 'home', verdict: 'good', price: -150, stars: 5, est: 0.62, edge: 0.04, started: false },
+  ];
+  const ranked = rankIntent({ mode: 'underdog', count: 1 }, plays);
+  assert.equal(ranked.chosen[0].ev, 'b');
+  assert.equal(ranked.lean, false);
+});
+
+function game(id, away, home, markets) {
+  return {
+    id, sport: 'nba', league: 'NBA', inPlay: false,
+    startsAt: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+    away: { name: away, code: away.slice(0, 3).toUpperCase() },
+    home: { name: home, code: home.slice(0, 3).toUpperCase() },
+    markets,
+  };
+}
+
+const books = [
+  { id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' },
+  { id: 'pinnacle', name: 'Pinnacle', kind: 'sportsbook' },
+];
+
+function moneyline(awayName, homeName, awayPrice, homePrice) {
+  return {
+    id: 'moneyline:2', type: 'moneyline', label: 'Moneyline',
+    options: [
+      { id: 'away', label: awayName, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
+      { id: 'home', label: homeName, odds: { draftkings: homePrice, pinnacle: homePrice } },
+    ],
+  };
+}
+
+function spread(awayName, homeName, awayLine, awayPrice, homePrice) {
+  return {
+    id: `spread:${awayLine}`, type: 'spread', label: 'Spread', line: awayLine,
+    options: [
+      { id: 'away', label: `${awayName} ${awayLine}`, line: awayLine, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
+      { id: 'home', label: `${homeName} ${-awayLine}`, line: -awayLine, odds: { draftkings: homePrice, pinnacle: homePrice } },
+    ],
+  };
+}
+
+test('a direct moneyline and spread return a Verdict card, and a missing team is explicit', async () => {
+  const mavs = game('mavs', 'Dallas Mavericks', 'Boston Celtics', [
+    moneyline('Dallas Mavericks', 'Boston Celtics', 140, -160),
+    spread('Dallas Mavericks', 'Boston Celtics', 4.5, -110, -110),
+  ]);
+  const storage = memoryStore();
+  const model = createModelLearning({ sport: 'nba', storage, fetchResults: async () => [], clock: () => Date.now() });
+  const money = await model.ask('mavericks moneyline', { games: [mavs], books });
+  assert.equal(money.related.length, 1);
+  assert.equal(money.related[0].option.id, 'away');
+  assert.equal(money.related[0].best.book.name, 'DraftKings');
+  assert.equal(money.related[0].best.odds, 140);
+  assert.ok(money.related[0].stars >= 1 && money.related[0].stars <= 5);
+  assert.match(money.related[0].fairLabel, /Fair /);
+
+  const plus = await model.ask('mavs +4.5', { games: [mavs], books });
+  assert.equal(plus.related[0].option.id, 'away');
+  assert.equal(plus.related[0].option.line, 4.5);
+
+  const missingLine = await model.ask('mavericks -2.5', { games: [mavs], books });
+  assert.match(missingLine.summary, /isn.t posted/);
+  assert.match(missingLine.summary, /\+4\.5|\-4\.5|4\.5/);
+  assert.equal(missingLine.related.length, 1);
+  assert.equal(missingLine.lean, true);
+
+  const absent = await model.ask('lakers moneyline', { games: [mavs], books });
+  assert.match(absent.summary, /not on today/i);
+  assert.equal(absent.related.length, 0);
+});
+
+test('ranked questions return real cards, including a lean when nothing is a strict bet', async () => {
+  const games = [
+    game('1', 'Dallas Mavericks', 'Boston Celtics', [moneyline('Dallas Mavericks', 'Boston Celtics', 150, -170)]),
+    game('2', 'Denver Nuggets', 'Los Angeles Lakers', [moneyline('Denver Nuggets', 'Los Angeles Lakers', 130, -150), {
+      id: 'total:225.5', type: 'total', label: 'Total 225.5', line: 225.5,
+      options: [
+        { id: 'over', label: 'Over 225.5', line: 225.5, odds: { draftkings: -110, pinnacle: -110 } },
+        { id: 'under', label: 'Under 225.5', line: 225.5, odds: { draftkings: -110, pinnacle: -110 } },
+      ],
+    }]),
+  ];
+  const underdog = await answerModelQuestion('best underdog play of the day', { games, books, loadPack: async () => null });
+  assert.equal(underdog.related.length, 1);
+  assert.ok(underdog.related[0].best.odds > 0);
+  assert.ok(underdog.related[0].best.odds <= 250);
+  assert.equal(underdog.related[0].stars >= 1, true);
+
+  const pod = await answerModelQuestion('play of the day', { games, books, loadPack: async () => null });
+  assert.equal(pod.related.length, 1);
+  assert.equal(pod.related[0].best.book.name, 'DraftKings');
+  if (pod.lean) assert.match(pod.note, /didn't clear/);
+
+  const spread = await answerModelQuestion('best spread', { games, books, loadPack: async () => null });
+  assert.match(spread.title, /No matching play|Best spread/);
+
+  const top = await answerModelQuestion('top 3 plays', { games, books, loadPack: async () => null });
+  assert.ok(top.related.length >= 2);
+  assert.equal(top.stack, true);
+
+  const parlay = await answerModelQuestion('2-leg parlay', { games, books, loadPack: async () => null });
+  assert.equal(parlay.related.length, 2);
+  assert.equal(typeof parlay.ticket.odds, 'number');
+});
+
+test('All Sports snapshot includes every sport and a day filter matches that total', async () => {
+  const storage = memoryStore();
+  const nba = createModelLearning({ sport: 'nba', storage, fetchResults: async () => [], clock: () => Date.now() });
+  const nhl = createModelLearning({ sport: 'nhl', storage, fetchResults: async () => [], clock: () => Date.now() });
+  const all = createModelLearning({ sport: 'all', storage, fetchResults: null, clock: () => Date.now() });
+  const startsAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const board = (id, sport, away, home) => ({
+    games: [{
+      id, sport, inPlay: false, startsAt,
+      away: { name: away }, home: { name: home },
+      markets: [{
+        id: 'moneyline:2', type: 'moneyline',
+        options: [
+          { id: 'away', label: away, odds: { draftkings: 140, pinnacle: 135 } },
+          { id: 'home', label: home, odds: { draftkings: -160, pinnacle: -155 } },
+        ],
+      }],
+    }],
+    books,
+  });
+  await nba.recordSlate(board('nba-1', 'nba', 'Dallas Mavericks', 'Boston Celtics'));
+  await nhl.recordSlate(board('nhl-1', 'nhl', 'Dallas Stars', 'Boston Bruins'));
+  const snap = all.snapshot();
+  assert.equal(snap.evaluations.length, 2);
+  assert.deepEqual(snap.evaluations.map(play => play.sport).sort(), ['nba', 'nhl']);
+  const day = snap.evaluations[0].day;
+  const sameDay = snap.evaluations.filter(play => play.day === day);
+  assert.equal(sameDay.length, snap.evaluations.length);
+  assert.equal(nba.snapshot().evaluations.every(play => play.sport === 'nba'), true);
+});

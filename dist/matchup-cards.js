@@ -291,7 +291,8 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     </div>`;
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
-      <strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
+      <div class="matchup-price-stack"><strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
+      ${entry.fairLabel ? `<small class="matchup-fair">${escape(entry.fairLabel)}</small>` : ''}</div>
     </div>${strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';

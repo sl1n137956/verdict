@@ -107,6 +107,48 @@ function decorate(g, mk, A, sd, base, settings) {
   return play;
 }
 
+function withPoint(game, mk, side, point) {
+  if (point == null || !Number.isFinite(+point) || !game?.quotes?.[mk]) return game;
+  const target = +point;
+  const book = {};
+  for (const [key, quotes] of Object.entries(game.quotes[mk])) {
+    book[key] = (quotes || []).filter(quote => {
+      if (quote.point == null) return false;
+      if (mk === 'total') return +quote.point === target;
+      if (key === side) return +quote.point === target;
+      return +quote.point === -target;
+    });
+  }
+  return { ...game, quotes: { ...game.quotes, [mk]: book } };
+}
+
+/** Grade one posted side on its own, including a spread or total that is not the slate's top pick. */
+export function gradeSelection(game, mk, side, point, ctx = {}) {
+  const scoped = withPoint(game, mk, side, point);
+  const analyzed = {};
+  for (const key of ['ml', 'spread', 'total']) {
+    const row = analyzeMarket(scoped, key);
+    if (row) analyzed[key] = row;
+  }
+  if (analyzed.ml) {
+    scoped.mlNv = Object.fromEntries(Object.entries(analyzed.ml.sides).map(([name, sd]) => [name, sd.nv]));
+  }
+  const A = analyzed[mk];
+  const sd = A?.sides?.[side];
+  if (!sd) return null;
+  const built = buildFactors(scoped, mk, A, sd, analyzed.ml);
+  const judged = judgeSide(scoped, mk, sd, built);
+  let play = decorate(scoped, mk, A, sd, { ...built, ...judged }, ctx);
+  const learn = ctx.learn || {};
+  play = applyPriceFloor(play, learn.band);
+  play = evaluateAll([play], { ...SUPER_PICKY, ...(ctx.settings || {}) }, learn)[0];
+  play = applySharpGate([play])[0];
+  if (play.price != null && play.price < HARD_FLOOR && play.verdict === 'good') {
+    play = { ...play, verdict: 'watch', reason: '−250 floor' };
+  }
+  return finish(play);
+}
+
 export function evaluateGame(g, ctx = {}) {
   const markets = ['ml', 'spread', 'total'];
   const analyzed = {};

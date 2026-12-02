@@ -16,6 +16,10 @@ const preferredBooks = [
   'hardrock', 'betrivers', 'circa', 'thescore', 'pinnacle',
 ];
 const marketKeys = { h2h: 'moneyline', spreads: 'spread', totals: 'total' };
+const propKeys = {
+  player_points: 'points', player_rebounds: 'rebounds', player_assists: 'assists',
+  player_threes: 'threes', player_threes_made: 'threes', player_made_threes: 'threes',
+};
 // Keep source quotes within ±10000 American odds (about 0.99¢–99.01¢
 // for an exchange contract). A book contributes only complete markets.
 const MAX_AMERICAN_ODDS = 10_000;
@@ -113,6 +117,14 @@ function readMarket(key, entries, away, home) {
   };
 }
 
+function readPropQuote(quote, stat) {
+  if (!validQuote(quote)) return null;
+  const player = clean(quote.description || quote.player || quote.participant);
+  const side = canonical(quote.name);
+  if (!player || !Number.isFinite(quote.point) || (side !== 'over' && side !== 'under')) return null;
+  return { player, side, line: quote.point, price: quote.price, stat };
+}
+
 function fixtureDetails(fixture, sport) {
   const upstreamId = clean(fixture?.id);
   const away = clean(fixture?.away_team);
@@ -204,6 +216,35 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
       globalBooks.set(id, book);
       const updatedAt = dateString(entry.last_update);
       if (updatedAt) bookmakerUpdates[id] = updatedAt;
+    }
+    let addedProp = false;
+    for (const [key, stat] of Object.entries(propKeys)) {
+      for (const quote of list(entry.markets?.[key])) {
+        const prop = readPropQuote(quote, stat);
+        if (!prop) continue;
+        const propId = `prop:${stat}:${canonical(prop.player)}:${prop.line}`;
+        if (!markets.has(propId)) {
+          markets.set(propId, {
+            id: propId, type: 'player-prop', stat, player: prop.player, line: prop.line,
+            label: `${prop.player} ${stat} ${prop.line}`,
+            options: [
+              { id: 'over', label: `Over ${prop.line}`, line: prop.line, odds: Object.create(null) },
+              { id: 'under', label: `Under ${prop.line}`, line: prop.line, odds: Object.create(null) },
+            ],
+            bookIds: [],
+          });
+        }
+        const row = markets.get(propId);
+        if (!row.bookIds.includes(id)) row.bookIds.push(id);
+        const option = row.options.find(item => item.id === prop.side);
+        if (option) option.odds[id] = prop.price;
+        addedProp = true;
+      }
+    }
+    if (addedProp) {
+      const book = { id, name, kind: 'sportsbook' };
+      books.set(id, book);
+      globalBooks.set(id, book);
     }
   }
 
