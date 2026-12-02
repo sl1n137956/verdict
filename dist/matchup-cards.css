@@ -21,15 +21,15 @@
 }
 
 .matchup-card {
-  --card-surface: var(--surface-raised, #142238);
-  --card-base: var(--surface, #101b2d);
-  --card-text: var(--text, #f0f5fd);
-  --card-muted: var(--muted, #a8b9cf);
-  --card-line: var(--line, #ffffff20);
-  --card-panel: #ffffff08;
-  --card-accent: var(--accent, #9ac9ff);
-  --card-support: var(--positive, #8ce1c5);
-  --card-risk: var(--warning, #f6cd90);
+  --card-surface: #1a2b44;
+  --card-base: #132033;
+  --card-text: var(--txt, #e8eef8);
+  --card-muted: var(--mut, #97a6bc);
+  --card-line: var(--line, rgba(140,180,255,.10));
+  --card-panel: var(--inset, #0c1526);
+  --card-accent: var(--acc-hi, #78b3e2);
+  --card-support: #60be99;
+  --card-risk: #dfb160;
   --pick-color: var(--card-support);
   --pick-track: color-mix(in srgb, var(--pick-color) 65%, white);
   --card-gutter: clamp(.85rem, 2.7vw, 1.25rem);
@@ -39,11 +39,10 @@
   container-type: inline-size;
   min-width: 0;
   padding: var(--card-gutter);
-  border: 1px solid #334664;
-  border-radius: 1rem;
-  background:
-    radial-gradient(ellipse at 100% 0, #253f653d, transparent 55%),
-    linear-gradient(150deg, var(--card-surface), var(--card-base) 80%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #1a2b44 0%, #132033 100%);
+  box-shadow: var(--shadow);
   color: var(--card-text);
   font-size: .875rem;
   line-height: 1.45;
@@ -54,16 +53,16 @@
 .matchup-card.is-chat-result {
   --card-gutter: clamp(.72rem, 2.5vw, 1.1rem);
   gap: .65rem;
-  border-color: #43618a;
-  border-radius: 1rem 1rem 1rem .45rem;
-  box-shadow: 0 5px 15px #050c1a36;
+  border-color: var(--line2);
+  border-radius: 20px 20px 20px 8px;
+  box-shadow: var(--shadow);
 }
 
 .is-chat-result > .matchup-head { padding-bottom: .5rem; }
 
 .is-chat-result > .matchup-offer {
   padding: .52rem .68rem;
-  background: #7babef12;
+  background: var(--inset);
 }
 
 .matchup-quick {
@@ -87,27 +86,28 @@
 }
 
 .matchup-quick .button {
-  min-height: 39px;
-  padding: .4rem .65rem;
-  border-color: #7598c45e;
-  border-radius: .55rem;
-  background: #87baff0f;
-  color: var(--card-accent);
-  font-size: .79rem;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-color: var(--line2);
+  border-radius: 999px;
+  background: var(--card2);
+  color: var(--txt2);
+  font-size: 12.5px;
+  font-weight: 550;
   line-height: 1.25;
   text-align: left;
   white-space: normal;
 }
 
-.matchup-quick .button:hover { background: #8dbaff25; }
+.matchup-quick .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(59,130,246,.5); }
 
 .matchup-quick .button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: transparent;
+  background: linear-gradient(180deg, #4784f2, #1d4ed8);
+  color: #fff;
 }
 
-.matchup-quick .button.primary:hover { background: var(--highlight); }
+.matchup-quick .button.primary:hover { background: linear-gradient(180deg, #6ea4ff, #2563eb); color: #fff; }
 
 .matchup-card > .matchup-disclosure {
   min-width: 0;
@@ -239,7 +239,7 @@
 
 .matchup-team-text > strong {
   margin: 0;
-  font: 780 1.025rem/1.2 Manrope, sans-serif;
+  font: 650 1.025rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.026em;
 }
 
@@ -279,7 +279,7 @@
 }
 
 .matchup-ring-label > :is(strong, b) {
-  font: 800 1.45rem/1 Manrope, sans-serif;
+  font: 650 1.35rem/1 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.045em;
 }
 
@@ -295,9 +295,9 @@
   justify-content: space-between;
   gap: .55rem .8rem;
   padding: .65rem .75rem;
-  border: 1px solid #769dcc45;
-  border-radius: .65rem;
-  background: #7babef14;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--inset);
 }
 
 .matchup-offer > :first-child { min-width: 0; }
@@ -310,7 +310,7 @@
 
 .matchup-offer h3 {
   margin: .12rem 0 0;
-  font: 780 .98rem/1.25 Manrope, sans-serif;
+  font: 650 .98rem/1.25 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.015em;
 }
 
@@ -318,11 +318,11 @@
   flex: none;
   margin-left: auto;
   padding: .28rem .65rem;
-  border: 1px solid #9ac9ff58;
+  border: 1px solid rgba(59,130,246,.35);
   border-radius: 999px;
-  background: #9ac9ff15;
-  color: #bddeff;
-  font: 800 1rem/1.15 Manrope, sans-serif;
+  background: var(--acc-dim);
+  color: var(--acc-hi);
+  font: 650 1rem/1.15 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -351,7 +351,7 @@
 
 .matchup-stats dd {
   margin: .2rem 0 0;
-  font: 780 .97rem/1.2 Manrope, sans-serif;
+  font: 650 .97rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -611,25 +611,29 @@ table.matchup-books {
 .matchup-floor { color: var(--card-muted); }
 
 .matchup-actions .button {
-  min-height: 39px;
+  min-height: 36px;
   max-width: 100%;
-  padding: .45rem .66rem;
-  border-color: #7893b469;
-  background: #ffffff0a;
-  color: var(--card-accent);
-  font-size: .8rem;
+  padding: 7px 14px;
+  border-color: var(--line2);
+  border-radius: 999px;
+  background: var(--card2);
+  color: var(--txt2);
+  font-size: 13px;
+  font-weight: 550;
   text-align: left;
 }
 
-.matchup-actions .button:hover { background: #ffffff19; }
+.matchup-actions .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(59,130,246,.5); }
 
 .matchup-actions .button.primary {
-  border-color: #b3d4fb;
-  background: #b3d4fb;
-  color: #122238;
+  border-color: transparent;
+  background: linear-gradient(180deg, #4784f2, #1d4ed8);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(37,99,235,.65);
 }
 
-.matchup-actions .button.primary:hover { background: #d2e7ff; }
+.matchup-actions .button.primary:hover { background: linear-gradient(180deg, #6ea4ff, #2563eb); color: #fff; }
 
 @container (max-width: 23rem) {
   .matchup-ring { width: 4.9rem; }

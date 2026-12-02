@@ -2,14 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#0a1221">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Verdict">
+  <meta name="theme-color" content="#1e4bb8">
   <meta name="description" content="Compare current sportsbook odds, research matchups, and track practice bets in Verdict.">
   <title>Verdict | Sports Research</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23a3c8ff'/%3E%3Cpath d='m10 30 9-9 6 6 12-13m-8 0h8v8' fill='none' stroke='%230e2038' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./workspaces.css">
   <link rel="stylesheet" href="./chat.css">

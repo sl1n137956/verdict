@@ -21,8 +21,8 @@
 }
 
 .ws-page-head h1 {
-  font: 800 clamp(1.75rem, 3vw, 2.2rem)/1.1 Manrope, sans-serif;
-  letter-spacing: -.045em;
+  font: 650 22px/1.15 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.02em;
 }
 
 .ws-page-head p,
@@ -36,7 +36,7 @@
 
 .ws-page h2,
 .ws-ticket h2 {
-  font: 800 1.04rem/1.25 Manrope, sans-serif;
+  font: 650 16px/1.25 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.02em;
 }
 
@@ -51,21 +51,21 @@
 .ws-switch,
 .ws-quiet,
 .ws-import-link {
-  min-height: 35px;
+  min-height: 32px;
   border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: .875rem;
-  font-weight: 750;
+  background: rgba(255,255,255,.02);
+  color: var(--mut);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 550;
 }
 
 .ws-switch:hover,
 .ws-switch.is-active {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--surface));
-  color: var(--accent);
+  background: var(--acc-dim);
+  border-color: rgba(59,130,246,.45);
+  color: var(--acc-hi);
 }
 
 .ws-quiet,
@@ -100,10 +100,10 @@
 .ws-ticket-empty {
   display: grid;
   justify-items: center;
-  padding: 18px 12px 16px;
-  background: color-mix(in srgb, var(--accent-soft) 25%, var(--surface));
-  border: 1px dashed var(--line);
-  border-radius: 10px;
+  padding: 22px 14px 18px;
+  background: radial-gradient(500px 180px at 50% 0, rgba(59,130,246,.10), transparent 70%), rgba(255,255,255,.015);
+  border: 1px dashed var(--line2);
+  border-radius: var(--r);
   margin-top: 14px;
   text-align: center;
 }
@@ -144,14 +144,14 @@
 .ws-ticket-legs li {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 23px;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 1px solid var(--line);
-  background: var(--surface-raised);
-  border-radius: 8px;
-  padding: 8px;
-  font-size: .875rem;
+  background: var(--inset);
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 13.5px;
   overflow-wrap: anywhere;
 }
 
@@ -164,9 +164,11 @@
 }
 
 .ws-ticket-price {
-  font-size: .84rem;
-  color: var(--accent);
-  font-weight: 800;
+  font-size: 15px;
+  color: var(--acc-hi);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
 }
 
 .ws-leg-remove {
@@ -229,9 +231,9 @@
   gap: 11px;
 }
 
-.ws-stat { padding: 15px; }
-.ws-stat h2 { color: var(--muted); font-size: .875rem; }
-.ws-stat > strong { display: block; font: 800 1.58rem/1.1 Manrope, sans-serif; margin-top: 8px; overflow-wrap: anywhere; }
+.ws-stat { padding: 13px 14px; border-radius: 12px; background: linear-gradient(180deg, #17263b, #132033); }
+.ws-stat h2 { color: var(--mut); font-size: 10.5px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.ws-stat > strong { display: block; font: 650 22px/1.15 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-top: 3px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ws-positive { color: var(--positive); }
 .ws-negative,
 .ws-error { color: var(--negative); }
@@ -240,7 +242,7 @@
 .ws-record-panel,
 .ws-form-panel { padding: 16px; min-width: 0; }
 .ws-record-panel .ws-switch { min-height: 32px; }
-.ws-record-list { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.ws-record-list { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.015); }
 .ws-record { padding: 12px; }
 .ws-record + .ws-record { border-top: 1px solid var(--line); }
 .ws-record-top > div { display: grid; gap: 4px; }
@@ -260,20 +262,23 @@
 .ws-status {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  border-radius: 6px;
-  padding: 3px 7px;
-  background: var(--accent-soft);
-  color: var(--muted);
-  font-size: .78rem;
-  font-weight: 750;
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255,255,255,.03);
+  color: var(--mut);
+  border: 1px solid var(--line2);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .09em;
+  text-transform: uppercase;
 }
 
 .ws-status.ws-won { color: var(--positive); background: var(--positive-soft); }
 .ws-status.ws-lost { color: var(--negative); background: var(--negative-soft); }
 .ws-status.ws-open { color: var(--warning); background: var(--warning-soft); }
 .ws-empty-state { padding: 30px 10px; text-align: center; }
-.ws-empty-state h3 { font: 750 1rem/1.4 Manrope, sans-serif; }
+.ws-empty-state h3 { font: 750 1rem/1.4 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 .ws-empty-state p { font-size: .875rem; }
 
 .ws-form-panel form { display: grid; gap: 12px; margin-top: 14px; }
@@ -285,24 +290,20 @@
 .ws-form-panel select,
 .ws-record select {
   width: 100%;
-  min-height: 38px;
-  border: 1px solid var(--line);
-  color: var(--text);
-  background: var(--dark);
-  padding: 7px 9px;
-  border-radius: 8px;
-  font-size: .875rem;
+  min-height: 40px;
+  border: 1px solid var(--line2);
+  color: var(--txt);
+  background-color: var(--inset);
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 14px;
 }
 
 .ws-form-panel textarea { resize: vertical; }
 .ws-form-panel select,
 .ws-record select {
   appearance: none;
-  padding-right: 29px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: right 13px center, right 8px center;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
+  padding-right: 42px;
 }
 
 @media (max-width: 780px) {
