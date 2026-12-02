@@ -663,7 +663,9 @@ table.matchup-books {
   transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
 }
 
-.matchup-card.is-pick-compact.is-expanded { cursor: default; }
+.matchup-card.is-pick-compact.is-expanded { cursor: pointer; }
+.is-pick-compact.is-expanded .research-pick-more { cursor: default; }
+.is-pick-compact.is-expanded .research-pick-more :is(a, button, summary) { cursor: pointer; }
 .matchup-pick-header { min-width: 0; }
 .research-slate-note {
   display: flex;
@@ -729,7 +731,8 @@ table.matchup-books {
   cursor: pointer;
 }
 
-.matchup-card-hit:focus { outline: none; }
+.matchup-card .matchup-card-hit:focus,
+.matchup-card .matchup-card-hit:focus-visible { outline: none; }
 
 .is-pick-compact .matchup-quick .chat-actions,
 .is-pick-compact .matchup-quick .button,
@@ -780,15 +783,20 @@ table.matchup-books {
 
 .research-pick-more {
   display: grid;
-  grid-template-rows: 0fr;
+  grid-template-rows: 1fr;
   min-width: 0;
-  opacity: 0;
-  transition: grid-template-rows .24s ease, opacity .2s ease;
+  opacity: 1;
 }
 
-.is-pick-compact:not(.is-expanded) .research-pick-more { margin-top: -.55rem; }
+.is-pick-compact:not(.is-expanded) .research-pick-more,
+.research-pick-more[hidden] {
+  display: none;
+}
 
 .is-pick-compact.is-expanded .research-pick-more {
+  position: relative;
+  z-index: 2;
+  display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
 }
@@ -804,9 +812,7 @@ table.matchup-books {
 .is-expanded .research-pick-more-inner { overflow: visible; }
 .is-expanded .matchup-stats > div { min-height: 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  .research-pick-more { transition: none; }
-}
+.matchup-floor { margin: 0; }
 
 .research-pick-section {
   display: grid;

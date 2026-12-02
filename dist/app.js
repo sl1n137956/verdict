@@ -754,12 +754,7 @@ function chatReply(turn) {
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
-  const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label"><strong>Model play of the day</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
-  const fallbackWarning = answer.lean
-    ? `<p class="verdict-fallback-warning">This play didn't clear the model's strict top-tier bar, but right now it's the best available lock of the day based on the model.</p>`
-    : '';
-  if (cards) return `${ticket || quotedPayout ? message : ''}${modelTag}${fallbackWarning}${cards}`;
+  if (cards) return `${ticket || quotedPayout ? message : ''}${cards}`;
 
   const notes = [
     context ? `<p>${e(context)}</p>` : '',
@@ -1176,7 +1171,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
   }
   const entries = matchupEntries(turn.answer?.related);
   if (state.page === 'research') {
-    for (const { game } of turn.answer?.ticket ? entries : entries.slice(0, 1)) void refreshMatchupContext(turn, game);
+    for (const { game } of entries) void refreshMatchupContext(turn, game);
   }
   void addOllamaReply(turn);
 }
@@ -1449,7 +1444,10 @@ function setResearchPickExpanded(card, open) {
   else turn.matchupPanels.delete(key);
   card.classList.toggle('is-expanded', open);
   const more = card.querySelector('.research-pick-more');
-  if (more) more.inert = !open;
+  if (more) {
+    more.hidden = !open;
+    more.inert = !open;
+  }
   const cue = open ? 'Hide details' : 'Details';
   const label = (card.getAttribute('aria-label') || 'this pick').replace(/ research$/, '');
   const detailsButton = card.querySelector('.matchup-details-cue');
@@ -1487,10 +1485,8 @@ document.addEventListener('click', (event) => {
   if (pickCard) {
     const toggle = event.target.closest('[data-research-pick-toggle]');
     const interactive = event.target.closest('a, button, input, textarea, select, summary, label');
-    const expanded = pickCard.classList.contains('is-expanded');
-    if (interactive && !toggle) event.stopPropagation();
-    else if (!expanded || toggle || event.target.closest('.matchup-pick-header')) {
-      setResearchPickExpanded(pickCard, !expanded);
+    if (!(interactive && !toggle)) {
+      setResearchPickExpanded(pickCard, !pickCard.classList.contains('is-expanded'));
       return;
     }
   }
