@@ -1,0 +1,189 @@
+const BOARD_ORIGIN = 'https://oddslink.app';
+const SPORTS = new Set(['nba', 'nfl', 'mlb', 'nhl', 'soccer', 'ncaaf', 'ncaab', 'wnba', 'mma', 'tennis']);
+const CACHE_SECONDS = 25;
+const TIMEOUT_MS = 10_000;
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+const snapshots = new Map();
+const predictionSnapshots = new Map();
+
+const JSON_HEADERS = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'private, no-store',
+  'x-content-type-options': 'nosniff',
+};
+
+function error(message, status, retryAfter) {
+  const headers = { ...JSON_HEADERS };
+  if (retryAfter) headers['retry-after'] = String(retryAfter);
+  return new Response(JSON.stringify({ error: message }), { status, headers });
+}
+
+function snapshotResponse(body) {
+  return new Response(body, {
+    headers: { ...JSON_HEADERS, 'cache-control': 'private, max-age=10' },
+  });
+}
+
+async function readSnapshot(response, sport) {
+  if (!response.body || Number(response.headers.get('content-length')) > MAX_BODY_BYTES) {
+    throw new Error('Missing or oversized odds response.');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const chunks = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BODY_BYTES) throw new Error('Oversized odds response.');
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+  } catch (cause) {
+    await reader.cancel().catch(() => {});
+    throw cause;
+  } finally {
+    reader.releaseLock();
+  }
+
+  chunks.push(decoder.decode());
+  const body = chunks.join('');
+  const data = JSON.parse(body);
+  if (data?.sport_key !== sport || !Array.isArray(data.fixtures) || !Number.isFinite(Date.parse(data.generated_at))) {
+    throw new Error('Unexpected odds response.');
+  }
+  return body;
+}
+
+async function serveOdds(url) {
+  const [sport, ...duplicates] = url.searchParams.getAll('sport');
+  if (!SPORTS.has(sport) || duplicates.length) {
+    return error('Choose a supported sport for the odds board.', 400);
+  }
+
+  const current = snapshots.get(sport);
+  if (current?.expiresAt > Date.now()) {
+    if (current.body) return snapshotResponse(current.body);
+    return error(current.message, current.status, Math.ceil((current.expiresAt - Date.now()) / 1000));
+  }
+  if (current?.refreshing) {
+    return error('This odds board is refreshing. Try again in a moment.', 503, 2);
+  }
+
+  snapshots.set(sport, { refreshing: true });
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  let upstreamStatus;
+  try {
+    const upstream = await fetch(`${BOARD_ORIGIN}/v1/public/board/${sport}`, {
+      headers: { accept: 'application/json' },
+      redirect: 'manual',
+      signal,
+    });
+    upstreamStatus = upstream.status;
+    if (upstreamStatus === 429) {
+      await upstream.body?.cancel().catch(() => {});
+      const delay = Number(upstream.headers.get('retry-after'));
+      const retryAfter = Number.isInteger(delay) && delay > 0 ? Math.min(delay, 120) : 15;
+      const message = 'OddsLink is limiting requests. Try again shortly.';
+      snapshots.set(sport, { expiresAt: Date.now() + retryAfter * 1000, message, status: 429 });
+      return error(message, 429, retryAfter);
+    }
+    if (!upstream.ok) {
+      console.warn('OddsLink response was unavailable', sport, upstreamStatus);
+      await upstream.body?.cancel().catch(() => {});
+      return error('OddsLink is temporarily unavailable. Try refreshing shortly.', 502);
+    }
+
+    const body = await readSnapshot(upstream, sport);
+    snapshots.set(sport, { body, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
+    return snapshotResponse(body);
+  } catch (cause) {
+    console.warn('OddsLink request failed', sport, upstreamStatus ?? 'request', cause.message);
+    return signal.aborted
+      ? error('OddsLink took too long to respond. Try refreshing shortly.', 504)
+      : error('Could not read the OddsLink board. Try refreshing shortly.', 502);
+  } finally {
+    if (snapshots.get(sport)?.refreshing) snapshots.delete(sport);
+  }
+}
+
+async function servePredictions(url) {
+  const [sport = 'all', ...extraSports] = url.searchParams.getAll('sport');
+  const teams = url.searchParams.getAll('team').map(value => value.trim());
+  if ((sport !== 'all' && !SPORTS.has(sport)) || extraSports.length || teams.length > 2
+      || teams.some(team => !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’&()-]{1,69}$/u.test(team))) {
+    return error('Choose a supported sport and up to two valid team names.', 400);
+  }
+  const key = [sport, ...teams.map(team => team.toLowerCase()).sort()].join('|');
+  const cached = predictionSnapshots.get(key);
+  if (cached?.expiresAt > Date.now()) return snapshotResponse(cached.body);
+  if (cached?.refreshing) return error('The prediction board is refreshing.', 503, 2);
+  if (predictionSnapshots.size >= 30) {
+    const oldest = [...predictionSnapshots].find(([, item]) => !item.refreshing);
+    if (!oldest) return error('The prediction board is busy.', 503, 2);
+    predictionSnapshots.delete(oldest[0]);
+  }
+  predictionSnapshots.set(key, { refreshing: true });
+  try {
+    const snapshot = await fetchPolymarket(sport, { signal: AbortSignal.timeout(9_000), teams: teams.length ? teams : undefined });
+    if (!Array.isArray(snapshot?.markets) || !Number.isFinite(Date.parse(snapshot.fetchedAt))) {
+      return error('The prediction provider returned an unreadable snapshot.', 502);
+    }
+    const body = JSON.stringify(snapshot);
+    predictionSnapshots.set(key, { body, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
+    return snapshotResponse(body);
+  } catch (cause) {
+    console.warn('Polymarket read failed', cause.message);
+    return error('The prediction provider is temporarily unavailable.', 502);
+  } finally {
+    if (predictionSnapshots.get(key)?.refreshing) predictionSnapshots.delete(key);
+  }
+}
+
+function decodeAsset({ text, base64 }) {
+  if (text !== undefined) return text;
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(base64);
+  const decoded = atob(base64);
+  const bytes = new Uint8Array(decoded.length);
+  for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+  return bytes;
+}
+
+function serveAsset(path, method) {
+  const route = path === '/' ? '/index.html' : path;
+  if (!Object.hasOwn(EMBEDDED_ASSETS, route)) {
+    return new Response('Page not found', { status: 404 });
+  }
+
+  const asset = EMBEDDED_ASSETS[route];
+  const cacheControl = route.startsWith('/vendor/ocr/') ? 'private, max-age=86400' : 'private, no-cache';
+  return new Response(method === 'HEAD' ? null : decodeAsset(asset), {
+    headers: {
+      'content-type': asset.type,
+      'cache-control': cacheControl,
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/research-ai') return handleResearchAi(request, env);
+    if (url.pathname === '/api/matchup-context') return handleMatchupContext(request);
+    if (url.pathname === '/api/odds' || url.pathname === '/api/predictions') {
+      if (request.method !== 'GET') {
+        const response = error('Use GET to read market prices.', 405);
+        response.headers.set('allow', 'GET');
+        return response;
+      }
+      return url.pathname === '/api/odds' ? serveOdds(url) : servePredictions(url);
+    }
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      return serveAsset(url.pathname, request.method);
+    }
+    return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  },
+};

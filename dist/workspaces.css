@@ -1,0 +1,316 @@
+.ws-page {
+  display: grid;
+  gap: 17px;
+}
+
+.ws-page-head,
+.ws-section-head,
+.ws-ticket-head,
+.ws-record-top,
+.ws-record-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.ws-page-head {
+  align-items: flex-end;
+  margin: 2px 0 4px;
+}
+
+.ws-page-head h1 {
+  font: 800 clamp(1.75rem, 3vw, 2.2rem)/1.1 Manrope, sans-serif;
+  letter-spacing: -.045em;
+}
+
+.ws-page-head p,
+.ws-empty-state p {
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.ws-page-head p { font-size: .92rem; }
+
+.ws-page h2,
+.ws-ticket h2 {
+  font: 800 1.04rem/1.25 Manrope, sans-serif;
+  letter-spacing: -.02em;
+}
+
+.ws-action-row,
+.ws-switches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ws-switch,
+.ws-quiet,
+.ws-import-link {
+  min-height: 35px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.ws-switch:hover,
+.ws-switch.is-active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--surface));
+  color: var(--accent);
+}
+
+.ws-quiet,
+.ws-import-link {
+  color: var(--accent);
+  border-color: transparent;
+  padding-inline: 4px;
+  background: transparent;
+}
+
+.ws-quiet:hover,
+.ws-import-link:hover {
+  text-decoration: underline;
+}
+
+.ws-ticket { padding: 15px; }
+
+.ws-ticket-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.ws-ticket-head p,
+.ws-ticket-empty p,
+.ws-ticket-note {
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+
+.ws-ticket-empty {
+  display: grid;
+  justify-items: center;
+  padding: 18px 12px 16px;
+  background: color-mix(in srgb, var(--accent-soft) 25%, var(--surface));
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  margin-top: 14px;
+  text-align: center;
+}
+
+.ws-ticket-placeholder {
+  border-radius: 6px;
+  width: 33px;
+  height: 39px;
+  padding: 7px;
+  display: grid;
+  justify-items: start;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface));
+  background: var(--accent-soft);
+  margin-bottom: 8px;
+}
+
+.ws-ticket-placeholder i {
+  width: 15px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.ws-ticket-placeholder i:last-child { width: 10px; }
+.ws-ticket-empty strong { font-size: .875rem; }
+.ws-ticket-empty p { margin-top: 3px; }
+.ws-import-link { display: block; margin-top: 6px; }
+
+.ws-ticket-legs {
+  list-style: none;
+  padding: 0;
+  margin: 11px 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ws-ticket-legs li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 23px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.ws-ticket-legs small,
+.ws-stat small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: .78rem;
+}
+
+.ws-ticket-price {
+  font-size: .84rem;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.ws-leg-remove {
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  min-height: 27px;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.ws-leg-remove:hover { background: var(--accent-soft); color: var(--text); }
+
+.ws-ticket-stake,
+.ws-ticket-math > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ws-ticket-stake label,
+.ws-ticket-math dt { color: var(--muted); font-size: .85rem; }
+
+.ws-ticket-stake > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 104px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.ws-ticket-stake input {
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  font-weight: 750;
+}
+
+.ws-ticket-stake input::-webkit-inner-spin-button { appearance: none; }
+.ws-ticket-math { margin: 12px 0 0; display: grid; gap: 8px; }
+.ws-ticket-math dd { margin: 0; font-size: .875rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ws-ticket-math .ws-ticket-payout { padding-top: 8px; border-top: 1px solid var(--line); }
+.ws-ticket-payout dd { font-size: 1.06rem; color: var(--accent); }
+.ws-ticket .ws-ticket-save { width: 100%; margin-top: 12px; }
+.ws-ticket-note { font-size: .78rem; }
+.ws-ticket-confirmed { margin-top: 9px; color: var(--positive); font-size: .85rem; font-weight: 750; }
+
+.ws-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.ws-stat { padding: 15px; }
+.ws-stat h2 { color: var(--muted); font-size: .875rem; }
+.ws-stat > strong { display: block; font: 800 1.58rem/1.1 Manrope, sans-serif; margin-top: 8px; overflow-wrap: anywhere; }
+.ws-positive { color: var(--positive); }
+.ws-negative,
+.ws-error { color: var(--negative); }
+.ws-error { margin: 0; font-size: .875rem; }
+.ws-ticket .ws-error { margin-top: 6px; }
+.ws-record-panel,
+.ws-form-panel { padding: 16px; min-width: 0; }
+.ws-record-panel .ws-switch { min-height: 32px; }
+.ws-record-list { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.ws-record { padding: 12px; }
+.ws-record + .ws-record { border-top: 1px solid var(--line); }
+.ws-record-top > div { display: grid; gap: 4px; }
+.ws-record-top > div span, .ws-record p { color: var(--muted); font-size: .83rem; }
+.ws-record-top strong,
+.ws-record ul,
+.ws-record p { overflow-wrap: anywhere; }
+.ws-record ul { list-style: none; padding: 0; margin: 7px 0 3px; display: grid; gap: 4px; font-size: .86rem; }
+.ws-record li span { color: var(--muted); }
+.ws-record p { margin-top: 7px; }
+.ws-record-bottom { margin-top: 7px; color: var(--muted); font-size: .85rem; }
+.ws-record-bottom strong { padding-left: 4px; color: var(--text); }
+.ws-record-bottom strong.ws-negative { color: var(--negative); }
+.ws-record-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ws-record-actions select { max-width: 102px; }
+
+.ws-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.ws-status.ws-won { color: var(--positive); background: var(--positive-soft); }
+.ws-status.ws-lost { color: var(--negative); background: var(--negative-soft); }
+.ws-status.ws-open { color: var(--warning); background: var(--warning-soft); }
+.ws-empty-state { padding: 30px 10px; text-align: center; }
+.ws-empty-state h3 { font: 750 1rem/1.4 Manrope, sans-serif; }
+.ws-empty-state p { font-size: .875rem; }
+
+.ws-form-panel form { display: grid; gap: 12px; margin-top: 14px; }
+.ws-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ws-form-panel label { display: grid; gap: 5px; font-size: .875rem; font-weight: 750; }
+.ws-form-panel label small { font-size: .78rem; color: var(--muted); font-weight: 500; }
+.ws-form-panel input,
+.ws-form-panel textarea,
+.ws-form-panel select,
+.ws-record select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--dark);
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: .875rem;
+}
+
+.ws-form-panel textarea { resize: vertical; }
+.ws-form-panel select,
+.ws-record select {
+  appearance: none;
+  padding-right: 29px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 13px center, right 8px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 780px) {
+  .ws-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .ws-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .ws-record-actions { width: 100%; }
+  .ws-stat { padding: 11px; }
+}

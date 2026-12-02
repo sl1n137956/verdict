@@ -1,0 +1,123 @@
+import { createServer } from 'node:http';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { Readable } from 'node:stream';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+const clientRoot = join(projectRoot, 'dist');
+const MIME_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.gz': 'application/gzip',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp',
+};
+
+async function collectFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const results = await Promise.all(entries.map((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return collectFiles(path);
+    if (!entry.isFile()) throw new Error(`Cannot bundle non-file asset ${path}.`);
+    return path;
+  }));
+  return results.flat();
+}
+
+async function build(outputRoot) {
+  if (outputRoot === resolve(projectRoot) || outputRoot === clientRoot || outputRoot.startsWith(clientRoot + sep)) {
+    throw new Error('Choose a staging directory outside the project root and client directory.');
+  }
+
+  const manifestPath = '.openai/hosting.json';
+  const manifest = JSON.parse(await readFile(join(projectRoot, manifestPath), 'utf8'));
+  delete manifest.static;
+  const assets = {};
+  const files = (await collectFiles(clientRoot)).sort();
+  for (const path of files) {
+    const type = MIME_TYPES[extname(path)];
+    if (!type) throw new Error(`No content type defined for ${path}.`);
+    const route = '/' + relative(clientRoot, path).split(sep).join('/');
+    const bytes = await readFile(path);
+    assets[route] = type.startsWith('text/') ? { type, text: bytes.toString('utf8') } : { type, base64: bytes.toString('base64') };
+  }
+  if (!Object.hasOwn(assets, '/index.html')) throw new Error('Missing client index.html.');
+
+  const workerPath = join(outputRoot, 'dist/server/index.js');
+  const manifestOutput = join(outputRoot, manifestPath);
+  const [source, predictionSource, ollamaSource, matchupSource] = await Promise.all([
+    readFile(join(projectRoot, 'worker/index.js'), 'utf8'),
+    readFile(join(projectRoot, 'worker/polymarket.js'), 'utf8'),
+    readFile(join(projectRoot, 'worker/ollama.js'), 'utf8'),
+    readFile(join(clientRoot, 'matchup-context.js'), 'utf8'),
+  ]);
+  // The hosted artifact has a single Worker entry point. Keep provider internals scoped.
+  const scopedSource = (entry, code) =>
+    `const ${entry} = (() => {\n${code.replace(/^export (?=(?:async )?function |const )/gm, '')}\nreturn ${entry};\n})();\n`;
+  const bundle = `const EMBEDDED_ASSETS = ${JSON.stringify(assets)};\n`
+    + scopedSource('fetchPolymarket', predictionSource)
+    + scopedSource('handleResearchAi', ollamaSource)
+    + scopedSource('handleMatchupContext', matchupSource)
+    + source;
+  await Promise.all([mkdir(dirname(workerPath), { recursive: true }), mkdir(dirname(manifestOutput), { recursive: true })]);
+  await Promise.all([
+    writeFile(workerPath, bundle),
+    writeFile(manifestOutput, JSON.stringify(manifest, null, 2) + '\n'),
+  ]);
+  console.log(`Built ${workerPath} with ${files.length} assets (${gzipSync(bundle).length.toLocaleString()} bytes gzip).`);
+  return workerPath;
+}
+
+async function serve(workerPath, port) {
+  const { default: worker } = await import(pathToFileURL(workerPath));
+  const origin = `http://127.0.0.1:${port}`;
+  const runtime = {
+    VERDICT_OLLAMA_LOCAL: true,
+    VERDICT_OLLAMA_URL: process.env.VERDICT_OLLAMA_URL ?? process.env.LINECRAFT_OLLAMA_URL ?? 'http://127.0.0.1:11434',
+    VERDICT_OLLAMA_TOKEN: process.env.VERDICT_OLLAMA_TOKEN ?? process.env.LINECRAFT_OLLAMA_TOKEN,
+    VERDICT_OLLAMA_MODEL: process.env.VERDICT_OLLAMA_MODEL ?? process.env.LINECRAFT_OLLAMA_MODEL,
+  };
+  const server = createServer(async (incoming, outgoing) => {
+    try {
+      const path = incoming.url?.startsWith('/') ? incoming.url : '/';
+      const method = incoming.method ?? 'GET';
+      const headers = new Headers();
+      if (typeof incoming.headers['content-type'] === 'string') headers.set('content-type', incoming.headers['content-type']);
+      if (typeof incoming.headers['content-length'] === 'string') headers.set('content-length', incoming.headers['content-length']);
+      const abort = new AbortController();
+      outgoing.on('close', () => abort.abort());
+      const request = new Request(origin + path, {
+        method,
+        headers,
+        signal: abort.signal,
+        ...(!['GET', 'HEAD'].includes(method) ? { body: Readable.toWeb(incoming), duplex: 'half' } : {}),
+      });
+      const response = await worker.fetch(request, runtime);
+      outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+      if (response.body) await pipeline(Readable.fromWeb(response.body), outgoing);
+      else outgoing.end();
+    } catch (error) {
+      if (outgoing.headersSent || outgoing.destroyed) outgoing.destroy(error);
+      else {
+        outgoing.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+        outgoing.end('Could not serve this request.');
+      }
+    }
+  });
+  server.listen(port, '127.0.0.1', () => console.log(`Verdict is running at ${origin}.`));
+}
+
+const [outputDirectory, command, argument] = process.argv.slice(2);
+if (!outputDirectory || (command && command !== '--serve')) {
+  throw new Error('Usage: node scripts/build.mjs <staging-directory> [--serve [port]]');
+}
+const port = argument === undefined ? 8787 : Number(argument);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Enter a port from 1 through 65535.');
+const workerPath = await build(resolve(outputDirectory));
+if (command === '--serve') await serve(workerPath, port);
