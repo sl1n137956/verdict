@@ -133,6 +133,7 @@
 
 .matchup-deep > .matchup-card-stack { margin-top: 0; }
 .matchup-deep > .matchup-section { margin-block: 0; }
+.matchup-research-body { display: grid; gap: .75rem; min-width: 0; padding-bottom: .4rem; }
 
 .matchup-deep :is(p, li, td, th) { overflow-wrap: anywhere; }
 

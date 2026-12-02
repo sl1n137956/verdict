@@ -563,10 +563,11 @@ async function refreshMatchupContext(turn, game) {
   updateChatReply(turn);
 }
 
-function chatDisclosure(turn, label, content, card = false) {
+function chatDisclosure(turn, label, content, card = false, index = 0) {
   if (!content) return '';
   const classes = card ? 'chat-market-details matchup-section matchup-disclosure' : 'chat-market-details';
-  return `<details class="${classes}" data-chat-details="${turn.id}"${turn.detailsOpen ? ' open' : ''}>
+  const open = index ? turn.matchupPanels?.has(index + ':sources') : turn.detailsOpen;
+  return `<details class="${classes}" data-chat-details="${turn.id}"${index ? ` data-chat-index="${index}"` : ''}${open ? ' open' : ''}>
     <summary>${label}</summary><div class="${card ? 'matchup-deep' : 'chat-market-content'}">${content}</div>
   </details>`;
 }
@@ -602,15 +603,15 @@ function chatReply(turn) {
   const cards = renderMatchupCards(entries, {
     books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
     action: matchupAction, panels: turn.matchupPanels, showAll: Boolean(ticket),
-    disclose: stats => {
-      const notes = [
+    disclose: (prices, research, index) => {
+      const notes = index ? '' : [
         ai?.text && ai.text !== summary ? `<p class="chat-reply-text">${e(ai.text)}</p>` : '',
-        `<p>${e(summary)}</p>`, chatPoints(points),
+        ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
       ].join('');
-      return chatDisclosure(turn, 'Odds and sources', `${stats}
-        <details class="matchup-section" data-matchup-panel="notes"${turn.matchupPanels?.has('0:notes') ? ' open' : ''}>
-          <summary>Research notes</summary><div class="matchup-notes">${notes}</div>
-        </details>${credits}`, true);
+      return chatDisclosure(turn, 'Odds and sources', `${prices}
+        <details class="matchup-section" data-matchup-panel="research"${turn.matchupPanels?.has(index + ':research') ? ' open' : ''}>
+          <summary>Matchup research</summary><div class="matchup-research-body">${research}${notes ? `<div class="matchup-notes">${notes}</div>` : ''}</div>
+        </details>${index ? source : credits}`, true, index);
     },
   });
   const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p></div>`;
@@ -717,7 +718,7 @@ function updateChatReply(turn) {
   const thread = $app.querySelector('#chat-thread');
   if (!reply || !thread) return;
   const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
-  const details = reply.querySelector?.('details');
+  const panels = Array.from(reply.querySelectorAll?.('[data-chat-details]') ?? [reply.querySelector?.('details')].filter(Boolean));
   const active = document.activeElement;
   let focusedControl;
   if (reply.contains?.(active)) {
@@ -728,17 +729,31 @@ function updateChatReply(turn) {
       else if (panel?.dataset.matchupPanel && card) {
         focusedControl = `[data-matchup-index="${CSS.escape(card.dataset.matchupIndex)}"] [data-matchup-panel="${CSS.escape(panel.dataset.matchupPanel)}"] > summary`;
       } else if (panel?.dataset.matchupPanel) focusedControl = `[data-matchup-panel="${CSS.escape(panel.dataset.matchupPanel)}"] > summary`;
-      else focusedControl = 'summary';
+      else if (active.parentElement?.dataset.chatIndex) {
+        focusedControl = `[data-chat-index="${CSS.escape(active.parentElement.dataset.chatIndex)}"] > summary`;
+      } else focusedControl = 'summary';
     }
     else {
       const key = ['price', 'parlay'].find(name => active.dataset[name]);
       if (key) focusedControl = `[data-${key}="${CSS.escape(active.dataset[key])}"]`;
     }
   }
-  if (details) turn.detailsOpen = details.open;
+  for (const details of panels) rememberChatDisclosure(turn, details);
   reply.innerHTML = chatReply(turn);
   if (focusedControl) reply.querySelector(focusedControl)?.focus({ preventScroll: true });
-  if (nearBottom && !turn.detailsOpen) scrollChat();
+  if (nearBottom && !panels.some(details => details.open)) scrollChat();
+}
+
+function rememberChatDisclosure(turn, details) {
+  const index = Number(details.dataset?.chatIndex ?? 0);
+  if (!index) {
+    turn.detailsOpen = details.open;
+    return;
+  }
+  turn.matchupPanels ??= new Set();
+  const key = index + ':sources';
+  if (details.open) turn.matchupPanels.add(key);
+  else turn.matchupPanels.delete(key);
 }
 
 function onMatchupToggle({ target }) {
@@ -746,8 +761,8 @@ function onMatchupToggle({ target }) {
   const parent = target.closest('[data-chat-details]');
   const turn = state.chat.find(item => item.id === Number(parent?.dataset.chatDetails));
   if (!turn) return;
-  let index = 0;
-  if (target === parent) turn.detailsOpen = target.open;
+  let index = Number(parent.dataset.chatIndex ?? 0);
+  if (target === parent) rememberChatDisclosure(turn, parent);
   else {
     const { matchupPanel, matchupExtra } = target.dataset;
     if (!matchupPanel && !matchupExtra) return;
@@ -757,7 +772,7 @@ function onMatchupToggle({ target }) {
     turn.matchupPanels ??= new Set();
     if (target.open) turn.matchupPanels.add(panel);
     else turn.matchupPanels.delete(panel);
-    if (matchupPanel && matchupPanel !== 'context') return;
+    if (matchupPanel && matchupPanel !== 'context' && matchupPanel !== 'research') return;
   }
   if (!target.open || !parent.open) return;
   const game = matchupEntries(turn.answer?.related)[index]?.game;
@@ -1083,7 +1098,7 @@ function render() {
   const scrollTop = previousThread?.scrollTop;
   for (const details of previousThread?.querySelectorAll?.('[data-chat-details]') ?? []) {
     const turn = state.chat.find(item => item.id === Number(details.dataset.chatDetails));
-    if (turn) turn.detailsOpen = details.open;
+    if (turn) rememberChatDisclosure(turn, details);
   }
   const body = ({
     odds, research, models: modelPage,

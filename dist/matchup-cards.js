@@ -111,14 +111,16 @@ function quoteList(evidence, index, panels) {
   return detailPanel('quotes', 'Sportsbook prices · ' + evidence.offers.length, offers, index, panels);
 }
 
-function alternateList(evidence, index, panels) {
+function alternateList(evidence, index, panels, inline = false) {
   if (!evidence.alternateLines.length) return '';
   const lines = evidence.alternateLines.map(({ label, bestOffer }) =>
     `<li><span>${escape(label)}<small>${escape(bestOffer.book.name)}</small></span><strong>${escape(formatOdds(bestOffer.odds))}</strong></li>`).join('');
-  return detailPanel('alternates', 'Alternate lines', `<ul class="matchup-books">${lines}</ul>`, index, panels);
+  const body = `<ul class="matchup-books">${lines}</ul>`;
+  return inline ? `<section class="matchup-context-group"><h4>Alternate lines</h4>${body}</section>`
+    : detailPanel('alternates', 'Alternate lines', body, index, panels);
 }
 
-function contextSection(context, entry, index, panels) {
+function contextSection(context, entry, index, panels, inline = false) {
   const { source, event, teams, notes } = context ?? {};
   const noteGroups = [['injury', 'Injury reports'], ['lineup', 'Lineups'], ['news', 'Matchup news']].flatMap(([type, label]) => {
     const items = (notes ?? []).filter(note => note.type === type && note.title);
@@ -150,10 +152,11 @@ function contextSection(context, entry, index, panels) {
       <p class="chat-source">${providerLink(source?.url, 'ESPN matchup page') || 'Source · ESPN'}</p>`
     : context === undefined ? '<p role="status">Checking matchup context…</p>'
       : '<p>ESPN matchup context is unavailable for this event.</p>';
-  return detailPanel('context', '<span aria-hidden="true">🗞️</span> Team form &amp; updates', body, index, panels);
+  return inline ? (context === null ? '' : `<section class="matchup-context-group"><h4>Team form &amp; updates</h4>${body}</section>`)
+    : detailPanel('context', '<span aria-hidden="true">🗞️</span> Team form &amp; updates', body, index, panels);
 }
 
-function renderCard(entry, books, context, action, index, panels, { disclose, scheduleFallback = false } = {}) {
+function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';
@@ -169,8 +172,10 @@ function renderCard(entry, books, context, action, index, panels, { disclose, sc
     ${marketSplit(evidence)}
     <div class="matchup-evidence">${factorPanel('support', '📊', 'Market signals', evidence.supporting)}
       ${factorPanel('risk', '⚠️', 'Risk checks', evidence.cautions)}</div>
-    ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}
-    ${quoteList(evidence, index, panels)}${alternateList(evidence, index, panels)}${contextSection(context, entry, index, panels)}`;
+    ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
+  const prices = quoteList(evidence, index, panels);
+  const alternates = alternateList(evidence, index, panels, Boolean(disclose));
+  const form = contextSection(context, entry, index, panels, Boolean(disclose));
   return `<section class="matchup-card${disclose ? ' is-chat-result' : ''}" data-matchup-index="${index}" aria-label="${escape(game.away.name)} versus ${escape(game.home.name)} research">
     ${matchupHead(game)}
     <div class="matchup-intro">
@@ -184,12 +189,17 @@ function renderCard(entry, books, context, action, index, panels, { disclose, sc
     </div>
     <div class="matchup-quick matchup-actions">${disclose && Number.isFinite(breakEven) && settlement !== 'push'
       ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : ''}${floor}</div>
-    ${disclose ? disclose(stats) : stats}
+    ${disclose ? disclose(prices, stats + alternates + form + extraResearch, index) : stats + prices + alternates + form}
   </section>`;
 }
 
 export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false }) {
   if (!entries.length) return '';
+  if (showAll && entries.length > 1) {
+    const legs = entries.map((entry, index) =>
+      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose })).join('');
+    return `<div class="matchup-card-stack" aria-label="Parlay legs">${legs}</div>`;
+  }
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {
     const index = offset + 1;
@@ -197,12 +207,9 @@ export function renderMatchupCards(entries, { books, readContext, action, panels
     return `<details class="matchup-section matchup-more" data-matchup-extra="${index}"${panels.has('extra:' + index) ? ' open' : ''}>
       <summary>${escape(entry.option.label)} · ${escape(formatOdds(entry.best.odds))}</summary>${card}</details>`;
   }).join('');
-  const lead = renderCard(first, books, readContext(first.game), action, 0, panels, { disclose: stats =>
-    disclose(stats + (more ? `<div class="matchup-card-stack">${more}</div>` : '')) });
-  if (!showAll || !rest.length) return lead;
-  const legs = rest.map((entry, offset) => renderCard(entry, books, readContext(entry.game), action, offset + 1,
-    panels, { disclose: () => '' })).join('');
-  return `<div class="matchup-card-stack" aria-label="Parlay legs">${lead}${legs}</div>`;
+  return renderCard(first, books, readContext(first.game), action, 0, panels, {
+    disclose, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
+  });
 }
 
 export function renderBoardMatchupCard(game, { entry, books = [], context, action = () => '', panels = new Set() } = {}) {
