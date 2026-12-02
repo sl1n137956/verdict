@@ -32,9 +32,12 @@ const ESPN_KIND = [
 
 export function mapPropKind(name) {
   const text = String(name || '');
-  if (/milestone/i.test(text)) return { kind: null, alt: 1 };
-  for (const [pattern, kind] of ESPN_KIND) if (pattern.test(text)) return { kind, alt: /alt|milestone/i.test(text) ? 1 : 0 };
-  return { kind: null, alt: 0 };
+  const yes = /\byes\b/i.test(text) ? 1 : 0;
+  if (/milestone/i.test(text) || yes) return { kind: null, alt: 1, yes };
+  for (const [pattern, kind] of ESPN_KIND) {
+    if (pattern.test(text)) return { kind, alt: /alt|milestone/i.test(text) ? 1 : 0, yes: 0 };
+  }
+  return { kind: null, alt: 0, yes: 0 };
 }
 
 export function propFeatures(rows, kind, line, home) {
@@ -91,6 +94,7 @@ export function anomalyCheck(segment) {
 }
 
 export function rejectPropQuote(row, main) {
+  if (row?.alt || row?.yes || row?.milestone || row?.main === false) return row?.yes ? 'yes' : 'alt';
   if (!priceOk(row.price)) return 'invalid price';
   if (row.alt && row.price > 2500) return 'alt price';
   if (row.kind === 'reb' && row.side === 'over' && row.line <= 3.5 && row.price > -200) return 'corrupt rebound milestone';
@@ -118,7 +122,9 @@ export function rejectPropQuote(row, main) {
  */
 export function decideProp(input, { paused = true, now = Date.now() } = {}) {
   const { overPrice, underPrice, feat, sport, kind, spreadRisk, b2b, lineOpen, line } = input;
-  if (input.alt || input.yes) return { verdict: 'none', reason: 'Alt and milestone lines are not picks', alt: 1, shadow: false };
+  if (input.alt || input.yes || input.milestone || input.main === false) {
+    return { verdict: 'none', reason: 'Alt and milestone lines are not picks', alt: 1, yes: input.yes ? 1 : 0, shadow: false };
+  }
   if (!propsPairOk(overPrice, underPrice)) return { verdict: 'none', reason: 'No two-way DraftKings price' };
   const fairOver = imp(overPrice) / (imp(overPrice) + imp(underPrice));
   const estOver = estimateProp(feat);
@@ -164,7 +170,7 @@ export function decideProp(input, { paused = true, now = Date.now() } = {}) {
   return {
     verdict, reason, side, pOver, pSide, fairOver, fairSide, dk, xb, estOver, inPocket,
     shadow: pausedNow && (marketPick || pocketPick) && dataOk && !skipped,
-    kind, alt: input.alt ? 1 : 0,
+    kind, alt: input.alt ? 1 : 0, yes: input.yes ? 1 : 0,
   };
 }
 

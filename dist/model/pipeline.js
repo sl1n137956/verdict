@@ -1,6 +1,6 @@
 /** Full board pipeline: fair line → factors → gates → model picks → specialists. */
 
-import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR } from './odds.js';
+import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR, chooseMainLine, pairBalance } from './odds.js';
 import { analyzeMarket } from './fair.js';
 import { buildFactors, sportOf, SPORT, injBurden } from './factors.js';
 import { judgeSide, chooseSide, factorScore } from './verdict.js';
@@ -11,10 +11,49 @@ import { applySegmentMove } from './learn.js';
 import { gameStrength, starsFromEdge, gamePlayable, playableText } from './strength.js';
 import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr } from './specialists.js';
 
+function marketOffMain(market) {
+  if (!market || market.alt || market.yes || market.milestone || market.main === false) return true;
+  return /alternate|milestone|yes[-_ ]?only/i.test(`${market.id || ''} ${market.label || ''} ${market.key || ''}`);
+}
+
+function collapsePointMarket(quotes, mk) {
+  const leftSide = mk === 'total' ? 'over' : 'home';
+  const rightSide = mk === 'total' ? 'under' : 'away';
+  const lefts = quotes[leftSide] || [];
+  const rights = quotes[rightSide] || [];
+  const pairs = [];
+  const seen = new Set();
+  for (const left of lefts) {
+    const book = left.bk || left.book;
+    if (left.point == null || !Number.isFinite(Number(left.point))) continue;
+    const opposite = mk === 'spread' ? -Number(left.point) : Number(left.point);
+    const right = rights.find(quote => (quote.bk || quote.book) === book && quote.point != null && Number(quote.point) === opposite);
+    if (!right) continue;
+    const key = `${book}|${left.point}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({
+      line: Number(left.point), balance: pairBalance(left.price, right.price), book, left, right,
+    });
+  }
+  if (!pairs.length) {
+    if (!lefts.length && !rights.length) return quotes;
+    return { ...quotes, [leftSide]: [], [rightSide]: [] };
+  }
+  const main = chooseMainLine(pairs);
+  if (!main) return { ...quotes, [leftSide]: [], [rightSide]: [] };
+  return {
+    ...quotes,
+    [leftSide]: main.pairs.map(pair => pair.left),
+    [rightSide]: main.pairs.map(pair => pair.right),
+  };
+}
+
 export function quotesFromGame(game, books = []) {
   const quotes = { ml: {}, spread: {}, total: {} };
   const names = new Map(books.map(book => [book.id, book.name]));
   for (const market of game.markets || []) {
+    if (marketOffMain(market)) continue;
     const mk = market.type === 'moneyline' ? 'ml' : market.type;
     if (!quotes[mk]) continue;
     for (const option of market.options || []) {
@@ -33,6 +72,8 @@ export function quotesFromGame(game, books = []) {
       }
     }
   }
+  quotes.spread = collapsePointMarket(quotes.spread, 'spread');
+  quotes.total = collapsePointMarket(quotes.total, 'total');
   return quotes;
 }
 

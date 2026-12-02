@@ -50,24 +50,29 @@ export function parsePlayerLog(payload, stat, now = Date.now()) {
   return [...games.values()].sort((left, right) => left.starts - right.starts);
 }
 
+function countableProp(row) {
+  return row && !row.alt && !row.yes && !row.milestone && row.main !== false;
+}
+
 export function savedPropPicks() {
   try {
     const values = JSON.parse(localStorage.getItem(storageKey));
     return Array.isArray(values) ? values.filter(row => /^\d+$/.test(row?.event) && /^\d+$/.test(row.player)
-      && Object.hasOwn(PROP_STATS, row.stat) && ['Over','Under'].includes(row.side) && Number.isFinite(row.line)) : [];
+      && Object.hasOwn(PROP_STATS, row.stat) && ['Over','Under'].includes(row.side) && Number.isFinite(row.line)
+      && countableProp(row)) : [];
   } catch { return []; }
 }
 function savePicks(picks) {
   try { localStorage.setItem(storageKey, JSON.stringify(picks)); } catch { /* Storage may be unavailable. */ }
 }
 export function summarizeUnits(picks) {
-  const priced = picks.filter(row => (row.result === 'Won' || row.result === 'Lost') && isPlayableOdds(row.odds));
+  const priced = picks.filter(row => countableProp(row) && (row.result === 'Won' || row.result === 'Lost') && isPlayableOdds(row.odds));
   const profit = priced.reduce((sum, row) => sum + (row.result === 'Won' ? americanToDecimal(row.odds) - 1 : 0), 0);
   const loss = priced.filter(row => row.result === 'Lost').length;
   return { profit, loss, net: profit - loss };
 }
 
-export async function evaluatePlayerProp({ player, stat, line, track, odds }, now = Date.now()) {
+export async function evaluatePlayerProp({ player, stat, line, track, odds, alt, yes, milestone, main }, now = Date.now()) {
   player = String(player).trim();
   const espn = player.match(/^https:\/\/(?:www\.)?espn\.com\/nba\/player\/(?:gamelog\/)?_\/id\/(\d{1,10})(?:\/[^?#]*)?(?:[?#].*)?$/i);
   const id = espn?.[1] ?? (/^\d{1,10}$/.test(player) ? player : '');
@@ -76,6 +81,12 @@ export async function evaluatePlayerProp({ player, stat, line, track, odds }, no
     throw new Error('Enter a half-point line, such as 24.5.');
   }
   if (odds !== null && !isPlayableOdds(odds)) throw new Error('Use American odds of −150 or better.');
+  if (alt || yes || milestone || main === false) {
+    return {
+      id, stat, line, estimate: null, backtest: [], picks: [],
+      tracking: 'Alternate, milestone, and yes-only props are excluded from backtests and forward tests.',
+    };
+  }
   const response = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${id}/gamelog`, {
     credentials: 'omit', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8_000),
   });

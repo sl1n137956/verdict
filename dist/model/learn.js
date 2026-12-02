@@ -1,6 +1,6 @@
 /** Auto-learner decisions: games ridge gate, v131 tuner, segments, band, props, tracks. */
 
-import { units, priceBand } from './odds.js';
+import { units, priceBand, juiceDistance } from './odds.js';
 import { CAL, LEARN_SIGN } from './estimate.js';
 import { anomalyCheck, THRESHOLD_STEPS } from './props.js';
 import { BAND_LO, BAND_HI } from './gates.js';
@@ -62,10 +62,10 @@ export function learnBand(rows, current = { lo: -250, hi: null }) {
 }
 
 export function propsRetune(rows, current = 0.60, { signature = '', prevSignature = '', lastAt = 0, now = 0, force = false } = {}) {
-  const sig = signature || `${rows.length}|${rows.filter(r => r.res === 'win').length}|${Math.max(0, ...rows.map(r => r.g || 0))}`;
+  const clean = mainLineRows(rows).filter(row => row.s === 'sb' && !row.bad && row.res && row.p != null);
+  const sig = signature || `${clean.length}|${clean.filter(r => r.res === 'win').length}|${Math.max(0, ...clean.map(r => r.g || 0))}`;
   if (!force && sig === prevSignature) return { thr: current, skipped: true, signature: sig, why: 'debounce' };
   if (!force && now - lastAt < 4 * 3600 * 1000) return { thr: current, skipped: true, signature: sig, why: 'cooldown' };
-  const clean = rows.filter(row => row.s === 'sb' && !row.bad && !row.alt && row.res && row.p != null);
   if (clean.length < 150) return { thr: current, skipped: true, signature: sig, why: 'min rows' };
   const holdN = Math.max(20, Math.ceil(clean.length * 0.3));
   const ordered = [...clean].sort((a, b) => (a.g || 0) - (b.g || 0));
@@ -196,9 +196,66 @@ export function summarizeRows(rows) {
   return { w, l, push, n, u, roi: n ? u / n : 0, hit: n ? w / n : 0 };
 }
 
+function offMain(row) {
+  return Boolean(row && (row.alt || row.yes || row.milestone || row.main === false));
+}
+
+function rowLineKey(point) {
+  const n = Number(point);
+  if (!Number.isFinite(n)) return '';
+  const rounded = Math.round((Object.is(n, -0) ? 0 : n) * 1000) / 1000;
+  return String(rounded);
+}
+
+function propRow(row) {
+  return row.b === 'props' || row.pid != null || (row.k && !row.mk);
+}
+
+/** Drop alt, yes, milestone, and every non-main spread, total, or prop rung. */
+export function mainLineRows(rows) {
+  const kept = [];
+  const groups = new Map();
+  for (const row of rows || []) {
+    if (!row || offMain(row)) continue;
+    const point = Number(row.pt ?? row.point ?? row.line);
+    const market = propRow(row) ? 'prop' : (row.mk || '');
+    const rungMarket = market === 'prop' || market === 'spread' || market === 'sp' || market === 'total';
+    if (!rungMarket || !Number.isFinite(point)) {
+      kept.push(row);
+      continue;
+    }
+    const rung = market === 'spread' || market === 'sp' ? rowLineKey(Math.abs(point)) : rowLineKey(point);
+    const key = market === 'prop'
+      ? `p|${row.ev ?? ''}|${row.pid || row.pn || row.player || ''}|${row.k || row.stat || ''}`
+      : `g|${row.ev ?? row.gameId ?? ''}|${market}`;
+    const group = groups.get(key) || new Map();
+    const cell = group.get(rung) || { point, rows: [], balance: 0, n: 0 };
+    const distance = juiceDistance(row.pr ?? row.price ?? row.lpr ?? row.odds);
+    if (Number.isFinite(distance)) {
+      cell.balance += distance;
+      cell.n += 1;
+    }
+    cell.rows.push(row);
+    group.set(rung, cell);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    let best = null;
+    for (const cell of group.values()) {
+      const balance = cell.n ? cell.balance / cell.n : Infinity;
+      const nearer = !best || balance < best.balance - 1e-9
+        || (Math.abs(balance - best.balance) <= 1e-9 && Math.abs(cell.point) < Math.abs(best.point));
+      if (nearer) best = { balance, point: cell.point, rows: cell.rows };
+    }
+    if (best) kept.push(...best.rows);
+  }
+  return kept;
+}
+
 export function mainRows(rows) {
-  const cm = new Set(rows.filter(row => row.ms === 'model' || row.ms === 'coord').map(row => `${row.ev}|${row.mk}|${row.sd || row.side}`));
-  return rows.filter(row => {
+  const source = mainLineRows(rows);
+  const cm = new Set(source.filter(row => row.ms === 'model' || row.ms === 'coord').map(row => `${row.ev}|${row.mk}|${row.sd || row.side}`));
+  return source.filter(row => {
     if (row.ms === 'model' || row.ms === 'coord') return false;
     const key = `${row.ev}|${row.mk}|${row.sd || row.side}`;
     if (cm.has(key) && row.ms !== 'sharp') return false;
@@ -210,13 +267,14 @@ export function mainRows(rows) {
 export function onePerBet(rows) {
   const map = new Map();
   for (const row of rows) {
-    const key = row.b === 'props' ? `p|${row.ev}|${row.pid}|${row.k}|${row.sd}|${row.pt}` : `g|${row.ev}|${row.mk}|${row.sd || row.side}`;
+    const point = row.mk === 'spread' || row.mk === 'sp' || row.mk === 'total' ? `|${row.pt ?? row.point ?? ''}` : '';
+    const key = row.b === 'props' ? `p|${row.ev}|${row.pid}|${row.k}|${row.sd}|${row.pt}` : `g|${row.ev}|${row.mk}|${row.sd || row.side}${point}`;
     const prev = map.get(key);
     if (!prev) map.set(key, row);
     else if (row.v === 'good' && prev.v !== 'good') map.set(key, row);
     else if (row.v !== 'good' && prev.v !== 'good' && (row.at || 0) < (prev.at || 0)) map.set(key, row);
   }
-  return [...map.values()];
+  return mainLineRows([...map.values()]);
 }
 
 export function calibrationBuckets(rows) {

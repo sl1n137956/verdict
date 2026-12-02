@@ -5,7 +5,7 @@ import { liveBestPrice } from '../live-analysis.js';
 import { interpretResearch } from '../research-language.js';
 import { evaluateSlate, gradeSelection, quotesFromGame } from './pipeline.js';
 import { decideProp } from './props.js';
-import { dec, DOG_MAX, HARD_FLOOR, probToAm } from './odds.js';
+import { chooseMainLine, dec, DOG_MAX, HARD_FLOOR, pairBalance, probToAm } from './odds.js';
 import { starsFromEdge } from './strength.js';
 
 const LEAN_NOTE = "This play didn't clear the model's strict Bet bar, so it is a lean.";
@@ -156,8 +156,36 @@ function optionLine(option) {
   return Number.isFinite(line) ? line : null;
 }
 
+function marketOffMain(market) {
+  if (!market || market.alt || market.yes || market.milestone || market.main === false) return true;
+  return /alternate|milestone|yes[-_ ]?only/i.test(`${market.id || ''} ${market.label || ''} ${market.key || ''}`);
+}
+
+function listedMain(markets) {
+  const open = (markets || []).filter(market => !marketOffMain(market));
+  if (open.length <= 1) return open;
+  const pairs = [];
+  for (const market of open) {
+    const left = market.options?.[0];
+    const right = market.options?.[1];
+    const books = new Set([...Object.keys(left?.odds || {}), ...Object.keys(right?.odds || {})]);
+    for (const book of books) {
+      const a = Number(left?.odds?.[book]);
+      const b = Number(right?.odds?.[book]);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      pairs.push({ line: Number(market.line ?? left?.line), balance: pairBalance(a, b), book, market });
+    }
+  }
+  const main = chooseMainLine(pairs);
+  if (!main) return open.slice(0, 1);
+  const chosen = new Set(main.pairs.map(pair => pair.market));
+  return open.filter(market => chosen.has(market));
+}
+
 function choosePosted(game, market, side, line) {
-  const markets = (game.markets || []).filter(item => item.type === (market === 'ml' ? 'moneyline' : market));
+  const type = market === 'ml' ? 'moneyline' : market;
+  const pool = (game.markets || []).filter(item => item.type === type && !marketOffMain(item));
+  const markets = type === 'spread' || type === 'total' ? listedMain(pool) : pool;
   const options = markets.flatMap(item => (item.options || []).filter(option => market === 'total' ? option.id === (side || option.id) : option.id === side)
     .map(option => ({ market: item, option })));
   if (!options.length) return null;
@@ -375,9 +403,11 @@ function propAnswer(intent, games, books) {
   const under = (found.market.options || []).find(item => item.id === 'under');
   const overPrice = draftKings(over, books)?.odds ?? liveBestPrice(over, books)?.odds;
   const underPrice = draftKings(under, books)?.odds ?? liveBestPrice(under, books)?.odds;
+  const alt = propIsAlt(found.game, found.market);
+  const yes = found.market.yes ? 1 : 0;
   const decision = decideProp({
     overPrice, underPrice, line: Number(found.option.line), kind: intent.stat === 'points' ? 'pts' : intent.stat,
-    sport: found.game.sport, feat: null, alt: 0,
+    sport: found.game.sport, feat: null, alt, yes, milestone: found.market.milestone, main: found.market.main,
   }, { paused: true });
   const fair = decision.fairSide ?? (intent.propSide === 'over' ? decision.fairOver : 1 - (decision.fairOver || 0));
   const edge = Number.isFinite(fair) && Number.isFinite(dec(postedPrice(found.option, books)?.odds))
@@ -487,12 +517,29 @@ function selectionName(play) {
   return `${team} moneyline`;
 }
 
+function propFamily(game, market) {
+  return (game.markets || []).filter(item => item?.type === 'player-prop'
+    && normalizeAsk(item.player) === normalizeAsk(market.player)
+    && (item.stat || '') === (market.stat || ''));
+}
+
+function propIsAlt(game, market) {
+  if (!market || market.alt || market.yes || market.milestone || market.main === false) return 1;
+  const siblings = propFamily(game, market).filter(item => !item.alt && !item.yes && !item.milestone && item.main !== false);
+  const pool = siblings.length ? siblings : propFamily(game, market);
+  if (pool.length <= 1) return 0;
+  const main = listedMain(pool)[0];
+  if (main && Number(main.line) !== Number(market.line)) return 1;
+  return 0;
+}
+
 function gradedSides(prepared, ctx) {
   const sides = [];
   for (const game of prepared) {
     for (const market of game.markets || []) {
       const mk = market.type === 'moneyline' ? 'ml' : market.type;
-      if (!['ml', 'spread', 'total'].includes(mk)) continue;
+      if (!['ml', 'spread', 'total'].includes(mk) || marketOffMain(market)) continue;
+      if ((mk === 'spread' || mk === 'total') && !listedMain((game.markets || []).filter(item => item.type === market.type && !marketOffMain(item))).includes(market)) continue;
       for (const option of market.options || []) {
         if (!['home', 'away', 'over', 'under'].includes(option.id)) continue;
         const line = mk === 'ml' ? null : Number(option.line);

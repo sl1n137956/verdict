@@ -1,4 +1,5 @@
 import { attachEspnScoreboard, ESPN_SLATE_SPORTS } from './espn-board.js';
+import { chooseMainLine, pairBalance } from './model/odds.js';
 
 export const LIVE_SPORTS = [
   { id: 'nba', label: 'NBA' },
@@ -21,6 +22,14 @@ const marketKeys = { h2h: 'moneyline', spreads: 'spread', totals: 'total' };
 const propKeys = {
   player_points: 'points', player_rebounds: 'rebounds', player_assists: 'assists',
   player_threes: 'threes', player_threes_made: 'threes', player_made_threes: 'threes',
+  player_blocks: 'blocks', player_steals: 'steals', player_turnovers: 'turnovers',
+  player_points_rebounds_assists: 'pra', player_points_rebounds: 'points_rebounds',
+  player_points_assists: 'points_assists', player_rebounds_assists: 'rebounds_assists',
+  player_pass_yds: 'passing_yards', player_pass_yards: 'passing_yards',
+  player_rush_yds: 'rushing_yards', player_rush_yards: 'rushing_yards',
+  player_reception_yds: 'receiving_yards', player_receiving_yards: 'receiving_yards',
+  player_receptions: 'receptions', player_shots_on_goal: 'shots_on_goal',
+  player_goals: 'goals', player_saves: 'saves',
 };
 // Keep source quotes within ±10000 American odds (about 0.99¢–99.01¢
 // for an exchange contract). A book contributes only complete markets.
@@ -74,44 +83,133 @@ function outcome(selection, label, quote, details = {}) {
   return { id: selection, label, price: quote.price, ...details };
 }
 
+function pointKey(point) {
+  const n = Number(point);
+  if (!Number.isFinite(n)) return '';
+  const rounded = Math.round((Object.is(n, -0) ? 0 : n) * 1000) / 1000;
+  return String(rounded);
+}
+
+/** Alternate, milestone, and yes-only feeds are never a main line. */
+function rejectMarketKey(key) {
+  const text = String(key || '').toLowerCase();
+  if (!text) return false;
+  return text.includes('alternate') || text.includes('milestone') || text.includes('yes_only') || text.includes('yesonly')
+    || text.includes('anytime') || text.includes('first_td') || text.includes('last_td')
+    || text.includes('double_double') || text.includes('triple_double')
+    || text.includes('player_to_') || text.includes('method_of');
+}
+
+function labeledDrop(quote) {
+  const name = canonical(quote?.name);
+  if (name === 'yes' || name === 'no') return true;
+  const text = `${quote?.market || ''} ${quote?.label || ''} ${quote?.selection || ''} ${quote?.type || ''}`;
+  if (/alternate|\balt\b|milestone|yes[-_ ]?only/i.test(text)) return true;
+  const description = String(quote?.description || '').trim();
+  return /^(?:alternate|alt|milestone|yes|no)\b/i.test(description);
+}
+
+function propStatFor(key) {
+  if (rejectMarketKey(key)) return null;
+  if (Object.hasOwn(propKeys, key)) return propKeys[key];
+  if (/^player_[a-z0-9_]+$/.test(key)) return key.slice('player_'.length);
+  return null;
+}
+
+function totalPairs(entries) {
+  const quotes = list(entries).filter(validQuote).filter(quote => !labeledDrop(quote));
+  const unders = new Map();
+  for (const quote of quotes) {
+    if (canonical(quote.name) !== 'under' || !Number.isFinite(quote.point)) continue;
+    const key = pointKey(quote.point);
+    if (!unders.has(key)) unders.set(key, quote);
+  }
+  const seen = new Set();
+  const pairs = [];
+  for (const over of quotes) {
+    if (canonical(over.name) !== 'over' || !Number.isFinite(over.point)) continue;
+    const key = pointKey(over.point);
+    if (seen.has(key)) continue;
+    const under = unders.get(key);
+    if (!under) continue;
+    seen.add(key);
+    pairs.push({ line: over.point, balance: pairBalance(over.price, under.price), over, under });
+  }
+  return pairs;
+}
+
+function spreadPairs(entries, away, home) {
+  const quotes = list(entries).filter(validQuote).filter(quote => !labeledDrop(quote));
+  const homes = new Map();
+  for (const quote of quotes) {
+    if (canonical(quote.name) !== canonical(home) || !Number.isFinite(quote.point)) continue;
+    const key = pointKey(quote.point);
+    if (!homes.has(key)) homes.set(key, quote);
+  }
+  const seen = new Set();
+  const pairs = [];
+  for (const awayQuote of quotes) {
+    if (canonical(awayQuote.name) !== canonical(away) || !Number.isFinite(awayQuote.point)) continue;
+    const key = pointKey(awayQuote.point);
+    if (seen.has(key)) continue;
+    const homeQuote = homes.get(pointKey(-awayQuote.point));
+    if (!homeQuote) continue;
+    seen.add(key);
+    pairs.push({
+      line: awayQuote.point,
+      balance: pairBalance(awayQuote.price, homeQuote.price),
+      away: awayQuote,
+      home: homeQuote,
+    });
+  }
+  return pairs;
+}
+
+function totalMarket(pair) {
+  const line = pair.line;
+  return {
+    id: `total:${line}`, label: `Game total ${line}`, line,
+    options: [
+      outcome('over', `Over ${line}`, pair.over, { side: 'over', line }),
+      outcome('under', `Under ${line}`, pair.under, { side: 'under', line }),
+    ],
+  };
+}
+
+function spreadMarket(pair, away, home) {
+  const line = pair.line;
+  return {
+    id: `spread:${line}`, label: `Spread ${Math.abs(line)}`, line,
+    options: [
+      outcome('away', `${away} ${signed(line)}`, pair.away, { line }),
+      outcome('home', `${home} ${signed(pair.home.point)}`, pair.home, { line: pair.home.point }),
+    ],
+  };
+}
+
 function readMarket(key, entries, away, home) {
-  const quotes = list(entries).filter(validQuote);
+  if (rejectMarketKey(key)) return null;
   if (key === 'totals') {
-    const over = quotes.find(({ name }) => canonical(name) === 'over');
-    const under = quotes.find(({ name }) => canonical(name) === 'under');
-    if (!over || !under || !Number.isFinite(over.point) || over.point !== under.point) return null;
-    const line = over.point;
-    return {
-      id: `total:${line}`, label: `Game total ${line}`, line,
-      options: [
-        outcome('over', `Over ${line}`, over, { side: 'over', line }),
-        outcome('under', `Under ${line}`, under, { side: 'under', line }),
-      ],
-    };
+    const main = chooseMainLine(totalPairs(entries).map(pair => ({ ...pair, book: 'book' })));
+    return main ? totalMarket(main.pairs[0]) : null;
+  }
+  if (key === 'spreads') {
+    const main = chooseMainLine(spreadPairs(entries, away, home).map(pair => ({ ...pair, book: 'book' })));
+    return main ? spreadMarket(main.pairs[0], away, home) : null;
   }
 
+  const raw = list(entries).filter(quote => !labeledDrop(quote));
+  const quotes = raw.filter(validQuote);
   const awayQuote = quotes.find(({ name }) => canonical(name) === canonical(away));
   const homeQuote = quotes.find(({ name }) => canonical(name) === canonical(home));
   if (!awayQuote || !homeQuote) return null;
-
-  if (key === 'spreads') {
-    if (!Number.isFinite(awayQuote.point) || awayQuote.point !== -homeQuote.point) return null;
-    const line = awayQuote.point;
-    return {
-      id: `spread:${line}`, label: `Spread ${Math.abs(line)}`, line,
-      options: [
-        outcome('away', `${away} ${signed(line)}`, awayQuote, { line }),
-        outcome('home', `${home} ${signed(homeQuote.point)}`, homeQuote, { line: homeQuote.point }),
-      ],
-    };
-  }
 
   const draw = quotes.find(({ name }) => ['draw', 'tie', 'x'].includes(canonical(name)));
   const options = [outcome('away', away, awayQuote)];
   if (draw) options.push(outcome('draw', 'Draw', draw));
   options.push(outcome('home', home, homeQuote));
   // An incomplete three-way offer must never be compared with a two-way moneyline.
-  if (list(entries).length !== options.length || quotes.length !== options.length) return null;
+  if (raw.length !== options.length || quotes.length !== options.length) return null;
   return {
     id: draw ? 'moneyline:3' : 'moneyline:2',
     label: draw ? 'Three-way moneyline' : 'Moneyline',
@@ -120,11 +218,46 @@ function readMarket(key, entries, away, home) {
 }
 
 function readPropQuote(quote, stat) {
-  if (!validQuote(quote)) return null;
+  if (!validQuote(quote) || labeledDrop(quote)) return null;
   const player = clean(quote.description || quote.player || quote.participant);
   const side = canonical(quote.name);
   if (!player || !Number.isFinite(quote.point) || (side !== 'over' && side !== 'under')) return null;
   return { player, side, line: quote.point, price: quote.price, stat };
+}
+
+function propPairs(outcomes, stat) {
+  const byPlayer = new Map();
+  for (const quote of list(outcomes)) {
+    const parsed = readPropQuote(quote, stat);
+    if (!parsed) continue;
+    const key = canonical(parsed.player);
+    const row = byPlayer.get(key) || { player: parsed.player, sides: [] };
+    row.sides.push(parsed);
+    byPlayer.set(key, row);
+  }
+  const pairs = [];
+  for (const row of byPlayer.values()) {
+    const unders = new Map();
+    for (const side of row.sides) {
+      if (side.side !== 'under') continue;
+      const key = pointKey(side.line);
+      if (!unders.has(key)) unders.set(key, side);
+    }
+    const seen = new Set();
+    for (const over of row.sides) {
+      if (over.side !== 'over') continue;
+      const key = pointKey(over.line);
+      if (seen.has(key)) continue;
+      const under = unders.get(key);
+      if (!under) continue;
+      seen.add(key);
+      pairs.push({
+        player: row.player, stat, line: over.line,
+        balance: pairBalance(over.price, under.price), over, under,
+      });
+    }
+  }
+  return pairs;
 }
 
 function fixtureDetails(fixture, sport) {
@@ -194,60 +327,112 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
   const bookmakerUpdates = Object.create(null);
   const markets = new Map();
   const books = new Map();
+  const spreadPool = [];
+  const totalPool = [];
+  const propPool = new Map();
+  const bookMeta = new Map();
+  const touch = (bookId) => {
+    const meta = bookMeta.get(bookId);
+    if (!meta) return;
+    const book = { id: bookId, name: meta.name, kind: 'sportsbook' };
+    books.set(bookId, book);
+    globalBooks.set(bookId, book);
+    if (meta.updatedAt) bookmakerUpdates[bookId] = meta.updatedAt;
+  };
   for (const entry of list(fixture.bookmakers)) {
-    const id = clean(entry?.key);
+    const bookId = clean(entry?.key);
     const name = clean(entry?.title);
-    if (entry?.kind !== 'sportsbook' || !/^[a-z0-9_-]+$/i.test(id) || !name) continue;
-
-    for (const [key, type] of Object.entries(marketKeys)) {
-      const current = readMarket(key, entry.markets?.[key], away, home);
-      if (!current) continue;
-      if (!markets.has(current.id)) {
-        markets.set(current.id, {
-          id: current.id, label: current.label, type, line: current.line,
-          options: current.options.map(({ price, ...selection }) => ({ ...selection, odds: Object.create(null) })),
-          bookIds: [],
-        });
-      }
-      const merged = markets.get(current.id);
-      if (merged.bookIds.includes(id)) continue;
-      merged.bookIds.push(id);
-      current.options.forEach(({ price }, index) => { merged.options[index].odds[id] = price; });
-      const book = { id, name, kind: 'sportsbook' };
-      books.set(id, book);
-      globalBooks.set(id, book);
-      const updatedAt = dateString(entry.last_update);
-      if (updatedAt) bookmakerUpdates[id] = updatedAt;
+    if (entry?.kind !== 'sportsbook' || !/^[a-z0-9_-]+$/i.test(bookId) || !name) continue;
+    bookMeta.set(bookId, { name, updatedAt: dateString(entry.last_update) });
+    const money = readMarket('h2h', entry.markets?.h2h, away, home);
+    if (money && !markets.has(money.id)) {
+      markets.set(money.id, {
+        id: money.id, label: money.label, type: 'moneyline', line: money.line,
+        options: money.options.map(({ price, ...selection }) => ({ ...selection, odds: Object.create(null) })),
+        bookIds: [],
+      });
     }
-    let addedProp = false;
-    for (const [key, stat] of Object.entries(propKeys)) {
-      for (const quote of list(entry.markets?.[key])) {
-        const prop = readPropQuote(quote, stat);
-        if (!prop) continue;
-        const propId = `prop:${stat}:${canonical(prop.player)}:${prop.line}`;
-        if (!markets.has(propId)) {
-          markets.set(propId, {
-            id: propId, type: 'player-prop', stat, player: prop.player, line: prop.line,
-            label: `${prop.player} ${stat} ${prop.line}`,
-            options: [
-              { id: 'over', label: `Over ${prop.line}`, line: prop.line, odds: Object.create(null) },
-              { id: 'under', label: `Under ${prop.line}`, line: prop.line, odds: Object.create(null) },
-            ],
-            bookIds: [],
-          });
-        }
-        const row = markets.get(propId);
-        if (!row.bookIds.includes(id)) row.bookIds.push(id);
-        const option = row.options.find(item => item.id === prop.side);
-        if (option) option.odds[id] = prop.price;
-        addedProp = true;
+    const merged = money && markets.get(money.id);
+    if (merged && !merged.bookIds.includes(bookId)) {
+      merged.bookIds.push(bookId);
+      money.options.forEach(({ price }, index) => { merged.options[index].odds[bookId] = price; });
+      touch(bookId);
+    }
+    for (const pair of spreadPairs(entry.markets?.spreads, away, home)) spreadPool.push({ ...pair, book: bookId });
+    for (const pair of totalPairs(entry.markets?.totals)) totalPool.push({ ...pair, book: bookId });
+    const source = entry.markets && typeof entry.markets === 'object' ? entry.markets : {};
+    for (const key of Object.keys(source)) {
+      const stat = propStatFor(key);
+      if (!stat) continue;
+      for (const pair of propPairs(source[key], stat)) {
+        const groupKey = `${stat}|${canonical(pair.player)}`;
+        const rows = propPool.get(groupKey) || [];
+        rows.push({ ...pair, book: bookId });
+        propPool.set(groupKey, rows);
       }
     }
-    if (addedProp) {
-      const book = { id, name, kind: 'sportsbook' };
-      books.set(id, book);
-      globalBooks.set(id, book);
+  }
+  const publish = (main, market, price) => {
+    for (const pair of main.pairs) {
+      if (market.bookIds.includes(pair.book)) continue;
+      market.bookIds.push(pair.book);
+      price(pair);
+      touch(pair.book);
     }
+    markets.set(market.id, market);
+  };
+  const spreadMain = chooseMainLine(spreadPool);
+  if (spreadMain) {
+    const line = spreadMain.line;
+    const homePoint = spreadMain.pairs[0].home.point;
+    const market = {
+      id: `spread:${line}`, label: `Spread ${Math.abs(line)}`, type: 'spread', line, main: true,
+      options: [
+        { id: 'away', label: `${away} ${signed(line)}`, line, odds: Object.create(null) },
+        { id: 'home', label: `${home} ${signed(homePoint)}`, line: homePoint, odds: Object.create(null) },
+      ],
+      bookIds: [],
+    };
+    publish(spreadMain, market, (pair) => {
+      market.options[0].odds[pair.book] = pair.away.price;
+      market.options[1].odds[pair.book] = pair.home.price;
+    });
+  }
+  const totalMain = chooseMainLine(totalPool);
+  if (totalMain) {
+    const line = totalMain.line;
+    const market = {
+      id: `total:${line}`, label: `Game total ${line}`, type: 'total', line, main: true,
+      options: [
+        { id: 'over', label: `Over ${line}`, side: 'over', line, odds: Object.create(null) },
+        { id: 'under', label: `Under ${line}`, side: 'under', line, odds: Object.create(null) },
+      ],
+      bookIds: [],
+    };
+    publish(totalMain, market, (pair) => {
+      market.options[0].odds[pair.book] = pair.over.price;
+      market.options[1].odds[pair.book] = pair.under.price;
+    });
+  }
+  for (const rows of propPool.values()) {
+    const main = chooseMainLine(rows);
+    if (!main) continue;
+    const { player, stat } = main.pairs[0];
+    const line = main.line;
+    const market = {
+      id: `prop:${stat}:${canonical(player)}:${line}`, type: 'player-prop', stat, player, line,
+      main: true, alt: 0, yes: 0,
+      label: `${player} ${stat} ${line}`,
+      options: [
+        { id: 'over', label: `Over ${line}`, line, odds: Object.create(null) },
+        { id: 'under', label: `Under ${line}`, line, odds: Object.create(null) },
+      ],
+      bookIds: [],
+    };
+    publish(main, market, (pair) => {
+      market.options[0].odds[pair.book] = pair.over.price;
+      market.options[1].odds[pair.book] = pair.under.price;
+    });
   }
 
   if (!markets.size) return null;
