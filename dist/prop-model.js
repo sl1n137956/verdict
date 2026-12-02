@@ -17,6 +17,12 @@ export function estimateProp(rows, line) {
     average: sample.reduce((total, row) => total + row.value, 0) / sample.length };
 }
 
+function espnTeamId(team) {
+  const id = team && typeof team === 'object' ? team.id : team;
+  const text = String(id ?? '');
+  return /^\d+$/.test(text) ? text : '';
+}
+
 export function parsePlayerLog(payload, stat, now = Date.now()) {
   if (!Object.hasOwn(PROP_STATS, stat)) return [];
   const column = payload.names?.indexOf(stat === 'threes' ? 'threePointFieldGoalsMade-threePointFieldGoalsAttempted' : stat) ?? -1;
@@ -35,7 +41,7 @@ export function parsePlayerLog(payload, stat, now = Date.now()) {
         const minutes = Number.parseFloat(row.stats?.[minutesColumn]);
         if (!/^\d+$/.test(id) || !Number.isFinite(starts) || starts >= now || !['W','L','T'].includes(event?.gameResult)
           || raw === null || raw === undefined || raw === '' || !Number.isInteger(value) || value < 0 || !(minutes > 0)) continue;
-        games.set(id, { id, starts, value, team: String(event.team ?? ''), opponent: event.opponent?.displayName ?? '' });
+        games.set(id, { id, starts, value, team: espnTeamId(event?.team), opponent: event.opponent?.displayName ?? '' });
       }
     }
   }
