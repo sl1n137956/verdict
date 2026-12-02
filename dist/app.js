@@ -495,13 +495,15 @@ function pageTitle(title, text) {
 }
 
 function odds() {
-  const windows = `<div class="chips odds-window" aria-label="Upcoming time window">${[24, 48].map(hours =>
-    `<button type="button" class="chip ${state.oddsHours === hours ? 'active' : ''}" aria-pressed="${state.oddsHours === hours}" data-hours="${hours}">Next ${hours}h</button>`).join('')}</div>`;
+  const windowMenu = `<label class="odds-window"><span>Time window</span>
+    <select id="odds-time-window">${[24, 48].map(hours =>
+      `<option value="${hours}"${state.oddsHours === hours ? ' selected' : ''}>Next ${hours}h</option>`).join('')}</select>
+  </label>`;
   return `${pageTitle('Odds board', 'Sportsbook odds')}
-    <div class="odds-toolbar">${windows}<div class="chips" aria-label="Filter by model call">
+    <div class="odds-toolbar"><div class="odds-toolbar-primary"><div class="chips" aria-label="Filter by model call">
       <button type="button" class="chip${state.playsOnly ? '' : ' active'}" data-plays-filter="all" aria-pressed="${!state.playsOnly}">All games</button>
       <button type="button" class="chip${state.playsOnly ? ' active' : ''}" data-plays-filter="plays" aria-pressed="${state.playsOnly}">Plays only</button>
-    </div>${sportFilters(true)}</div>
+    </div>${windowMenu}</div>${sportFilters(true)}</div>
     ${feedStatus(slateSports())}${slate(state.oddsHours)}`;
 }
 
@@ -1473,7 +1475,7 @@ document.addEventListener('click', (event) => {
     $app.querySelector(`[data-comparison-${key}="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
     return;
   }
-  const { page, sport, hours, game, market, ask, action } = button.dataset;
+  const { page, sport, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
   if (state.page === 'models' && (model === 'props' || model === 'all' || MODEL_SPORTS.includes(model))) {
@@ -1498,11 +1500,6 @@ document.addEventListener('click', (event) => {
     render();
     refreshOddsPage();
     $app.querySelector(`[data-sport="${CSS.escape(sport)}"]`)?.focus({ preventScroll: true });
-  }
-  if (hours === '24' || hours === '48') {
-    state.oddsHours = Number(hours);
-    render();
-    $app.querySelector(`[data-hours="${hours}"]`)?.focus({ preventScroll: true });
   }
   if (game) openBoardMatchup(game);
   if (market && state.matchup) {
@@ -1569,6 +1566,15 @@ document.addEventListener('keydown', (event) => {
   if (event.target.value.trim()) event.target.form.requestSubmit();
 });
 document.addEventListener('change', async (event) => {
+  if (event.target.id === 'odds-time-window') {
+    const hours = Number(event.target.value);
+    if (hours === 24 || hours === 48) {
+      state.oddsHours = hours;
+      render();
+      $app.querySelector('#odds-time-window')?.focus({ preventScroll: true });
+    }
+    return;
+  }
   if (event.target.id === 'model-comparison-file') {
     const file = event.target.files?.[0];
     if (!file) return;
