@@ -89,6 +89,17 @@ async function serve(workerPath, port) {
     try {
       const path = incoming.url?.startsWith('/') ? incoming.url : '/';
       const method = incoming.method ?? 'GET';
+      const requestPath = path.split('?')[0];
+      if (method === 'GET' && requestPath === '/api/model-ledger' && !runtime.VERDICT_LEDGER_GITHUB_TOKEN) {
+        const body = await readFile(join(projectRoot, 'data/model-comparison.json'));
+        outgoing.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'private, no-store',
+          'x-content-type-options': 'nosniff',
+        });
+        outgoing.end(body);
+        return;
+      }
       const headers = new Headers();
       if (typeof incoming.headers['content-type'] === 'string') headers.set('content-type', incoming.headers['content-type']);
       if (typeof incoming.headers['content-length'] === 'string') headers.set('content-length', incoming.headers['content-length']);

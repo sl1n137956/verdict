@@ -1,19 +1,19 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { attachEspnScoreboard } from '../dist/espn-board.js';
 import { normalizeOddsBoard } from '../dist/live-odds.js';
 import { loadNbaModelResults, loadNflModelResults, loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
 import { createModelLearning as createVerdict } from '../dist/model/store.js';
 import { americanToDecimal, impliedProbability, isPlayableOdds } from '../dist/engine.js';
 
-const [mode, output, ...inputs] = process.argv.slice(2);
-if (!['backtest', 'forward', 'settle'].includes(mode) || !output) {
-  throw new Error('Usage: node scripts/compare-models.mjs backtest|forward|settle ledger.json [odds snapshots]');
-}
 const sports = { nba: { results: loadNbaModelResults, advantage: 65, rate: 22 }, nfl: { results: loadNflModelResults, advantage: 48, rate: 24 } };
+const STALE_MS = 10 * 60_000;
 const originalFetch = globalThis.fetch;
-globalThis.fetch = (url, opts) => typeof url === 'string' && /^\/models\/[a-z_0-9]+\.json$/.test(url)
-  ? readFile(new URL('../dist/' + url.slice(1), import.meta.url)).then(bytes => new Response(bytes))
-  : originalFetch(url, opts);
+function modelFetch(url, opts) {
+  return typeof url === 'string' && /^\/models\/[a-z_0-9]+\.json$/.test(url)
+    ? readFile(new URL('../dist/' + url.slice(1), import.meta.url)).then(bytes => new Response(bytes))
+    : originalFetch(url, opts);
+}
 const day = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York', year:'numeric',month:'2-digit',day:'2-digit'});
 const probability = (home, away, advantage) => 1 / (1 + 10 ** ((away - home - advantage) / 400));
 
@@ -90,70 +90,145 @@ async function compare(payload, loadHistory, now) {
   return {sport:board.sport,quoted:games.length,picks};
 }
 
-async function finish(rows) {
-  for (const sport of new Set(rows.filter(row=>!row.result).map(row=>row.sport))) {
-    const finals=await loadModelScoreboardResults(sport).catch(error => {
+export async function finish(rows, loadResults = loadModelScoreboardResults, clock = () => new Date()) {
+  const pending = rows.filter(row => row && !row.result && row.sport);
+  const sportsToGrade = [...new Set(pending.map(row => row.sport))];
+  if (!sportsToGrade.length) return true;
+  let clean = true;
+  for (const sport of sportsToGrade) {
+    let finals;
+    try {
+      finals = await loadResults(sport);
+      if (!Array.isArray(finals)) throw new Error('unreadable scoreboard');
+    } catch (error) {
+      clean = false;
       console.warn(sport + ' results unavailable: ' + error.message);
-      return [];
-    });
-    for (const row of rows.filter(row=>row.sport===sport&&!row.result)) {
-      const matches=finals.filter(game=>sameScheduledMatchup(game,row));
-      const game=matches.length===1 ? matches[0] : null;
+      continue;
+    }
+    for (const row of pending.filter(row => row.sport === sport)) {
+      const matches = finals.filter(game => sameScheduledMatchup(game, row));
+      const game = matches.length === 1 ? matches[0] : null;
       if (!game) continue;
-      if (game.winner) row.result=sameScheduledTeams(game[game.winner],row[row.side],sport)?'Won':'Lost';
-      else if (Number.isFinite(game.scores?.home)&&game.scores.home===game.scores.away) row.result='Push';
-      if (row.result) row.settledAt = new Date().toISOString();
+      if (game.winner) row.result = sameScheduledTeams(game[game.winner], row[row.side], sport) ? 'Won' : 'Lost';
+      else if (Number.isFinite(game.scores?.home) && game.scores.home === game.scores.away) row.result = 'Push';
+      if (row.result && !row.settledAt) row.settledAt = clock().toISOString();
     }
   }
+  return clean;
 }
-let ledger = JSON.parse(await readFile(output,'utf8').catch(error=>error.code==='ENOENT' ? '{"runs":[]}' : Promise.reject(error)));
-if (mode !== 'settle') {
-  const payloads = mode==='backtest' || inputs.length
-    ? await Promise.all(inputs.map(async path=>JSON.parse(await readFile(path,'utf8'))))
-    : await Promise.all(Object.keys(sports).map(async sport=>{
-      const response=await fetch('https://oddslink.app/v1/public/board/'+sport,{signal:AbortSignal.timeout(15_000)});
-      if(!response.ok) throw new Error(sport+' odds HTTP '+response.status);
-      const payload = await response.json();
-      return attachEspnScoreboard(payload, sport);
-    }));
-  for (const payload of payloads.filter(Boolean)) {
-    const config=sports[payload.sport_key];
-    if(!config) continue;
-    const now=Date.parse(payload.generated_at);
-    if (!Number.isFinite(now) || mode==='forward' && (now>Date.now() || !inputs.length && Date.now()-now>10*60_000)) throw new Error('Snapshot timestamp is missing or stale.');
-    const key=[mode,payload.sport_key,day.format(new Date(now))].join('|');
-    const previous = ledger.runs.filter(run => run.key === key);
-    if (mode === 'backtest' && previous.length) continue;
-    const comparison=await compare(payload,async () => {
-      try { return await config.results(now); }
-      catch { return config.results(now); }
-    },now);
-    const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side].join('|');
-    const latest = new Map(comparison.picks.map(pick => [identity(pick), pick]));
-    if (mode === 'forward') {
-      for (const pick of previous.flatMap(run => run.picks)) {
-        const quote = latest.get(identity(pick));
-        const minutes = (Date.parse(pick.startsAt) - now) / 60_000;
-        if (!quote || minutes <= 0 || minutes > 90 || now <= Date.parse(pick.recordedAt) || now <= (Date.parse(pick.closingAt) || 0)) continue;
-        pick.closingOdds = quote.odds;
-        pick.closingAt = payload.generated_at;
+
+function snapshotIsStale(generatedAt, mode, live, clock) {
+  const now = Date.parse(generatedAt);
+  const current = clock().getTime();
+  if (!Number.isFinite(now)) return 'missing';
+  if (mode === 'forward' && now > current) return 'future';
+  if (live && current - now > STALE_MS) return 'stale';
+  return '';
+}
+
+async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output }) {
+  const live = mode === 'forward' && !inputs.length;
+  const payloads = [];
+  if (!live) {
+    for (const path of inputs) payloads.push(JSON.parse(await readFile(path, 'utf8')));
+  } else {
+    for (const sport of Object.keys(sports)) {
+      try {
+        const response = await fetchImpl('https://oddslink.app/v1/public/board/' + sport, { signal: AbortSignal.timeout(15_000) });
+        if (!response.ok) throw new Error(sport + ' odds HTTP ' + response.status);
+        const payload = await response.json();
+        const stale = snapshotIsStale(payload?.generated_at, mode, true, clock);
+        if (stale) {
+          console.warn(sport + ' odds snapshot is ' + stale + '. Grading will still run.');
+          continue;
+        }
+        payloads.push(await attachEspnScoreboard(payload, sport));
+      } catch (error) {
+        console.warn(sport + ' odds capture failed: ' + error.message + '. Grading will still run.');
       }
     }
-    const captured = new Set(previous.flatMap(run => run.picks.map(identity)));
-    comparison.picks = comparison.picks.filter(pick => !captured.has(identity(pick)));
-    if (!previous.length || comparison.picks.length) {
-      ledger.runs.push({key,mode,time:payload.generated_at,...comparison});
-    }
-    await writeFile(output,JSON.stringify(ledger,null,2)+'\n');
   }
+  let captured = false;
+  for (const payload of payloads.filter(Boolean)) {
+    try {
+      const config = sports[payload.sport_key];
+      if (!config) continue;
+      const stale = snapshotIsStale(payload.generated_at, mode, live, clock);
+      if (stale) {
+        console.warn((payload.sport_key || 'snapshot') + ' timestamp is ' + stale + '. Grading will still run.');
+        continue;
+      }
+      const now = Date.parse(payload.generated_at);
+      const key = [mode, payload.sport_key, day.format(new Date(now))].join('|');
+      const previous = ledger.runs.filter(run => run.key === key);
+      if (mode === 'backtest' && previous.length) continue;
+      const comparison = await compare(payload, async () => {
+        try { return await config.results(now); }
+        catch { return config.results(now); }
+      }, now);
+      const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side].join('|');
+      const latest = new Map(comparison.picks.map(pick => [identity(pick), pick]));
+      if (mode === 'forward') {
+        for (const pick of previous.flatMap(run => run.picks)) {
+          const quote = latest.get(identity(pick));
+          const minutes = (Date.parse(pick.startsAt) - now) / 60_000;
+          if (!quote || minutes <= 0 || minutes > 90 || now <= Date.parse(pick.recordedAt) || now <= (Date.parse(pick.closingAt) || 0)) continue;
+          pick.closingOdds = quote.odds;
+          pick.closingAt = payload.generated_at;
+        }
+      }
+      const seen = new Set(previous.flatMap(run => run.picks.map(identity)));
+      comparison.picks = comparison.picks.filter(pick => !seen.has(identity(pick)));
+      if (!previous.length || comparison.picks.length) {
+        ledger.runs.push({ key, mode, time: payload.generated_at, ...comparison });
+      }
+      if (live) {
+        ledger.lastCaptureAt = clock().toISOString();
+        captured = true;
+      }
+      if (output) await writeFile(output, JSON.stringify(ledger, null, 2) + '\n');
+    } catch (error) {
+      console.warn('Odds snapshot skipped: ' + error.message + '. Grading will still run.');
+    }
+  }
+  return captured;
 }
-await finish(ledger.runs.flatMap(run=>run.picks));
-await writeFile(output,JSON.stringify(ledger,null,2)+'\n');
-for(const kind of ['backtest','forward']) for(const model of ['Earlier Elo','Current Verdict']){
-  const runs=ledger.runs.filter(run=>run.mode===kind);
-  const picks=runs.flatMap(run=>run.picks.filter(pick=>pick.model===model));
-  const bets=picks.filter(pick=>pick.decision==='Bet' || pick.decision===undefined);
-  const settled=bets.filter(pick=>pick.result);
-  const pnl=settled.reduce((sum,pick)=>sum+(pick.result==='Won'?americanToDecimal(pick.odds)-1:pick.result==='Lost'?-1:0),0);
-  console.log(JSON.stringify({kind,model,quoted:new Set(picks.map(pick=>[pick.sport,pick.startsAt,pick.home,pick.away].join("|"))).size,decisions:picks.length,bets:bets.length,wins:settled.filter(pick=>pick.result==='Won').length,losses:settled.filter(pick=>pick.result==='Lost').length,settled:settled.length,units:settled.length?pnl:null,roi:settled.length?pnl/settled.length:null}));
+
+export async function runComparison({
+  mode, output, inputs = [], fetchImpl = modelFetch, loadResults = loadModelScoreboardResults, clock = () => new Date(),
+} = {}) {
+  if (!['backtest', 'forward', 'settle'].includes(mode) || !output) {
+    throw new Error('Usage: node scripts/compare-models.mjs backtest|forward|settle ledger.json [odds snapshots]');
+  }
+  const ledger = JSON.parse(await readFile(output, 'utf8').catch(error => error.code === 'ENOENT' ? '{"runs":[]}' : Promise.reject(error)));
+  if (!Array.isArray(ledger.runs)) ledger.runs = [];
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = modelFetch;
+  try {
+    if (mode !== 'settle') await captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output });
+    const graded = await finish(ledger.runs.flatMap(run => run.picks), loadResults, clock);
+    if (graded) ledger.lastGradingAt = clock().toISOString();
+    await writeFile(output, JSON.stringify(ledger, null, 2) + '\n');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+  for (const kind of ['backtest', 'forward']) for (const model of ['Earlier Elo', 'Current Verdict']) {
+    const runs = ledger.runs.filter(run => run.mode === kind);
+    const picks = runs.flatMap(run => run.picks.filter(pick => pick.model === model));
+    const bets = picks.filter(pick => pick.decision === 'Bet' || pick.decision === undefined);
+    const settled = bets.filter(pick => pick.result);
+    const pnl = settled.reduce((sum, pick) => sum + (pick.result === 'Won' ? americanToDecimal(pick.odds) - 1 : pick.result === 'Lost' ? -1 : 0), 0);
+    console.log(JSON.stringify({ kind, model, quoted: new Set(picks.map(pick => [pick.sport, pick.startsAt, pick.home, pick.away].join('|'))).size, decisions: picks.length, bets: bets.length, wins: settled.filter(pick => pick.result === 'Won').length, losses: settled.filter(pick => pick.result === 'Lost').length, settled: settled.length, units: settled.length ? pnl : null, roi: settled.length ? pnl / settled.length : null }));
+  }
+  return ledger;
+}
+
+function isDirectRun() {
+  const entry = process.argv[1];
+  return Boolean(entry) && import.meta.url === pathToFileURL(entry).href;
+}
+
+if (isDirectRun()) {
+  const [mode, output, ...inputs] = process.argv.slice(2);
+  await runComparison({ mode, output, inputs });
 }

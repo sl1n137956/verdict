@@ -19,8 +19,9 @@ import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 import {
-  createModelCalendar, currentMonthKey, dayTitle, easternDayKey, missedDays, renderLedgerCalendar,
+  createModelCalendar, dayTitle, missedDays, renderLedgerCalendar,
   renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summaryLabel,
+  mergeModelPlays, ledgerDayKey, dayDrillDown, decisionOf,
 } from './model-calendar.js';
 
 const iconPaths = {
@@ -1229,7 +1230,7 @@ function propsModelPage() {
 }
 
 function ensureLedgerMonth(scope) {
-  if (!ledgerView[scope].month) ledgerView[scope].month = currentMonthKey();
+  if (!ledgerView[scope].month) ledgerView[scope].month = pacificDayKey(Date.now()).slice(0, 7);
   return ledgerView[scope].month;
 }
 
@@ -1258,44 +1259,44 @@ function activeLearning() {
   return teamModels[selectedModel];
 }
 
+function syncedModelPlays() {
+  const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
+  const ledger = comparison.runs
+    .filter(run => !sport || run.sport === sport)
+    .flatMap(run => run.picks || []);
+  return mergeModelPlays(activeLearning().snapshot().evaluations, ledger);
+}
+
 function modelDayPlays(day) {
-  return activeLearning().snapshot().evaluations
-    .filter(play => (play.day || easternDayKey(play.startsAt)) === day && playVisible(play));
+  return syncedModelPlays().filter(play => ledgerDayKey(play) === day && playVisible(play));
 }
 
-function verdictText(play) {
-  if (play.cooled) return 'Cooled';
-  if (play.verdict === 'good' || play.verdict === 'qualified') return `BET · ${play.stars || 3}/5`;
-  if (play.verdict === 'watch') return 'Watch';
-  if (play.verdict === 'avoid') return 'Avoid';
-  return 'Pass';
-}
-
-function modelPlayCard(play) {
-  const result = play.result || 'Pending';
-  const { units, staked } = summarizeModelPlays([play]);
-  const resultClass = result === 'Won' ? 'model-won' : result === 'Lost' ? 'model-lost' : '';
-  const tone = play.verdict === 'good' || play.verdict === 'qualified' ? 'is-qualified' : 'is-pass';
+function modelPlayCard(row) {
+  const resultClass = row.result === 'Won' ? 'model-won' : row.result === 'Lost' ? 'model-lost' : '';
+  const tone = row.decision === 'Bet' ? 'is-qualified' : 'is-pass';
+  const probability = row.probability == null ? '—' : asPercent(row.probability, 1);
+  const stars = row.stars == null ? '—' : `${row.stars}/5`;
   return `<article class="ledger-play">
-    <div class="ledger-play-top"><strong>${e(play.selection)}</strong><span class="ledger-verdict ${tone}">${selectedModel === 'all' && play.sport ? `${e(String(play.sport).toUpperCase())} · ` : ''}${e(verdictText(play))}</span></div>
-    <p>${e(play.mk || (play.side === 'home' ? 'Home' : 'Away'))} · ${e(play.away)} at ${e(play.home)}</p>
-    <p>${e(play.reason || '')}${play.playableText ? ` · ${e(play.playableText)}` : ''}${play.lock ? ` · Locked ${e(formatOdds(play.lock.price))}` : ''}</p>
+    <div class="ledger-play-top"><strong>${e(row.line)}</strong><span class="ledger-verdict ${tone}">${e(row.decision)}</span></div>
+    <p>${e(row.model)}${selectedModel === 'all' && row.sport ? ` · ${e(String(row.sport).toUpperCase())}` : ''}${row.away && row.home ? ` · ${e(row.away)} at ${e(row.home)}` : ''}</p>
     <dl>
-      <div><dt>DraftKings</dt><dd>${e(formatOdds(play.odds))}</dd></div>
-      <div><dt>Model</dt><dd>${e(asPercent(play.probability, 1))}</dd></div>
-      <div><dt>Fair</dt><dd>${play.fair == null ? '—' : e(asPercent(play.fair, 1))}</dd></div>
-      <div><dt>Result</dt><dd class="${resultClass}">${e(result)}</dd></div>
-      <div><dt>Net P&amp;L</dt><dd class="${resultClass}">${staked ? (units > 0 ? '+' : '') + units.toFixed(2) + 'u' : '—'}</dd></div>
+      <div><dt>DraftKings</dt><dd>${e(row.line)}</dd></div>
+      <div><dt>Model probability</dt><dd>${e(probability)} · ${e(stars)}</dd></div>
+      <div><dt>Decision</dt><dd>${e(row.decision)}</dd></div>
+      <div><dt>Model</dt><dd>${e(row.model)}</dd></div>
+      <div><dt>Result</dt><dd class="${resultClass}">${e(row.result)}</dd></div>
+      <div><dt>Units</dt><dd class="${resultClass}">${e(row.unitsText)}</dd></div>
     </dl>
   </article>`;
 }
 
 function openModelDay(day) {
   const plays = modelDayPlays(day);
+  const rows = dayDrillDown(plays, day);
   const line = summaryLabel(summarizeModelPlays(plays)).line;
   ledgerView.open = { scope: 'model', day };
   showDialog(dayTitle(day), `<p class="ledger-day-summary" data-cal-line="${e(line)}">${e(line)}</p>
-    <div class="ledger-plays">${plays.map(modelPlayCard).join('') || '<p>No evaluated plays in this filter.</p>'}</div>`);
+    <div class="ledger-plays">${rows.map(modelPlayCard).join('') || '<p>No recorded picks for this day.</p>'}</div>`);
 }
 
 function openMissedDay(day) {
@@ -1309,14 +1310,23 @@ function modelLedgerHtml() {
   const month = ensureLedgerMonth('model');
   const today = pacificDayKey(Date.now());
   const filter = ledgerView.model.filter;
-  const visible = snap.evaluations.filter(playVisible);
+  const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
+  const merged = syncedModelPlays();
+  const visible = merged.filter(playVisible);
   const groups = new Map();
   for (const play of visible) {
-    const day = play.day || easternDayKey(play.startsAt);
+    const day = ledgerDayKey(play);
     if (!groups.has(day)) groups.set(day, []);
     groups.get(day).push(play);
   }
-  const evaluationDays = new Set(snap.evaluations.map(play => play.day || easternDayKey(play.startsAt)).filter(Boolean));
+  const evaluationDays = new Set(merged.map(play => ledgerDayKey(play)).filter(Boolean));
+  for (const run of comparison.runs) {
+    if (sport && run.sport !== sport) continue;
+    if (run.quoted > 0) {
+      const day = pacificDayKey(Date.parse(run.time));
+      if (day) evaluationDays.add(day);
+    }
+  }
   const days = {};
   const monthPlays = [];
   for (const [day, plays] of groups) {
@@ -1333,15 +1343,15 @@ function modelLedgerHtml() {
     }
   }
   const counts = {
-    all: snap.evaluations.length,
-    good: snap.evaluations.filter(play => play.verdict === 'good').length,
-    watch: snap.evaluations.filter(play => play.verdict === 'watch').length,
-    pass: snap.evaluations.filter(play => play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass').length,
+    all: merged.length,
+    good: merged.filter(play => decisionOf(play) === 'Bet').length,
+    watch: merged.filter(play => decisionOf(play) === 'Watch').length,
+    pass: merged.filter(play => decisionOf(play) === 'Pass').length,
   };
   return renderLedgerCalendar({
     scope: 'model',
     title: 'Model Learning calendar',
-    note: 'Every side the model evaluates is saved when that sport’s board loads, including watches and passes. Days are Pacific game dates. ESPN grades results at one unit per priced decision. Watch and pass returns are hypothetical.',
+    note: 'Settled and pending picks come from the synced model ledger and merge with evaluations saved in this browser. Days are Pacific game dates. One unit per priced decision. Watch and pass returns are hypothetical.',
     monthKey: month,
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',

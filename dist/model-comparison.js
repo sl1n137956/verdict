@@ -1,19 +1,27 @@
 import { impliedProbability, formatOdds, americanToDecimal } from './engine.js';
 import { summarizeModelPlays, summaryLabel } from './model-calendar.js';
+import { pacificDayKey } from './model/odds.js';
 
 const models = ['Earlier Elo', 'Current Verdict'];
 const decisions = ['Bet', 'Watch', 'Avoid', 'Pass', 'Unavailable'];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
+function recordedStamp(value) {
+  return Number.isFinite(Date.parse(value)) ? value : '';
+}
+
 export function readComparison(data) {
   if (!Array.isArray(data?.runs) || data.runs.length > 40_000) throw new Error('Choose a Verdict comparison ledger.');
-  return data.runs
+  const runs = data.runs
     .filter(run => ['backtest','forward'].includes(run?.mode) && ['nba','nfl'].includes(run.sport)
       && Number.isFinite(Date.parse(run.time)) && Array.isArray(run.picks))
     .map(run => ({...run, picks:run.picks.filter(pick => models.includes(pick?.model) && decisions.includes(pick.decision)
       && Number.isInteger(pick.odds) && Math.abs(pick.odds)>=100 && Math.abs(pick.odds)<=10_000
       && (!pick.result || ['Won','Lost','Push'].includes(pick.result)))}));
+  runs.lastCaptureAt = recordedStamp(data?.lastCaptureAt);
+  runs.lastGradingAt = recordedStamp(data?.lastGradingAt);
+  return runs;
 }
 
 export function marketBenchmark(picks) {
@@ -65,6 +73,122 @@ export function renderStarPerformance(picks) {
         return `<tr><td>${stars}/5</td><td>${rows.length}${rows.length<30 ? ' · Small sample' : ''}</td><td>${summaryLabel(summary).record}</td><td>${formatOdds(odds)}</td><td>${(100*summary.roi).toFixed(1)}%</td></tr>`;
       }).join('')}</tbody></table></div>` : '<p>No settled bets with a recorded rating yet.</p>'}
   </section>`;
+}
+
+function latestStamp(values) {
+  return values.filter(value => Number.isFinite(Date.parse(value))).sort().at(-1) || '';
+}
+
+export function comparisonFreshness(runs, mode) {
+  const list = Array.isArray(runs) ? runs : [];
+  const selected = list.filter(run => run.mode === mode);
+  const capture = recordedStamp(list.lastCaptureAt) || latestStamp(list.map(run => run.time));
+  const grading = recordedStamp(list.lastGradingAt) || latestStamp(selected.flatMap(run => run.picks || []).map(pick => pick.settledAt));
+  const missing = [];
+  const seen = new Set();
+  for (const run of selected) {
+    if (run.quoted !== 0) continue;
+    const day = pacificDayKey(Date.parse(run.time));
+    const key = `${run.sport}|${day}`;
+    if (!day || seen.has(key)) continue;
+    seen.add(key);
+    missing.push({ sport: run.sport, day });
+  }
+  return { capture, grading, missing };
+}
+
+function gameIdentity(pick) {
+  return [pick.sport, pick.startsAt, pick.home, pick.away].join('|');
+}
+
+export function matchedComparison(picks) {
+  const buckets = new Map();
+  for (const pick of picks || []) {
+    if (!models.includes(pick?.model) || (pick.side !== 'home' && pick.side !== 'away') || !pick.recordedAt) continue;
+    const key = `${gameIdentity(pick)}|${pick.recordedAt}`;
+    const game = buckets.get(key) ?? { recordedAt: pick.recordedAt, sport: pick.sport, startsAt: pick.startsAt, home: pick.home, away: pick.away, sides: { home: {}, away: {} } };
+    game.sides[pick.side][pick.model] = pick;
+    buckets.set(key, game);
+  }
+  const complete = [];
+  const seenGames = new Set();
+  for (const game of [...buckets.values()].sort((a, b) => String(a.recordedAt).localeCompare(String(b.recordedAt)))) {
+    const id = [game.sport, game.startsAt, game.home, game.away].join('|');
+    if (seenGames.has(id)) continue;
+    const sides = ['home', 'away'].map(side => {
+      const elo = game.sides[side]['Earlier Elo'];
+      const verdict = game.sides[side]['Current Verdict'];
+      if (!elo || !verdict || elo.odds !== verdict.odds || elo.recordedAt !== verdict.recordedAt) return null;
+      if (!Number.isFinite(elo.probability) || !Number.isFinite(verdict.probability)) return null;
+      if (!Number.isFinite(elo.pinnacle) || elo.pinnacle !== verdict.pinnacle) return null;
+      if (!['Won', 'Lost'].includes(elo.result) || elo.result !== verdict.result) return null;
+      return { elo, verdict, pinnacle: elo.pinnacle, odds: elo.odds, result: elo.result };
+    });
+    if (sides.some(side => !side) || sides[0].result === sides[1].result) continue;
+    seenGames.add(id);
+    complete.push({ home: sides[0], away: sides[1] });
+  }
+  const n = complete.length;
+  const score = (homeProbability, awayProbability) => {
+    if (!n) return { n, roi: null, brier: null, winRate: null };
+    let profit = 0;
+    let wins = 0;
+    let brier = 0;
+    for (const game of complete) {
+      const home = homeProbability(game);
+      const away = awayProbability(game);
+      brier += (home - Number(game.home.result === 'Won')) ** 2;
+      const chosen = home >= away ? game.home : game.away;
+      const won = chosen.result === 'Won';
+      if (won) wins += 1;
+      const decimal = americanToDecimal(chosen.odds);
+      profit += won && Number.isFinite(decimal) ? decimal - 1 : -1;
+    }
+    return { n, roi: profit / n, brier: brier / n, winRate: wins / n };
+  };
+  return {
+    n,
+    rows: [
+      { model: 'Earlier Elo', ...score(game => game.home.elo.probability, game => game.away.elo.probability) },
+      { model: 'Current Verdict', ...score(game => game.home.verdict.probability, game => game.away.verdict.probability) },
+      { model: 'Pinnacle', ...score(game => game.home.pinnacle, game => game.away.pinnacle) },
+    ],
+  };
+}
+
+export function cumulativeUnits(rows) {
+  const settled = (rows || []).filter(row => ['Won', 'Lost', 'Push'].includes(row.result) && Number.isFinite(americanToDecimal(row.odds)))
+    .sort((a, b) => String(a.settledAt || a.startsAt).localeCompare(String(b.settledAt || b.startsAt)) || String(a.gameId).localeCompare(String(b.gameId)));
+  let units = 0;
+  const points = [{ index: 0, units: 0 }];
+  for (const row of settled) {
+    units += row.result === 'Won' ? americanToDecimal(row.odds) - 1 : row.result === 'Lost' ? -1 : 0;
+    points.push({ index: points.length, units, at: row.settledAt || row.startsAt });
+  }
+  return { points, settled: settled.length, units };
+}
+
+function renderUnitsChart(rows) {
+  const series = cumulativeUnits(rows);
+  const width = 320;
+  const height = 88;
+  const pad = 8;
+  if (!series.settled) {
+    return `<figure class="units-chart is-empty"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Cumulative units. No settled bets yet."><line x1="${pad}" y1="36" x2="${width - pad}" y2="36" stroke="currentColor" stroke-width="1.5"></line><text x="${width / 2}" y="62" text-anchor="middle">No settled bets yet</text></svg><figcaption>Cumulative units</figcaption></figure>`;
+  }
+  const values = series.points.map(point => point.units);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const span = (max - min) || 1;
+  const plotHeight = height - pad * 2 - 4;
+  const coords = series.points.map((point, index) => {
+    const x = pad + (index / (series.points.length - 1)) * (width - pad * 2);
+    const y = pad + (1 - (point.units - min) / span) * plotHeight;
+    return `${index ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const zeroY = pad + (1 - (0 - min) / span) * plotHeight;
+  const end = series.points.at(-1).units;
+  return `<figure class="units-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Cumulative units, ${end.toFixed(2)} after ${series.settled} settled bets."><line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${width - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(140,180,255,.45)" stroke-width="1"></line><path d="${coords}" fill="none" stroke="#78b3e2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path></svg><figcaption>Cumulative units</figcaption></figure>`;
 }
 
 export function comparisonRows(runs, mode, show, sport) {
@@ -120,39 +244,75 @@ export function comparisonCsv(rows) {
   return [columns.join(','), ...rows.map(row => columns.map(key => cell(row[key])).join(','))].join('\r\n');
 }
 
+const pacificStamp = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric',
+  hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+});
+
+function formatStamp(value) {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? pacificStamp.format(new Date(time)) : 'Not recorded yet';
+}
+
+function sampleLabel(count, noun) {
+  const word = count === 1 ? noun : `${noun}s`;
+  return `n = ${count} settled ${word}`;
+}
+
+function metricWithSample(label, value, count, noun) {
+  return `<p><span>${label}</span> <strong>${value}</strong> <span class="model-sample">${sampleLabel(count, noun)}</span></p>`;
+}
+
 export function renderComparison(runs, mode, show, sport, notice) {
   const selected = runs.filter(run => run.mode === mode && (sport === 'all' || sport === run.sport));
   const all = selected.flatMap(run => run.picks);
-  const recent = selected.map(run => run.time).sort().at(-1);
-  const graded = all.map(pick => pick.settledAt).filter(value => Number.isFinite(Date.parse(value))).sort().at(-1);
-  const missing = selected.filter(run => run.quoted === 0).length;
-  const benchmark = marketBenchmark(all);
+  const fresh = comparisonFreshness(runs, mode);
+  const matched = matchedComparison(all);
   const cards = models.map(model => {
     const rows = all.filter(pick => pick.model === model && (show === 'all' || pick.decision === 'Bet'));
     const close = closeLine(rows);
     const { drawdown } = auditPerformance(rows);
     const summary = summarizeModelPlays(rows);
     const line = summaryLabel(summary);
+    const settledN = summary.wins + summary.losses + summary.pushes;
+    const roi = summary.roi === null ? '—' : (summary.roi * 100).toFixed(1) + '%';
     return `<article class="panel model-panel"><h3>${model}</h3>
       <dl><div><dt>${show === 'all' ? 'Decisions' : 'Bets'}</dt><dd>${rows.length}</dd></div>
-      <div><dt>Settled</dt><dd>${summary.wins + summary.losses + summary.pushes}</dd></div>
+      <div><dt>Settled</dt><dd>${settledN}</dd></div>
       <div><dt>Record</dt><dd>${rows.length ? line.record : '—'}</dd></div>
       <div><dt>Open</dt><dd>${summary.pending}</dd></div>
       <div><dt>Net P&amp;L</dt><dd>${summary.staked ? line.units : '—'}</dd></div>
-      <div><dt>ROI</dt><dd>${summary.roi === null ? '—' : (summary.roi * 100).toFixed(1) + '%'}</dd></div><div><dt>Worst drawdown</dt><dd>${drawdown === null ? '—' : drawdown.toFixed(2) + 'u'}</dd></div></dl>
+      <div><dt>ROI</dt><dd>${roi} <span class="model-sample">${sampleLabel(settledN, 'bet')}</span></dd></div>
+      <div class="model-drawdown-row"><div><dt>Worst drawdown</dt><dd>${drawdown === null ? '—' : drawdown.toFixed(2) + 'u'}</dd></div>${renderUnitsChart(rows)}</div></dl>
       <p>${close.count ? `Beat the last pregame quote ${close.beat}/${close.count} · Average move ${(close.average*100).toFixed(1)} pp` : 'No settled bets with a later pregame quote yet.'}</p>
       ${!rows.length ? '<p>No qualifying bets in this sample.</p>' : ''}</article>`;
   }).join('');
+  const percent = value => value === null ? '—' : (value * 100).toFixed(1) + '%';
+  const matchedCards = matched.rows.map(row => `<article class="panel model-panel"><h3>${escape(row.model)}</h3>
+    ${metricWithSample('ROI', row.roi === null ? '—' : (row.roi * 100).toFixed(1) + '%', matched.n, 'game')}
+    ${metricWithSample('Brier', row.brier === null ? '—' : row.brier.toFixed(3), matched.n, 'game')}
+    ${metricWithSample('Win rate', percent(row.winRate), matched.n, 'game')}
+  </article>`).join('');
+  const coverage = fresh.missing.length
+    ? fresh.missing.map(gap => `${gap.sport.toUpperCase()} ${gap.day} (quoted 0)`).join(', ')
+    : 'No missing coverage in this view';
   const control = (key, value, text, active) => `<button type="button" class="chip${active ? ' active' : ''}" data-comparison-${key}="${value}" aria-pressed="${active}">${text}</button>`;
   return `<section class="panel model-panel"><h2>Model comparison</h2>
     <p>NBA and NFL moneylines at recorded DraftKings prices. Both models use the same quoted slate and one unit per qualifying bet.</p>
+    <div class="model-freshness" aria-label="Ledger freshness and coverage">
+      <p><span>Last odds capture</span> <time datetime="${escape(fresh.capture)}">${escape(formatStamp(fresh.capture))}</time></p>
+      <p><span>Last successful grading</span> <time datetime="${escape(fresh.grading)}">${escape(formatStamp(fresh.grading))}</time></p>
+      <p class="model-coverage"><span>Missing coverage</span> <strong>${escape(coverage)}</strong></p>
+    </div>
     <div class="chips" aria-label="Test period">${control('mode','forward','Forward test',mode==='forward')}${control('mode','backtest','Backtest',mode==='backtest')}</div>
     <div class="chips" aria-label="Decision type">${control('show','bets','Bets',show==='bets')}${control('show','all','All decisions',show==='all')}</div>
-    <p>${show==='all' ? 'Returns for watches and passes are hypothetical. ' : ''}${recent ? 'Latest snapshot shown: ' + escape(new Date(recent).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'})) : 'No snapshots in this view.'}</p>
-    ${graded ? `<p>Latest grading: ${escape(new Date(graded).toLocaleString('en-US', {timeZone:'America/Los_Angeles', timeZoneName:'short'}))}</p>` : ''}
-    ${missing ? `<p>${missing} captured ${missing === 1 ? 'slate had' : 'slates had'} no usable pregame moneylines.</p>` : ''}
+    <p>${show==='all' ? 'Returns for watches and passes are hypothetical.' : 'Qualifying bets only. Watches and passes stay out of the unit totals.'}</p>
     <div class="model-grid">${cards}</div>
-    <p><strong>Against Pinnacle no-vig</strong> · ${benchmark.sample ? `${benchmark.sample} matched games · Brier score (lower is better): Elo ${benchmark.scores[0].toFixed(3)}, Verdict ${benchmark.scores[1].toFixed(3)}, Pinnacle ${benchmark.scores[2].toFixed(3)}.` : 'Waiting for settled games with both model estimates and Pinnacle prices.'}</p>
+    <section class="model-matched" aria-label="Matched same-game comparison">
+      <h3>Matched same-game comparison</h3>
+      <p class="model-sample-banner"><strong>${sampleLabel(matched.n, 'game')}</strong> Elo, Verdict, and Pinnacle are compared only on the same games, sides, and pregame time. A small sample is not a conclusion.</p>
+      <div class="model-grid model-matched-metrics">${matchedCards}</div>
+    </section>
     <details class="model-audit"><summary>Probability calibration</summary>
       <p>One forecast per model and game. Small samples can swing sharply.</p>
       ${calibrationTable(comparisonRows(runs, mode, show, sport))}</details>

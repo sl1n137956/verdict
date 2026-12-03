@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createModelLearning } from '../dist/model-learning.js';
 import {
-  easternDayKey, missedDays, monthCells, summarizeModelPlays, summarizeTickets, summaryLabel,
+  aggregateLedgerDays, dayDrillDown, easternDayKey, mergeModelPlays, missedDays, monthCells,
+  summarizeModelPlays, summarizeTickets, summaryLabel,
 } from '../dist/model-calendar.js';
 import { parsePlayerLog } from '../dist/prop-model.js';
 import { createWorkspaces } from '../dist/workspaces.js';
@@ -167,4 +168,53 @@ test('tailing writes only My Board and untailing leaves the model play in place'
   assert.equal(board.entries().length, 0);
   assert.equal(JSON.stringify(play), before);
   assert.equal(play.result, 'Won');
+});
+
+test('synced ledger picks land on the Pacific game date without double-counting local rows', () => {
+  const startsAt = '2026-12-03T05:30:00.000Z';
+  const ledgerPick = {
+    model: 'Current Verdict', decision: 'Bet', side: 'away', odds: 105, sport: 'nba',
+    home: 'Boston Celtics', away: 'Los Angeles Lakers', startsAt, result: 'Won',
+    probability: 0.61, stars: 4,
+  };
+  const localDuplicate = {
+    sport: 'nba', side: 'away', home: 'Boston Celtics', away: 'Los Angeles Lakers',
+    startsAt, odds: 110, verdict: 'good', result: '', probability: 0.61, stars: 4, mk: 'ml',
+  };
+  const plays = mergeModelPlays([localDuplicate], [ledgerPick]);
+  assert.equal(plays.length, 1);
+  assert.equal(plays[0].odds, 105);
+  assert.equal(plays[0].result, 'Won');
+  const days = aggregateLedgerDays(plays);
+  assert.equal(Object.keys(days).join(','), '2026-12-02');
+  assert.equal(days['2026-12-02'].wins, 1);
+  assert.equal(days['2026-12-02'].losses, 0);
+  assert.ok(Math.abs(days['2026-12-02'].units - 1.05) < 1e-9);
+  const [row] = dayDrillDown(plays, '2026-12-02');
+  assert.equal(row.line, 'Lakers ML +105');
+  assert.equal(row.decision, 'Bet');
+  assert.equal(row.model, 'Current Verdict');
+  assert.equal(row.result, 'Won');
+  assert.equal(row.unitsText, '+1.05u');
+  assert.equal(row.stars, 4);
+  assert.equal(row.probability, 0.61);
+
+  const legacy = dayDrillDown(mergeModelPlays([], [{
+    model: 'Earlier Elo', decision: 'Pass', side: 'home', odds: -326, sport: 'nba',
+    home: 'Los Angeles Lakers', away: 'Boston Celtics', startsAt, result: 'Lost',
+  }]), '2026-12-02');
+  assert.equal(legacy.length, 1);
+  assert.equal(legacy[0].line, 'Lakers ML -326');
+  assert.equal(legacy[0].probability, null);
+  assert.equal(legacy[0].stars, null);
+  assert.equal(legacy[0].decision, 'Pass');
+  assert.equal(legacy[0].model, 'Earlier Elo');
+  assert.equal(legacy[0].result, 'Lost');
+  assert.equal(legacy[0].unitsText, '-1.00u');
+  const push = dayDrillDown(mergeModelPlays([], [{
+    model: 'Current Verdict', decision: 'Bet', side: 'home', odds: -110, sport: 'nba',
+    home: 'Los Angeles Lakers', away: 'Boston Celtics', startsAt, result: 'Push',
+  }]), '2026-12-02');
+  assert.equal(push[0].result, 'Push');
+  assert.equal(push[0].unitsText, '0.00u');
 });
