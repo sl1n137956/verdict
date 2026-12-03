@@ -321,7 +321,7 @@ function renderPlayerPick(entry, index, panels, { followUps = false } = {}) {
         <div class="matchup-head"><span class="matchup-league">${escape(game.league || game.sport?.toUpperCase() || 'Props')}</span>
           <div>${game.inPlay ? '<span class="matchup-live">Live</span>' : ''}${start ? `<time datetime="${escape(game.startsAt)}">${escape(start)}</time>` : ''}</div></div>
         <div class="matchup-intro">
-          <div class="matchup-player-id">${market.athleteId ? `<button type="button" class="prop-open-player" data-prop-player="${escape(`${game.sport}:${market.athleteId}`)}"><strong>${escape(entry.playerName || market.player)}</strong></button>` : `<strong>${escape(entry.playerName || market.player)}</strong>`}<small>${escape(meta)}</small></div>
+          <div class="matchup-player-id"><strong>${escape(entry.playerName || market.player)}</strong><small>${escape(meta)}</small></div>
           ${ring}
         </div>
       </div>

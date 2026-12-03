@@ -520,15 +520,29 @@ test('all props groups one card per player and prop picks keep the strongest lin
   const picks = propPickList(props, prop => ({ stars: prop.player === 'Tyler Herro' ? 5 : 3, pSide: prop.line / 100 }));
   assert.equal(picks[0].player, 'Tyler Herro');
   assert.equal(picks.some(prop => prop.alt || prop.milestone), false);
+});
+
+test('the odds board shows game lines and chat still searches player props', () => {
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
-  assert.match(app, /Prop Picks/);
-  assert.match(app, /All Props/);
-  assert.match(app, /data-prop-player/);
-  assert.match(app, /const slots = 10/);
-  assert.match(app, /over the line/);
-  assert.equal(app.includes('stroke-dasharray'), false);
-  assert.equal(/Best value/.test(app), false);
-  assert.equal(app.includes('Show more'), false);
+  const odds = app.slice(app.indexOf('function odds('), app.indexOf('function prompts('));
+  assert.match(odds, /All games/);
+  assert.match(odds, /Plays only/);
+  assert.equal(odds.includes('Player Props'), false);
+  assert.equal(odds.includes('Prop Picks'), false);
+  assert.equal(odds.includes('All Props'), false);
+  assert.equal(odds.includes('prop-board'), false);
+  assert.equal(odds.includes('data-odds-view'), false);
+  assert.match(app, /fetchPlayerProps/);
+  assert.match(app, /fetchPlayerGameLog/);
+  assert.match(app, /Best player prop/);
+  const worker = readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+  assert.match(worker, /pathname === '\/api\/props'/);
+  assert.match(worker, /pathname === '\/api\/prop-gamelog'/);
+  assert.match(worker, /playerProps\.loadPlayerProps/);
+  assert.match(worker, /playerProps\.loadPlayerGameLog/);
+  const chat = readFileSync(new URL('../dist/chat-reply.js', import.meta.url), 'utf8');
+  assert.equal(chat.includes('Show more'), false);
+  assert.match(chat, /Best player prop/);
 });
 
 test('player props stay off the games model ledger', () => {
@@ -539,7 +553,7 @@ test('player props stay off the games model ledger', () => {
   assert.match(serve, /5_000/);
   assert.doesNotMatch(serve, /model-comparison|scheduleModelRecord|recordSlate/);
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
-  const refresh = app.slice(app.indexOf('async function refreshProps'), app.indexOf('function refreshPropsPage'));
+  const refresh = app.slice(app.indexOf('async function refreshProps'), app.indexOf('function rowsFromPlayerLog'));
   assert.doesNotMatch(refresh, /scheduleModelRecord|model-comparison/);
   assert.match(app, /state\.propBoards/);
 });

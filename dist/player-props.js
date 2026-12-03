@@ -1153,6 +1153,7 @@ export function toPropEntry(prop, read, research = {}) {
 
 export const playerProps = {
   loadPlayerProps,
+  loadPlayerGameLog,
   shapePropBoard,
   mainLinesFromPropItems,
   playerResearchNotes,

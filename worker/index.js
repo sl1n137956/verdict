@@ -166,6 +166,25 @@ async function serveProps(url) {
   }
 }
 
+async function servePropGameLog(url) {
+  const [sport, ...extraSports] = url.searchParams.getAll('sport');
+  const [athlete, ...extraAthletes] = url.searchParams.getAll('athlete');
+  if (!sport || extraSports.length || !/^[a-z]{2,12}$/.test(sport) || extraAthletes.length || !/^\d{1,12}$/.test(athlete || '')) {
+    return error('Choose a player for the game log.', 400);
+  }
+  try {
+    const log = await playerProps.loadPlayerGameLog({ sport, athleteId: athlete, fetch });
+    const body = JSON.stringify(log && Array.isArray(log.games) ? log : { sport, athleteId: athlete, games: [] });
+    const empty = !log?.games?.length;
+    return new Response(body, {
+      headers: { ...JSON_HEADERS, 'cache-control': empty ? 'private, no-store' : 'private, max-age=60' },
+    });
+  } catch (cause) {
+    console.warn('Player game log failed', sport, athlete, cause?.message);
+    return error('The player game log is temporarily unavailable.', 502);
+  }
+}
+
 async function servePredictions(url) {
   const [sport = 'all', ...extraSports] = url.searchParams.getAll('sport');
   const teams = url.searchParams.getAll('team').map(value => value.trim());
@@ -276,6 +295,14 @@ export default {
         return response;
       }
       return serveProps(url);
+    }
+    if (url.pathname === '/api/prop-gamelog') {
+      if (request.method !== 'GET') {
+        const response = error('Use GET to read a player game log.', 405);
+        response.headers.set('allow', 'GET');
+        return response;
+      }
+      return servePropGameLog(url);
     }
     if (url.pathname === '/api/matchup-context') return handleMatchupContext(request);
     if (url.pathname === '/api/odds' || url.pathname === '/api/predictions') {
