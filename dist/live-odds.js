@@ -325,6 +325,7 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
   if (!details) return null;
   const { id, league, away, home, startsAt, inPlay } = details;
   const bookmakerUpdates = Object.create(null);
+  const quoteSources = Object.create(null);
   const markets = new Map();
   const books = new Map();
   const spreadPool = [];
@@ -337,13 +338,15 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
     const book = { id: bookId, name: meta.name, kind: 'sportsbook' };
     books.set(bookId, book);
     globalBooks.set(bookId, book);
+    quoteSources[bookId] = meta.quoteSource;
     if (meta.updatedAt) bookmakerUpdates[bookId] = meta.updatedAt;
   };
   for (const entry of list(fixture.bookmakers)) {
     const bookId = clean(entry?.key);
     const name = clean(entry?.title);
     if (entry?.kind !== 'sportsbook' || !/^[a-z0-9_-]+$/i.test(bookId) || !name) continue;
-    bookMeta.set(bookId, { name, updatedAt: dateString(entry.last_update) });
+    const updatedAt = entry?.quote_source === 'board' ? null : dateString(entry.last_update);
+    bookMeta.set(bookId, { name, updatedAt, quoteSource: updatedAt ? 'book' : 'board' });
     const money = readMarket('h2h', entry.markets?.h2h, away, home);
     if (money && !markets.has(money.id)) {
       markets.set(money.id, {
@@ -454,6 +457,8 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
     markets: sortedMarkets,
     bookIds: [...books.values()].sort(bookOrder).map(({ id }) => id),
     bookmakerUpdates,
+    quoteSources,
+    fetchedAt: snapshotTimestamp,
   };
 }
 

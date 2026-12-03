@@ -1,4 +1,5 @@
 import { analyzeFollowUp, liveBestPrice, liveConsensus } from './live-analysis.js';
+import { matchesQuestionDay, resolveQuestionDay } from './local-day.js';
 import { researchMath } from './research-math.js';
 import { researchParlay } from './research-parlay.js';
 import { researchPicks } from './research-picks.js';
@@ -48,11 +49,8 @@ export function easternDay(time = Date.now(), offset = 0) {
   return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) + offset)).toISOString().slice(0, 10);
 }
 
-export function questionDay(question, now = Date.now()) {
-  const query = normalize(question);
-  if (/\btomorrow\b/.test(query)) return easternDay(now, 1);
-  if (/\b(?:today|tonight|this evening|of the (?:day|night)|todays slate)\b/.test(query)) return easternDay(now);
-  return null;
+export function questionDay(question, now = Date.now(), timeZone) {
+  return resolveQuestionDay(question, now, timeZone)?.date ?? null;
 }
 
 const definitions = [
@@ -76,10 +74,10 @@ function explainTerm(question) {
 
 function listSchedule(question, { games, now }) {
   const query = normalize(question);
-  const wantsGames = /\b(?:what(?:s| are)? (?:games|on|playing)|who(?:s| is) playing|(?:show|list)(?: me)? (?:the )?(?:games|slate|schedule)|(?:today|tonight|tomorrow)s (?:games|slate)|(?:whats|what is) the slate)\b/.test(query);
+  const wantsGames = /\b(?:what(?:s| are)? (?:games|on|playing)|who(?:s| is) playing|(?:show|list)(?: me)? (?:the )?(?:games|slate|schedule)|(?:today|tonight|tomorrow)s (?:games|slate)|(?:games|slate|schedule) (?:today|tonight|tomorrow)|(?:whats|what is) the slate)\b/.test(query);
   if (!wantsGames || /\b(?:parlay|lock|pick|favorite|underdog|moneyline|spread|total)\b/.test(query)) return null;
   const date = questionDay(question, now);
-  const active = games.filter(game => (!date || game.date === date) && game.status !== 'Started');
+  const active = games.filter(game => matchesQuestionDay(game, question, now) && game.status !== 'Started');
   return {
     title: date ? 'Matchups on the board' : 'Current matchups',
     summary: active.length ? 'These matchups have sportsbook prices in the loaded OddsLink snapshot.' : 'No priced matchups matched that request on the loaded OddsLink board.',
@@ -128,7 +126,7 @@ export function analyzeResearch(question, { games = [], books = [], previousAnsw
   const eligible = sports.length ? games.filter(game => sports.includes(game.sport)) : games;
   const data = { games: eligible, books, now };
   const date = questionDay(question, now);
-  const scoped = date ? eligible.filter(game => game.date === date) : eligible;
+  const scoped = date ? eligible.filter(game => matchesQuestionDay(game, question, now)) : eligible;
   const revision = previousTicket && /^(?:make|change) (?:it|that)(?: a| to)? \b/i.test(question.trim()) && /\blegs?\b/i.test(question)
     ? `Build a parlay — ${question} at ${previousTicket.book.name}${previousTicket.stake ? ` for $${previousTicket.stake}` : ''}`
     : question;

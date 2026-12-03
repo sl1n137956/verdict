@@ -291,9 +291,12 @@
 
 .matchup-offer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: .55rem .8rem;
+  min-width: 0;
+  max-width: 100%;
   padding: .65rem .75rem;
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -314,7 +317,7 @@
   letter-spacing: -.015em;
 }
 
-.matchup-price-stack { display: grid; justify-items: end; gap: .2rem; margin-left: auto; }
+.matchup-price-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .28rem .4rem; flex: 1 1 9rem; margin-left: auto; min-width: 0; max-width: 100%; }
 .matchup-fair { color: var(--mut); font-size: .72rem; font-weight: 650; white-space: nowrap; }
 .matchup-price {
   flex: none;
@@ -559,9 +562,10 @@
 
 .matchup-books li {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: .5rem;
+  min-width: 0;
   padding: .37rem 0;
   border-bottom: 1px solid var(--card-line);
 }
@@ -663,6 +667,24 @@ table.matchup-books {
   overflow: hidden;
   border-radius: 18px;
   transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.follow-up-chips {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.follow-up-chip {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }
 
 .matchup-card.is-pick-compact.is-expanded { cursor: pointer; }

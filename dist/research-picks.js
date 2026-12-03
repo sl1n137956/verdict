@@ -1,9 +1,6 @@
 import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { liveBookRequest, liveGamePhase, liveRequestedDay, liveRequestedPhase } from './live-analysis.js';
-
-const easternDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
-});
+import { gameOnLocalDay, viewerTimeZone } from './local-day.js';
 const numbers = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const sportNames = {
   ncaaf: ['ncaaf', 'college football'], ncaab: ['ncaab', 'college basketball', 'college hoops', 'march madness'],
@@ -57,11 +54,6 @@ function passesChanceFilters(probability, filters) {
     : (exclusive ? probability > value : probability >= value));
 }
 
-function dayKey(date) {
-  const parts = Object.fromEntries(easternDate.formatToParts(date).map(({ type, value }) => [type, value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
 function marketType(query) {
   if (/\b(?:player props?|props?)\b/.test(query)) return 'player-prop';
   if (/\b(?:spreads?|handicaps?|run lines?|puck lines?)\b/.test(query)) return 'spread';
@@ -70,14 +62,14 @@ function marketType(query) {
 }
 
 function eligibleGames(query, games, books, now, focusedGame) {
-  const day = liveRequestedDay(query, now);
+  const zone = viewerTimeZone();
+  const day = liveRequestedDay(query, now, zone);
   const sports = Object.entries(sportNames).filter(([, names]) => names.some((name) => hasPhrase(query, name))).map(([sport]) => sport);
   const eligible = games.filter((game) => {
     if (sports.length && !sports.includes(game.sport)) return false;
     if (focusedGame && game.id !== focusedGame) return false;
     if (liveGamePhase(game, now) === 'closed') return false;
-    const start = Date.parse(game.startsAt);
-    return !day || (game.date ?? (Number.isFinite(start) ? dayKey(new Date(start)) : null)) === day;
+    return !day || gameOnLocalDay(game, day, zone);
   });
   const matchingNames = (game) => [game.away, game.home].filter((team) => {
     const nickname = game.sport === 'soccer' ? '' : words(team?.name).split(' ').at(-1);

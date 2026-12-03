@@ -165,7 +165,7 @@ export function fixturesFromEspnPayload(payload, sport) {
         key: 'draftkings',
         title: 'DraftKings',
         kind: 'sportsbook',
-        last_update: new Date().toISOString(),
+        quote_source: 'board',
         markets,
       }],
     });

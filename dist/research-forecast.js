@@ -1,3 +1,5 @@
+import { calendarDay, resolveQuestionDay } from './local-day.js';
+
 const leagues = {
   nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL', ncaaf: 'College football',
   wnba: 'WNBA', ncaab: 'College basketball', soccer: 'Soccer',
@@ -8,9 +10,6 @@ const cacheDuration = 15 * 60 * 1000;
 const dateEastern = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   timeZoneName: 'short',
-});
-const localDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 
 function normalize(value) {
@@ -91,11 +90,7 @@ function asPoint(record) {
 }
 
 function requestedDay(query, now) {
-  if (/\btomorrow\b/.test(query)) {
-    const parts = Object.fromEntries(localDay.formatToParts(now).map(({ type, value }) => [type, value]));
-    return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) + 1)).toISOString().slice(0, 10);
-  }
-  return /\b(?:today|tonight)\b/.test(query) ? localDay.format(now) : null;
+  return resolveQuestionDay(query, now);
 }
 function answer(title, summary, points = [], sources = []) {
   return { title, summary, points, related: [], sources, snapshotAt: null };
@@ -116,7 +111,7 @@ export async function answerForecast(question, { games = [], sport, signal, now 
   try {
     const records = await fetchForecasts(sport, signal);
     const day = requestedDay(query, now);
-    const onDay = ({ time }) => !day || localDay.format(time) === day;
+    const onDay = ({ time }) => !day || calendarDay(time, day.timeZone) === day.date;
     const scopedGames = games.filter((game) => game.sport === sport);
     const matches = scopedGames.map((game) => ({
       score: matchScore(query, game.away.name, game.home.name, namedPair),
