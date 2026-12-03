@@ -928,39 +928,113 @@ export function ratePropPick(prop, rows) {
   };
 }
 
-export async function fetchPropBoard(sport, { signal } = {}) {
-  if (!PROP_BOARD_SPORTS.includes(sport)) {
-    return {
-      sport,
-      source: 'ESPN',
-      book: 'DraftKings',
-      fetchedAt: new Date().toISOString(),
-      games: [],
-      props: [],
-      note: 'No live main-line props are currently posted.',
-    };
-  }
-  const timeout = AbortSignal.timeout(20_000);
-  let response;
+const PROP_CLIENT_TTL = 60_000;
+const propClientCache = new Map();
+const gameLogClientCache = new Map();
+
+export function clearPlayerPropClientCache() {
+  propClientCache.clear();
+  gameLogClientCache.clear();
+}
+
+function emptyPropBoard(sport, now) {
+  return {
+    sport,
+    source: 'ESPN',
+    book: 'DraftKings',
+    fetchedAt: new Date(now).toISOString(),
+    games: [],
+    props: [],
+    note: 'No live main-line props are currently posted.',
+  };
+}
+
+async function readClientJson(response) {
   try {
-    response = await fetch(`/api/props?sport=${encodeURIComponent(sport)}`, {
-      headers: { Accept: 'application/json' },
+    return await response.json();
+  } catch {
+    await response.body?.cancel?.().catch(() => {});
+    return null;
+  }
+}
+
+/** Odds Board and Verdict chat. The worker is tried first; an empty or failed board loads ESPN in the browser. */
+export async function fetchPlayerProps(sport, { fetch: fetchImpl = globalThis.fetch, now = Date.now(), signal, force = false } = {}) {
+  if (!PROP_BOARD_SPORTS.includes(sport)) return emptyPropBoard(sport, now);
+  const cached = propClientCache.get(sport);
+  if (!force && cached && now - cached.at < PROP_CLIENT_TTL && cached.board?.props?.length) return cached.board;
+  let board = null;
+  const timeout = AbortSignal.timeout(12_000);
+  try {
+    const response = await fetchImpl(`/api/props?sport=${encodeURIComponent(sport)}`, {
+      headers: { accept: 'application/json' },
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
+    if (response?.ok) {
+      const payload = await readClientJson(response);
+      if (payload && Array.isArray(payload.props) && payload.props.length) board = payload;
+    } else {
+      await response?.body?.cancel?.().catch(() => {});
+    }
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error(timeout.aborted ? 'Player props timed out. Try again shortly.' : 'Could not reach player props. Try again shortly.');
   }
-  if (!response.ok) throw new Error('Player props are temporarily unavailable. Try again shortly.');
-  let payload;
+  if (!board) board = await loadPlayerProps({ sport, fetch: fetchImpl, now });
+  if (board?.props?.length) propClientCache.set(sport, { at: now, board });
+  return board || emptyPropBoard(sport, now);
+}
+
+export function fetchPropBoard(sport, options) {
+  return fetchPlayerProps(sport, options);
+}
+
+function gameLogUrl(sport, athleteId) {
+  const feed = FEEDS[sport];
+  if (!feed || !/^\d{1,12}$/.test(String(athleteId || ''))) return '';
+  return `https://site.web.api.espn.com/apis/common/v3/sports/${feed.log}/athletes/${athleteId}/gamelog`;
+}
+
+/** Direct ESPN game log. `games` is the parsed log when `stat` is set, otherwise the raw event list. */
+export async function loadPlayerGameLog({ sport, athleteId, fetch: fetchImpl = globalThis.fetch, stat, opponent = '', now = Date.now() } = {}) {
+  const id = String(athleteId || '');
+  const url = gameLogUrl(sport, id);
+  if (!url) return { sport, athleteId: id, games: [] };
+  let payload = null;
   try {
-    payload = await response.json();
+    payload = await readJson(url, fetchImpl, 8_000);
+  } catch {
+    return { sport, athleteId: id, games: [] };
+  }
+  const events = payload?.events && typeof payload.events === 'object' ? Object.values(payload.events) : [];
+  const games = stat ? parsePropLog(payload, stat, { opponent, now }) : events;
+  return { sport, athleteId: id, games, payload };
+}
+
+/** Worker game log first. An empty or failed response loads ESPN in the browser. */
+export async function fetchPlayerGameLog(sport, athleteId, { fetch: fetchImpl = globalThis.fetch, now = Date.now(), signal, stat, opponent = '', force = false } = {}) {
+  const id = String(athleteId || '');
+  const key = `${sport}:${id}:${stat || ''}`;
+  const cached = gameLogClientCache.get(key);
+  if (!force && cached && now - cached.at < PROP_CLIENT_TTL && cached.log?.games?.length) return cached.log;
+  let log = null;
+  const timeout = AbortSignal.timeout(8_000);
+  try {
+    const response = await fetchImpl(`/api/prop-gamelog?sport=${encodeURIComponent(sport)}&athlete=${encodeURIComponent(id)}`, {
+      headers: { accept: 'application/json' },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    if (response?.ok) {
+      const payload = await readClientJson(response);
+      if (payload && Array.isArray(payload.games) && payload.games.length) log = payload;
+    } else {
+      await response?.body?.cancel?.().catch(() => {});
+    }
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error('Player props returned an unreadable response.');
   }
-  if (!payload || !Array.isArray(payload.props)) throw new Error('Player props returned an unreadable response.');
-  return payload;
+  if (!log?.games?.length) log = await loadPlayerGameLog({ sport, athleteId: id, fetch: fetchImpl, stat, opponent, now });
+  if (log?.games?.length) gameLogClientCache.set(key, { at: now, log });
+  return log || { sport, athleteId: id, games: [] };
 }
 
 export function toPropEntry(prop, read, research = {}) {

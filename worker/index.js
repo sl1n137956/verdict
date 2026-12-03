@@ -152,7 +152,11 @@ async function serveProps(url) {
       throw new Error('Player props were unreadable.');
     }
     const body = JSON.stringify(payload);
-    propSnapshots.set(sport, { body, expiresAt: Date.now() + 45_000 });
+    const empty = payload.props.length === 0;
+    propSnapshots.set(sport, { body, expiresAt: Date.now() + (empty ? 5_000 : 45_000) });
+    if (empty) {
+      return new Response(body, { headers: { ...JSON_HEADERS, 'cache-control': 'private, no-store' } });
+    }
     return snapshotResponse(body);
   } catch (cause) {
     console.warn('Player props request failed', sport, cause?.message);

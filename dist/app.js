@@ -25,7 +25,7 @@ import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 import {
-  PROP_BOARD_SPORTS, fetchPropBoard, gamesFromPropBoard, parsePropLog, playerResearchNotes,
+  PROP_BOARD_SPORTS, fetchPlayerGameLog, fetchPlayerProps, gamesFromPropBoard, parsePropLog, playerResearchNotes,
   ratePropPick, researchPropSports, toPropEntry,
 } from './player-props.js';
 import {
@@ -689,7 +689,7 @@ async function refreshProps(sport, force = false) {
   state.propRequested.set(sport, Date.now());
   const work = (async () => {
     try {
-      const board = await fetchPropBoard(sport);
+      const board = await fetchPlayerProps(sport, { force });
       state.propBoards.set(sport, board);
       state.propErrors.delete(sport);
     } catch (error) {
@@ -722,20 +722,19 @@ async function loadPropCase(key) {
   state.propResearch.set(key, { ...existing, pending: true, error: '' });
   if (state.propOpen.has(key)) refreshPropsBoard();
   try {
-    const response = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${propLogPath(prop.sport)}/athletes/${prop.athleteId}/gamelog`, {
-      credentials: 'omit',
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response.ok) throw new Error('ESPN game log is unavailable for this player.');
-    const payload = await response.json();
-    const rows = parsePropLog(payload, prop.stat, { opponent: prop.opponent });
+    const log = await fetchPlayerGameLog(prop.sport, prop.athleteId, { stat: prop.stat, opponent: prop.opponent });
+    const rows = rowsFromPlayerLog(log, prop.stat, prop.opponent);
     const read = existing?.read || ratePropPick(prop, null);
     state.propResearch.set(key, { rows, read, pending: false, error: '' });
   } catch (error) {
     state.propResearch.set(key, { pending: false, error: error?.message || 'ESPN game log is unavailable for this player.' });
   }
   if (state.page === 'odds' && state.oddsView === 'props') refreshPropsBoard();
+}
+
+function rowsFromPlayerLog(log, stat, opponent) {
+  if (log?.payload) return parsePropLog(log.payload, stat, { opponent });
+  return Array.isArray(log?.games) ? log.games : [];
 }
 
 function propLogPath(sport) {
@@ -1282,14 +1281,9 @@ async function enrichPropAnswer(answer) {
   let loaded = false;
   if (path) {
     try {
-      const response = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${path}/athletes/${market.athleteId}/gamelog`, {
-        credentials: 'omit',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) throw new Error('ESPN game log is unavailable for this player.');
-      rows = parsePropLog(await response.json(), market.stat, { opponent: market.opponent });
-      loaded = true;
+      const log = await fetchPlayerGameLog(entry.game.sport, market.athleteId, { stat: market.stat, opponent: market.opponent });
+      rows = rowsFromPlayerLog(log, market.stat, market.opponent);
+      loaded = Boolean(log?.payload) || rows.length > 0;
     } catch (error) {
       status = error?.message || 'ESPN game log is unavailable for this player.';
     }

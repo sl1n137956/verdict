@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { renderMatchupCards, setPickExpanded } from '../dist/matchup-cards.js';
 import { answerModelQuestion, parseAsk } from '../dist/model/ask.js';
 import {
-  clearPlayerPropCache, eventsFromScoreboard, gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems,
-  playerResearchNotes, propScoreboardUrl, ratePropPick, shapePropBoard, toPropEntry,
+  clearPlayerPropCache, clearPlayerPropClientCache, eventsFromScoreboard, fetchPlayerGameLog, fetchPlayerProps,
+  gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems, playerResearchNotes, propScoreboardUrl,
+  ratePropPick, shapePropBoard, toPropEntry,
 } from '../dist/player-props.js';
 
 const BANNED = [
@@ -506,11 +507,145 @@ test('player props stay off the games model ledger', () => {
   const worker = readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
   const serve = worker.slice(worker.indexOf('async function serveProps'), worker.indexOf('async function servePredictions'));
   assert.match(serve, /playerProps\.loadPlayerProps/);
+  assert.match(serve, /props\.length === 0/);
+  assert.match(serve, /5_000/);
   assert.doesNotMatch(serve, /model-comparison|scheduleModelRecord|recordSlate/);
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
   const refresh = app.slice(app.indexOf('async function refreshProps'), app.indexOf('function refreshPropsPage'));
   assert.doesNotMatch(refresh, /scheduleModelRecord|model-comparison/);
   assert.match(app, /state\.propBoards/);
+});
+
+function espnPointsLog() {
+  return {
+    names: ['points', 'minutes'],
+    events: {
+      1: {
+        gameDate: '2026-11-01T00:00:00.000Z',
+        gameResult: 'W',
+        atVs: 'vs',
+        opponent: { displayName: 'Boston Celtics' },
+      },
+    },
+    seasonTypes: [{
+      displayName: 'Regular Season',
+      categories: [{ events: [{ eventId: '1', stats: ['22', '34'] }] }],
+    }],
+  };
+}
+
+function directPropFetch(items, api) {
+  return async (url) => {
+    const href = String(url);
+    if (href.includes('/api/props')) return api(href);
+    if (href.includes('/scoreboard')) return jsonResponse(scoreboard());
+    if (href.includes('/teams/14/roster')) {
+      return jsonResponse({
+        athletes: [
+          { id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' }, status: { name: 'Active', type: 'active' } },
+        ],
+      });
+    }
+    if (href.includes('/roster')) return jsonResponse({ athletes: [] });
+    if (href.includes('/propBets')) return jsonResponse({ count: items.length, pageCount: 1, items });
+    return jsonResponse({}, 404);
+  };
+}
+
+test('fetchPlayerProps loads ESPN in the browser when the worker board is empty or down', async () => {
+  clearPlayerPropCache();
+  clearPlayerPropClientCache();
+  const items = [
+    quote('4066261', 'Total Points', 18.5, -115),
+    quote('4066261', 'Total Points', 18.5, -105),
+  ];
+  const calls = [];
+  const board = await fetchPlayerProps('nba', {
+    now: Date.now(),
+    fetch: async (url) => {
+      calls.push(String(url));
+      return directPropFetch(items, () => jsonResponse({ games: [], props: [], note: 'No live main-line props are currently posted.' }))(url);
+    },
+  });
+  assert.equal(board.props.length, 1);
+  assert.equal(board.props[0].player, 'Bam Adebayo');
+  assert.equal(board.props[0].line, 18.5);
+  assert.ok(calls.some(url => url.includes('/api/props?sport=nba')));
+  assert.ok(calls.some(url => url.includes('/propBets') && url.includes('limit=500')));
+  const beforeCache = calls.length;
+  const cached = await fetchPlayerProps('nba', { now: Date.now() + 10_000, fetch: async (url) => { calls.push(String(url)); return jsonResponse({}, 500); } });
+  assert.equal(cached.props[0].player, 'Bam Adebayo');
+  assert.equal(calls.length, beforeCache);
+
+  clearPlayerPropCache();
+  clearPlayerPropClientCache();
+  const failed = [];
+  const down = await fetchPlayerProps('nba', {
+    now: Date.now(),
+    fetch: async (url) => {
+      failed.push(String(url));
+      return directPropFetch(items, () => jsonResponse({ error: 'blocked' }, 502))(url);
+    },
+  });
+  assert.equal(down.props[0].player, 'Bam Adebayo');
+  assert.ok(failed.some(url => url.includes('/api/props')));
+  assert.ok(failed.some(url => url.includes('site.api.espn.com') || url.includes('/roster')));
+
+  clearPlayerPropClientCache();
+  const workerCalls = [];
+  const posted = await fetchPlayerProps('nba', {
+    now: 3_000_000,
+    fetch: async (url) => {
+      workerCalls.push(String(url));
+      return jsonResponse({
+        sport: 'nba', book: 'DraftKings', games: [{ eventId: '401910086' }],
+        props: [{ player: 'Bam Adebayo', line: 18.5 }],
+      });
+    },
+  });
+  assert.equal(posted.props.length, 1);
+  assert.deepEqual(workerCalls, ['/api/props?sport=nba']);
+});
+
+test('fetchPlayerGameLog loads ESPN in the browser when the worker log is empty or fails', async () => {
+  clearPlayerPropClientCache();
+  let direct = 0;
+  const fetchLog = (api) => async (url) => {
+    const href = String(url);
+    if (href.includes('/api/prop-gamelog')) return api();
+    if (href.includes('/gamelog')) {
+      direct += 1;
+      return jsonResponse(espnPointsLog());
+    }
+    return jsonResponse({}, 404);
+  };
+  const empty = await fetchPlayerGameLog('nba', '4066261', {
+    stat: 'points',
+    now: Date.now(),
+    fetch: fetchLog(() => jsonResponse({ games: [] })),
+  });
+  assert.equal(direct, 1);
+  assert.equal(empty.games.length, 1);
+  assert.equal(empty.games[0].value, 22);
+  const cachedCalls = direct;
+  const cached = await fetchPlayerGameLog('nba', '4066261', {
+    stat: 'points',
+    now: Date.now(),
+    fetch: fetchLog(() => jsonResponse({ games: [] })),
+  });
+  assert.equal(cached.games[0].value, 22);
+  assert.equal(direct, cachedCalls);
+
+  clearPlayerPropClientCache();
+  direct = 0;
+  const failed = await fetchPlayerGameLog('nba', '4066261', {
+    stat: 'points',
+    now: Date.now(),
+    fetch: fetchLog(() => { throw new Error('worker down'); }),
+  });
+  assert.equal(direct, 1);
+  assert.equal(failed.games[0].value, 22);
+  assert.equal(failed.games[0].minutes, 34);
 });
 
 function jsonResponse(body, status = 200) {
