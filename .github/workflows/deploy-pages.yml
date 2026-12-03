@@ -1,0 +1,47 @@
+name: Deploy Verdict to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - 'worker/**'
+      - 'scripts/**'
+      - '.github/workflows/deploy-pages.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verdict-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run tests
+        run: node --test scripts/*.test.mjs
+      - name: Build Pages release
+        run: node scripts/build.mjs "$RUNNER_TEMP/verdict-pages" --pages
+      - name: Deploy to verdict-web
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in GitHub Actions settings."
+            exit 1
+          fi
+          release_sha="$(git rev-parse HEAD)"
+          npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/verdict-pages" --project-name=verdict-web --branch=main --commit-hash="$release_sha" --commit-dirty=false

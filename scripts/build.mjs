@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
@@ -34,7 +34,7 @@ async function collectFiles(directory) {
   return results.flat();
 }
 
-async function build(outputRoot) {
+async function build(outputRoot, pages = false) {
   if (outputRoot === resolve(projectRoot) || outputRoot === clientRoot || outputRoot.startsWith(clientRoot + sep)) {
     throw new Error('Choose a staging directory outside the project root and client directory.');
   }
@@ -44,7 +44,7 @@ async function build(outputRoot) {
   delete manifest.static;
   const assets = {};
   const files = (await collectFiles(clientRoot)).sort();
-  for (const path of files) {
+  for (const path of pages ? [] : files) {
     const type = MIME_TYPES[extname(path)];
     if (!type) throw new Error(`No content type defined for ${path}.`);
     const route = '/' + relative(clientRoot, path).split(sep).join('/');
@@ -52,9 +52,9 @@ async function build(outputRoot) {
     const textLike = type.startsWith('text/') || type.includes('json');
     assets[route] = textLike ? { type, text: bytes.toString('utf8') } : { type, base64: bytes.toString('base64') };
   }
-  if (!Object.hasOwn(assets, '/index.html')) throw new Error('Missing client index.html.');
+  if (!files.includes(join(clientRoot, 'index.html'))) throw new Error('Missing client index.html.');
 
-  const workerPath = join(outputRoot, 'dist/server/index.js');
+  const workerPath = join(outputRoot, pages ? '_worker.js' : 'dist/server/index.js');
   const manifestOutput = join(outputRoot, manifestPath);
   const [source, predictionSource, matchupSource, espnSource] = await Promise.all([
     readFile(join(projectRoot, 'worker/index.js'), 'utf8'),
@@ -70,6 +70,15 @@ async function build(outputRoot) {
     + scopedSource('handleMatchupContext', matchupSource)
     + scopedSource('attachEspnScoreboard', espnSource)
     + source;
+  if (pages) {
+    await cp(clientRoot, outputRoot, { recursive: true });
+    await Promise.all([
+      writeFile(workerPath, bundle),
+      writeFile(join(outputRoot, '_routes.json'), JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] })),
+    ]);
+    console.log(`Built Pages deployment with ${files.length} static assets and a ${gzipSync(bundle).length.toLocaleString()} byte gzip API worker.`);
+    return workerPath;
+  }
   await Promise.all([mkdir(dirname(workerPath), { recursive: true }), mkdir(dirname(manifestOutput), { recursive: true })]);
   await Promise.all([
     writeFile(workerPath, bundle),
@@ -127,10 +136,10 @@ async function serve(workerPath, port) {
 }
 
 const [outputDirectory, command, argument] = process.argv.slice(2);
-if (!outputDirectory || (command && command !== '--serve')) {
-  throw new Error('Usage: node scripts/build.mjs <staging-directory> [--serve [port]]');
+if (!outputDirectory || (command && !['--serve', '--pages'].includes(command))) {
+  throw new Error('Usage: node scripts/build.mjs <staging-directory> [--serve [port] | --pages]');
 }
 const port = argument === undefined ? 8787 : Number(argument);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Enter a port from 1 through 65535.');
-const workerPath = await build(resolve(outputDirectory));
+const workerPath = await build(resolve(outputDirectory), command === '--pages');
 if (command === '--serve') await serve(workerPath, port);
