@@ -13,7 +13,7 @@ import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
 import { sameSlateTeam } from './espn-board.js';
-import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
+import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards, setPickExpanded } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
 import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
@@ -21,6 +21,10 @@ import { parseAsk } from './model/ask.js';
 import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
+import {
+  PROP_BOARD_SPORTS, fetchPropBoard, gamesFromPropBoard, parsePropLog, playerResearchNotes,
+  ratePropPick, researchPropSports, toPropEntry,
+} from './player-props.js';
 import {
   createModelCalendar, dayTitle, missedDays, renderLedgerCalendar,
   renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summaryLabel,
@@ -58,7 +62,9 @@ const oddsPreferences = loadOddsPreferences(allSports);
 const state = {
   ...oddsPreferences, page: 'odds', sport: oddsPreferences.oddsSport === 'all' ? 'nba' : oddsPreferences.oddsSport, matchup: null,
   chat: [], draft: '', nextMessageId: 0, board: new Map(), errors: new Map(), loading: new Map(), lastRequested: new Map(),
-  slateRequest: null, oddsQuery: '', oddsSort: 'start', oddsMoves: new Map(),
+  slateRequest: null, oddsQuery: '', oddsSort: 'start', oddsMoves: new Map(), oddsView: 'games',
+  propStat: 'all', propSort: 'strength', propQuery: '', propBoards: new Map(), propErrors: new Map(),
+  propLoading: new Map(), propRequested: new Map(), propOpen: new Set(), propResearch: new Map(),
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
   directPredictions: null, targetedPredictions: new Map(), predictionRequest: null, predictionRequestedAt: 0, researchRequest: null,
   matchupContexts: new Map(), winnerLookups: new Map(),
@@ -113,7 +119,10 @@ function choosePage(page, options = {}) {
     scrollChat();
     void refreshResearchSources();
   }
-  if (page === 'odds') refreshOddsPage();
+  if (page === 'odds') {
+    refreshOddsPage();
+    if (state.oddsView === 'props') refreshPropsPage();
+  }
   if (page === 'models') refreshModelPage();
   window.scrollTo(0, 0);
 }
@@ -570,16 +579,197 @@ function pageTitle(title, text) {
   return `<header class="page-title"><h1>${title}</h1><p>${text}</p></header>`;
 }
 
-function odds() {
-  const windowMenu = `<label class="odds-window"><span>Time window</span>
+function oddsSectionSwitch() {
+  return `<div class="chips" aria-label="Odds board section">${[['games', 'Games'], ['props', 'Player Props']].map(([id, label]) =>
+    `<button type="button" class="chip${state.oddsView === id ? ' active' : ''}" data-odds-view="${id}" aria-pressed="${state.oddsView === id}">${label}</button>`).join('')}</div>`;
+}
+
+function propSports() {
+  if (state.oddsSport === 'all') return PROP_BOARD_SPORTS;
+  return PROP_BOARD_SPORTS.includes(state.oddsSport) ? [state.oddsSport] : [];
+}
+
+function propCatalog() {
+  return propSports().flatMap(sport => state.propBoards.get(sport)?.props || []);
+}
+
+function propWithinWindow(prop) {
+  const start = Date.parse(prop?.startsAt);
+  if (!Number.isFinite(start)) return false;
+  const hours = state.oddsHours === 48 ? 48 : 24;
+  return prop.inPlay || (start >= Date.now() - 3 * 60 * 60 * 1000 && start <= Date.now() + hours * 60 * 60 * 1000);
+}
+
+function propMatchesQuery(prop, query) {
+  const text = query.trim().toLowerCase();
+  if (!text) return true;
+  return [prop.player, prop.team, prop.teamCode, prop.opponent, prop.opponentCode, prop.away, prop.homeName, prop.statLabel]
+    .some(value => String(value || '').toLowerCase().includes(text));
+}
+
+function visibleProps() {
+  const query = state.propQuery;
+  const stat = state.propStat;
+  const rows = propCatalog().filter(prop => prop.main === true && !prop.alt && !prop.yes && !prop.milestone
+    && propWithinWindow(prop) && (stat === 'all' || prop.stat === stat) && propMatchesQuery(prop, query));
+  const read = prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, state.propResearch.get(prop.key)?.rows || null);
+  const byStart = (left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt) || left.player.localeCompare(right.player);
+  if (state.propSort === 'win') {
+    rows.sort((left, right) => (read(right).pSide ?? -1) - (read(left).pSide ?? -1) || byStart(left, right));
+  } else if (state.propSort === 'start') {
+    rows.sort(byStart);
+  } else {
+    rows.sort((left, right) => (read(right).stars ?? 0) - (read(left).stars ?? 0) || (read(right).pSide ?? -1) - (read(left).pSide ?? -1) || byStart(left, right));
+  }
+  return rows;
+}
+
+function propEntry(prop) {
+  const saved = state.propResearch.get(prop.key) || {};
+  const read = saved.read || ratePropPick(prop, saved.rows || null);
+  const notes = playerResearchNotes({
+    prop: { ...prop, side: read.side },
+    rows: saved.rows || [],
+    logLoaded: Boolean(saved.rows),
+  });
+  const status = saved.pending ? 'Checking the ESPN game log…' : saved.error || '';
+  return toPropEntry(prop, read, { notes, status });
+}
+
+function propStatFilters(rows) {
+  const labels = new Map();
+  for (const prop of rows) labels.set(prop.stat, prop.statLabel);
+  const stats = [...labels.entries()].sort((left, right) => left[1].localeCompare(right[1]));
+  const selected = labels.has(state.propStat) || state.propStat === 'all' ? state.propStat : 'all';
+  return `<div class="chips" aria-label="Filter by stat">${[['all', 'All stats'], ...stats].map(([id, label]) =>
+    `<button type="button" class="chip${selected === id ? ' active' : ''}" data-prop-stat="${e(id)}" aria-pressed="${selected === id}">${e(label)}</button>`).join('')}</div>`;
+}
+
+function propListMarkup() {
+  const sports = propSports();
+  const notice = message => `<p class="panel notice" role="status">${message}</p>`;
+  if (!sports.length) return notice('No live main-line props are currently posted for this sport.');
+  const loading = sports.some(sport => state.propLoading.has(sport));
+  const failed = sports.length && sports.every(sport => state.propErrors.has(sport));
+  const rows = visibleProps();
+  const filters = propStatFilters(propCatalog());
+  if (!rows.length) {
+    if (loading && !propCatalog().length) return filters + notice('Checking DraftKings main lines…');
+    if (failed && !propCatalog().length) return filters + notice('Player props are unavailable right now. Try Refresh.');
+    if (state.propQuery.trim()) return filters + notice('No players or teams match that search.');
+    return filters + notice('No live main-line props are currently posted.');
+  }
+  const entries = rows.map(propEntry);
+  const panels = new Set(entries.flatMap((entry, index) => state.propOpen.has(entry.pickKey) ? [`${index}:open`] : []));
+  return `${filters}<p class="odds-filter-count" role="status">${rows.length} main-line ${rows.length === 1 ? 'prop' : 'props'}</p>`
+    + `<div class="prop-board">${renderMatchupCards(entries, {
+      books: [{ id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' }],
+      readContext: () => null,
+      action: () => '',
+      panels,
+      followUps: true,
+      disclose: (research) => research,
+    })}</div>`;
+}
+
+function refreshPropsBoard() {
+  const container = $app.querySelector('#prop-board');
+  if (!container || state.oddsView !== 'props') return;
+  container.innerHTML = propListMarkup();
+}
+
+async function refreshProps(sport, force = false) {
+  if (!PROP_BOARD_SPORTS.includes(sport)) return;
+  if (state.propLoading.has(sport)) return state.propLoading.get(sport);
+  const age = Date.now() - (state.propRequested.get(sport) ?? 0);
+  if (!force && state.propBoards.has(sport) && age < 60_000) return;
+  state.propRequested.set(sport, Date.now());
+  const work = (async () => {
+    try {
+      const board = await fetchPropBoard(sport);
+      state.propBoards.set(sport, board);
+      state.propErrors.delete(sport);
+    } catch (error) {
+      state.propErrors.set(sport, error?.message || 'Player props are unavailable right now.');
+    }
+  })();
+  state.propLoading.set(sport, work);
+  try {
+    await work;
+  } finally {
+    state.propLoading.delete(sport);
+    if (state.page === 'odds' && state.oddsView === 'props') refreshPropsBoard();
+  }
+}
+
+function refreshPropsPage(force = false) {
+  const sports = propSports();
+  if (!sports.length) {
+    refreshPropsBoard();
+    return;
+  }
+  for (const sport of sports) void refreshProps(sport, force);
+}
+
+async function loadPropCase(key) {
+  const prop = propCatalog().find(item => item.key === key);
+  if (!prop) return;
+  const existing = state.propResearch.get(key);
+  if (existing?.pending || existing?.rows) return;
+  state.propResearch.set(key, { ...existing, pending: true, error: '' });
+  if (state.propOpen.has(key)) refreshPropsBoard();
+  try {
+    const response = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${propLogPath(prop.sport)}/athletes/${prop.athleteId}/gamelog`, {
+      credentials: 'omit',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) throw new Error('ESPN game log is unavailable for this player.');
+    const payload = await response.json();
+    const rows = parsePropLog(payload, prop.stat, { opponent: prop.opponent });
+    const read = ratePropPick(prop, rows);
+    state.propResearch.set(key, { rows, read, pending: false, error: rows.length ? '' : '' });
+  } catch (error) {
+    state.propResearch.set(key, { pending: false, error: error?.message || 'ESPN game log is unavailable for this player.' });
+  }
+  if (state.page === 'odds' && state.oddsView === 'props') refreshPropsBoard();
+}
+
+function propLogPath(sport) {
+  return {
+    nba: 'basketball/nba',
+    nfl: 'football/nfl',
+    nhl: 'hockey/nhl',
+    ncaab: 'basketball/mens-college-basketball',
+  }[sport] || '';
+}
+
+function oddsWindowMenu() {
+  return `<label class="odds-window"><span>Time window</span>
     <select id="odds-time-window">${[24, 48].map(hours =>
       `<option value="${hours}"${state.oddsHours === hours ? ' selected' : ''}>Next ${hours}h</option>`).join('')}</select>
   </label>`;
+}
+
+function propsOdds() {
+  return `${pageTitle('Odds board', 'Player props')}
+    <div class="odds-toolbar"><div class="odds-toolbar-primary">${oddsSectionSwitch()}<div class="odds-toolbar-options">${oddsWindowMenu()}</div></div>${sportFilters(true)}</div>
+    <div class="odds-search-tools"><label><span class="chat-sr-only">Search players or teams</span><input type="search" id="prop-search" maxlength="80" value="${e(state.propQuery)}" placeholder="Search players or teams"></label>
+      <label class="odds-window"><span>Sort</span><select id="prop-sort">
+        <option value="strength"${state.propSort === 'strength' ? ' selected' : ''}>Verdict strength</option>
+        <option value="win"${state.propSort === 'win' ? ' selected' : ''}>Win estimate</option>
+        <option value="start"${state.propSort === 'start' ? ' selected' : ''}>Game time</option>
+      </select></label></div>
+    <div id="prop-board">${propListMarkup()}</div>`;
+}
+
+function odds() {
+  if (state.oddsView === 'props') return propsOdds();
   return `${pageTitle('Odds board', 'Sportsbook odds')}
-    <div class="odds-toolbar"><div class="odds-toolbar-primary"><div class="chips" aria-label="Filter by model call">
+    <div class="odds-toolbar"><div class="odds-toolbar-primary">${oddsSectionSwitch()}<div class="chips" aria-label="Filter by model call">
       <button type="button" class="chip${state.playsOnly ? '' : ' active'}" data-plays-filter="all" aria-pressed="${!state.playsOnly}">All games</button>
       <button type="button" class="chip${state.playsOnly ? ' active' : ''}" data-plays-filter="plays" aria-pressed="${state.playsOnly}">Plays only</button>
-    </div><div class="odds-toolbar-options">${windowMenu}${pinSportsMenu()}</div></div>${sportFilters(true)}</div>
+    </div><div class="odds-toolbar-options">${oddsWindowMenu()}${pinSportsMenu()}</div></div>${sportFilters(true)}</div>
     ${feedStatus(slateSports())}
     <div class="odds-search-tools"><label><span class="chat-sr-only">Search teams</span><input type="search" id="odds-team-search" maxlength="80" value="${e(state.oddsQuery)}" placeholder="Search teams"></label>
       <label class="odds-window"><span>Sort</span><select id="odds-sort"><option value="start"${state.oddsSort === 'start' ? ' selected' : ''}>Start time</option><option value="edge"${state.oddsSort === 'edge' ? ' selected' : ''}>Model edge</option></select></label></div>
@@ -1099,6 +1289,119 @@ async function runFollowUp(follow, { games, books, boards }) {
   };
 }
 
+function oddsGameCopies(boards) {
+  return (boards || []).flatMap(board => (board.games || []).map(game => ({
+    ...game,
+    markets: (game.markets || []).map(market => ({ ...market, options: market.options })),
+  })));
+}
+
+function mergePropMarkets(games, propGames) {
+  const pool = games.map(game => ({ ...game, markets: [...(game.markets || [])] }));
+  for (const propGame of propGames) {
+    const host = pool.find(game => game.sport === propGame.sport
+      && sameScheduledTeams(game.away, propGame.away, game.sport)
+      && sameScheduledTeams(game.home, propGame.home, game.sport));
+    if (!host) {
+      pool.push(propGame);
+      continue;
+    }
+    const ids = new Set(host.markets.map(market => market.id));
+    host.markets.push(...propGame.markets.filter(market => !ids.has(market.id) && market.type === 'player-prop' && market.main !== false && !market.alt && !market.yes));
+  }
+  return pool;
+}
+
+async function enrichPropAnswer(answer) {
+  const entry = answer?.related?.[0];
+  const market = entry?.market;
+  if (market?.type !== 'player-prop' || !market.athleteId) return answer;
+  const path = propLogPath(entry.game?.sport);
+  let rows = [];
+  let status = '';
+  let loaded = false;
+  if (path) {
+    try {
+      const response = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${path}/athletes/${market.athleteId}/gamelog`, {
+        credentials: 'omit',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!response.ok) throw new Error('ESPN game log is unavailable for this player.');
+      rows = parsePropLog(await response.json(), market.stat, { opponent: market.opponent });
+      loaded = true;
+    } catch (error) {
+      status = error?.message || 'ESPN game log is unavailable for this player.';
+    }
+  }
+  const over = market.options?.find(item => item.id === 'over');
+  const under = market.options?.find(item => item.id === 'under');
+  const prop = {
+    key: entry.pickKey,
+    player: market.player,
+    team: market.team,
+    teamCode: market.teamCode,
+    opponent: market.opponent,
+    opponentCode: market.opponentCode,
+    position: market.position,
+    home: market.home,
+    homeName: entry.game?.home?.name,
+    away: entry.game?.away?.name,
+    stat: market.stat,
+    statLabel: market.statLabel,
+    kind: market.kind,
+    line: market.line,
+    over: over?.odds?.draftkings,
+    under: under?.odds?.draftkings,
+    sport: entry.game?.sport,
+    league: entry.game?.league,
+    spread: market.spread,
+    injury: market.injury,
+    eventId: String(entry.game?.id || '').split(':').at(-1),
+    athleteId: market.athleteId,
+    startsAt: entry.game?.startsAt,
+    inPlay: entry.game?.inPlay,
+    quotedAt: entry.game?.bookmakerUpdates?.draftkings,
+    boardFetchedAt: entry.game?.fetchedAt,
+  };
+  const read = ratePropPick(prop, rows);
+  const notes = playerResearchNotes({ prop: { ...prop, side: read.side }, rows, logLoaded: loaded });
+  answer.related = [toPropEntry(prop, read, { notes, status })];
+  answer.modelProbability = read.pSide;
+  answer.stars = read.stars;
+  const caseLine = [...notes.support, ...notes.risks].slice(0, 2);
+  if (caseLine.length) {
+    answer.points = [...new Set([...(answer.points || []), ...caseLine])].slice(0, 4);
+    answer.summary = `${answer.summary} ${caseLine.join(' ')}`.replace(/\s+/g, ' ').trim();
+  }
+  return answer;
+}
+
+async function answerPropQuestion(question, books, boards) {
+  const intent = parseAsk(question);
+  const sports = researchPropSports(intent || {});
+  await Promise.all(sports.map(sport => refreshProps(sport)));
+  const propGames = sports.flatMap(sport => gamesFromPropBoard(state.propBoards.get(sport)));
+  const fresh = (boards || []).filter(board => {
+    const age = Date.now() - Date.parse(board.fetchedAt);
+    return Number.isFinite(age) && age <= 300_000;
+  });
+  const pool = mergePropMarkets(oddsGameCopies(fresh), propGames);
+  if (!pool.some(game => (game.markets || []).some(market => market.type === 'player-prop'))) {
+    return {
+      title: 'No live main line',
+      summary: 'No live main line is posted for that player yet. Their team is not on today\'s slate, or DraftKings has not posted a two-way main line.',
+      related: [],
+    };
+  }
+  const answer = await teamModels.nba.ask(question, { games: pool, books });
+  return enrichPropAnswer(answer) || {
+    title: 'No live main line',
+    summary: 'No live main line is posted for that player yet.',
+    related: [],
+  };
+}
+
 function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
   const loaded = researchData(allSports);
   const { books } = loaded;
@@ -1149,6 +1452,9 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
     }
     finish({ title: 'Current prices unavailable', summary: 'I remembered the matchup, but could not verify a fresh line for it.', related: [], focusMatchupEntry: previous });
     return;
+  }
+  if (!offline && parseAsk(question)?.market === 'prop' && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
+    return answerPropQuestion(question, books, boards).then(finish);
   }
   if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
     const recent = boards.filter(board => {
@@ -1616,28 +1922,22 @@ function render() {
 }
 
 function setResearchPickExpanded(card, open) {
+  setPickExpanded(card, open);
   const reply = card.closest('[id^="chat-reply-"]');
   const turn = state.chat.find(item => item.id === Number(reply?.id.slice('chat-reply-'.length)));
-  if (!turn) return;
-  const index = card.dataset.matchupIndex ?? '0';
-  turn.matchupPanels ??= new Set();
-  const key = `${index}:open`;
-  if (open) turn.matchupPanels.add(key);
-  else turn.matchupPanels.delete(key);
-  card.classList.toggle('is-expanded', open);
-  const more = card.querySelector('.research-pick-more');
-  if (more) {
-    more.hidden = !open;
-    more.inert = !open;
+  if (turn) {
+    const index = card.dataset.matchupIndex ?? '0';
+    turn.matchupPanels ??= new Set();
+    const key = `${index}:open`;
+    if (open) turn.matchupPanels.add(key);
+    else turn.matchupPanels.delete(key);
+    return;
   }
-  const cue = open ? 'Hide details' : 'Details';
-  const label = (card.getAttribute('aria-label') || 'this pick').replace(/ research$/, '');
-  const detailsButton = card.querySelector('.matchup-details-cue');
-  if (detailsButton) detailsButton.textContent = cue;
-  card.querySelectorAll('[data-research-pick-toggle]').forEach(button => {
-    button.setAttribute('aria-expanded', String(open));
-    if (button.classList.contains('matchup-card-hit')) button.setAttribute('aria-label', `${cue} for ${label}`);
-  });
+  const pick = card.dataset.pickKey;
+  if (!pick) return;
+  if (open) state.propOpen.add(pick);
+  else state.propOpen.delete(pick);
+  if (open) void loadPropCase(pick);
 }
 
 function showDialog(title, content, matchup = false) {
@@ -1675,6 +1975,19 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
+  if ((button.dataset.oddsView === 'games' || button.dataset.oddsView === 'props') && state.page === 'odds') {
+    state.oddsView = button.dataset.oddsView;
+    if (state.oddsView === 'props') refreshPropsPage();
+    render();
+    $app.querySelector(`[data-odds-view="${state.oddsView}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (button.dataset.propStat && state.page === 'odds' && state.oddsView === 'props') {
+    state.propStat = button.dataset.propStat;
+    refreshPropsBoard();
+    $app.querySelector(`[data-prop-stat="${CSS.escape(state.propStat)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (button.dataset.playsFilter && state.page === 'odds') {
     state.playsOnly = button.dataset.playsFilter === 'plays';
     saveOddsPreferences(state);
@@ -1729,6 +2042,7 @@ document.addEventListener('click', (event) => {
     state.oddsSport = sport;
     if (sport !== 'all') state.sport = sport;
     saveOddsPreferences(state);
+    if (state.oddsView === 'props') refreshPropsPage();
     render();
     refreshOddsPage();
     $app.querySelector(`[data-sport="${CSS.escape(sport)}"]`)?.focus({ preventScroll: true });
@@ -1754,7 +2068,10 @@ document.addEventListener('click', (event) => {
   if (action === 'about') showAbout();
   if (action === 'refresh') {
     if (state.page === 'research') void refreshResearchSources([], true);
-    else refreshOddsPage(true);
+    else {
+      refreshOddsPage(true);
+      if (state.oddsView === 'props') refreshPropsPage(true);
+    }
   }
   if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
   if (action === 'learn-rollback' && state.page === 'models') {
@@ -1793,6 +2110,11 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => {
   noteInteraction();
+  if (event.target.id === 'prop-search') {
+    state.propQuery = event.target.value.slice(0, 80);
+    clearTimeout(refreshPropsBoard.timer);
+    refreshPropsBoard.timer = setTimeout(refreshPropsBoard, 95);
+  }
   if (event.target.id === 'odds-team-search') {
     state.oddsQuery = event.target.value.slice(0,80);
     clearTimeout(refreshOddsMatches.timer);
@@ -1816,6 +2138,11 @@ document.addEventListener('change', async (event) => {
     saveOddsPreferences(state);
     render();
     $app.querySelector(`[data-sport-pin="${CSS.escape(pin)}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (event.target.id === 'prop-sort') {
+    state.propSort = ['strength', 'win', 'start'].includes(event.target.value) ? event.target.value : 'strength';
+    refreshPropsBoard();
     return;
   }
   if (event.target.id === 'odds-sort') {
@@ -1890,7 +2217,10 @@ window.addEventListener('popstate', () => {
     scrollChat();
     void refreshResearchSources();
   }
-  if (state.page === 'odds') refreshOddsPage();
+  if (state.page === 'odds') {
+    refreshOddsPage();
+    if (state.oddsView === 'props') refreshPropsPage();
+  }
   if (state.page === 'models') refreshModelPage();
 });
 setModelPause(interactionBusy);
@@ -1912,7 +2242,10 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.hidden) return;
   if (state.page === 'research') void refreshResearchSources();
-  else if (state.page === 'odds') refreshOddsPage();
+  else if (state.page === 'odds') {
+    refreshOddsPage();
+    if (state.oddsView === 'props') refreshPropsPage();
+  }
   else if (state.page === 'models') loadModelComparison();
   refreshModelSlates();
 }, IN_PLAY_REFRESH_MS);

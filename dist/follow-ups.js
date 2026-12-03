@@ -25,6 +25,23 @@ export function followUpChips(entry) {
   ];
 }
 
+/** Research shortcuts for a player prop. These open Verdict chat; they are not book-shopping chips. */
+export function propResearchChips(entry) {
+  const player = entry?.playerName;
+  const stat = entry?.statLabel;
+  const opponent = entry?.opponent;
+  const side = entry?.side === 'under' ? 'under' : 'over';
+  const line = entry?.market?.line;
+  if (!player || !stat || !opponent || !Number.isFinite(Number(line))) return [];
+  const subject = `${player} ${stat.toLowerCase()} ${side} ${line} against ${opponent}`;
+  return [
+    { label: 'Recent form', ask: `Research ${subject}. Recent game log and form.` },
+    { label: 'Minutes and role', ask: `Research ${subject}. Minutes, role, and usage.` },
+    { label: 'Injury check', ask: `Research ${subject}. Injury and lineup context.` },
+    { label: 'Matchup', ask: `Break down ${subject}.` },
+  ];
+}
+
 export function parseChipQuestion(question) {
   const query = String(question ?? '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
   if (/^check the moneyline\b/.test(query)) return 'moneyline';

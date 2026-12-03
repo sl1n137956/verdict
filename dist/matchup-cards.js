@@ -2,7 +2,7 @@ import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { buildMatchupEvidence } from './matchup-evidence.js';
 import { matchupWinSignal } from './live-analysis.js';
 import { starsFromEdge } from './model/strength.js';
-import { followUpChips } from './follow-ups.js';
+import { followUpChips, propResearchChips } from './follow-ups.js';
 import { quoteAgeForBookName, quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
@@ -119,11 +119,17 @@ function quoteMarkup(evidence, game) {
 }
 
 function followUpBar(entry) {
-  const chips = followUpChips(entry);
+  const chips = entry?.playerProp ? propResearchChips(entry) : followUpChips(entry);
   if (!chips.length) return '';
-  const matchup = `${entry.game.away.name} versus ${entry.game.home.name}`;
-  return `<div class="follow-up-chips" role="group" aria-label="Follow up on ${escape(matchup)}">${chips.map((chip) =>
-    `<button type="button" class="chip follow-up-chip" data-ask="${escape(chip.ask)}" data-follow-kind="${escape(chip.kind)}" data-follow-game="${escape(entry.game.id)}" data-follow-market="${escape(entry.market.id)}" data-follow-option="${escape(entry.option.id)}" data-follow-side="${escape(entry.option.id)}">${escape(chip.label)}</button>`).join('')}</div>`;
+  const matchup = entry?.playerProp
+    ? `${entry.playerName} ${entry.statLabel || ''}`.trim()
+    : `${entry.game.away.name} versus ${entry.game.home.name}`;
+  return `<div class="follow-up-chips" role="group" aria-label="Follow up on ${escape(matchup)}">${chips.map((chip) => {
+    const routed = chip.kind
+      ? ` data-follow-kind="${escape(chip.kind)}" data-follow-game="${escape(entry.game.id)}" data-follow-market="${escape(entry.market.id)}" data-follow-option="${escape(entry.option.id)}" data-follow-side="${escape(entry.option.id)}"`
+      : '';
+    return `<button type="button" class="chip follow-up-chip" data-ask="${escape(chip.ask)}"${routed}>${escape(chip.label)}</button>`;
+  }).join('')}</div>`;
 }
 
 function alternateList(evidence) {
@@ -264,7 +270,83 @@ function playRating(game, context, side, quote) {
     <small>${escape(explanation)}</small></div>`;
 }
 
+export function setPickExpanded(card, open) {
+  if (!card?.classList) return;
+  const expanded = Boolean(open);
+  card.classList.toggle('is-expanded', expanded);
+  const more = card.querySelector?.('.research-pick-more');
+  if (more) {
+    more.hidden = !expanded;
+    more.inert = !expanded;
+  }
+  const cue = expanded ? 'Hide details' : 'Details';
+  const label = String(card.getAttribute?.('aria-label') || 'this pick').replace(/ research$/, '');
+  const detailsButton = card.querySelector?.('.matchup-details-cue');
+  if (detailsButton) detailsButton.textContent = cue;
+  card.querySelectorAll?.('[data-research-pick-toggle]')?.forEach((button) => {
+    button.setAttribute('aria-expanded', String(expanded));
+    if (button.classList?.contains('matchup-card-hit')) button.setAttribute('aria-label', `${cue} for ${label}`);
+  });
+}
+
+function playerCaseMarkup(entry) {
+  const notes = entry.playerCase || {};
+  const support = factorPanel('support', 'Player case', notes.support || []);
+  const risks = factorPanel('risk', 'Risk checks', notes.risks || []);
+  const log = Array.isArray(notes.log) ? notes.log : [];
+  const games = log.map((row) => {
+    const played = new Date(row.starts ?? NaN);
+    const when = Number.isFinite(played.valueOf()) ? gameDay.format(played) : '';
+    const minutes = Number.isFinite(row.minutes) ? `${row.minutes.toFixed(0)} min` : '';
+    const value = Number.isFinite(row.value) ? String(row.value) : '';
+    return `<li><span>${escape(row.opponent || 'Opponent')}</span>${when ? `<time datetime="${escape(played.toISOString())}">${escape(when)}</time>` : ''}${minutes ? `<span>${escape(minutes)}</span>` : ''}${value ? `<strong>${escape(value)}</strong>` : ''}</li>`;
+  }).join('');
+  const logBlock = games ? `<section class="form-block"><h4>Recent game log</h4><ul class="prop-log">${games}</ul></section>` : '';
+  const status = entry.researchStatus ? `<p class="form-empty" role="status">${escape(entry.researchStatus)}</p>` : '';
+  const body = support || risks || logBlock || status
+    ? `${support}${risks}${logBlock}${status}`
+    : '<p class="form-empty">Player context from ESPN has not loaded for this prop.</p>';
+  return `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body"><section class="verdict-case">${body}</section></div></section>`;
+}
+
+function renderPlayerPick(entry, index, panels, { followUps = false } = {}) {
+  const { game, option, market, best } = entry;
+  if (!game?.away?.name || !game?.home?.name || !option || !market || !best?.book) return '';
+  const expanded = Boolean(panels?.has?.(index + ':open'));
+  const chance = Number(entry.modelProbability);
+  const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
+  const selectionColor = option.id === 'under' ? 'coral' : 'mint';
+  const label = `${entry.playerName || market.player || 'Player'} ${entry.statLabel || market.label || ''}`.trim();
+  const matchup = `${game.away.code || game.away.name} at ${game.home.code || game.home.name}`;
+  const meta = [entry.teamCode, entry.position, matchup].filter(Boolean).join(' · ');
+  const start = oddsTime(game.startsAt);
+  const ring = share === null ? '' : `<div class="matchup-ring is-${selectionColor}" style="--chance:${share.toFixed(3)}%" role="img" aria-label="${escape(`Model win chance ${percentage(chance)}`)}">
+        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>Model</small></div></div>`;
+  const cue = expanded ? 'Hide details' : 'Details';
+  return `<section class="matchup-card is-chat-result is-pick-compact${expanded ? ' is-expanded' : ''}" data-matchup-index="${index}" data-pick-key="${escape(entry.pickKey || '')}" aria-label="${escape(label)} research">
+      <div class="matchup-pick-header">
+        <button type="button" class="matchup-card-hit" data-research-pick-toggle aria-expanded="${expanded}" aria-label="${cue} for ${escape(label)}"></button>
+        <div class="matchup-head"><span class="matchup-league">${escape(game.league || game.sport?.toUpperCase() || 'Props')}</span>
+          <div>${game.inPlay ? '<span class="matchup-live">Live</span>' : ''}${start ? `<time datetime="${escape(game.startsAt)}">${escape(start)}</time>` : ''}</div></div>
+        <div class="matchup-intro">
+          <div class="matchup-player-id"><strong>${escape(entry.playerName || market.player)}</strong><small>${escape(meta)}</small></div>
+          ${ring}
+        </div>
+      </div>
+      <div class="matchup-offer">
+        <div><small>${escape(entry.statLabel || 'Prop')} · main line</small><h3>${escape(option.label)}</h3></div>
+        <div class="matchup-price-stack"><strong class="matchup-price is-quiet">${escape(formatOdds(best.odds))}</strong>
+        ${quoteAgeHtml(quoteAgeForGame(game, best.book))}</div>
+      </div>
+      ${strengthMarkup(entry)}
+      <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
+      ${followUps ? followUpBar(entry) : ''}
+      <div class="research-pick-more"${expanded ? '' : ' hidden inert'}><div class="research-pick-more-inner">${playerCaseMarkup(entry)}</div></div>
+    </section>`;
+}
+
 function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice, preferEdge, followUps = false } = {}) {
+  if (entry?.playerProp) return renderPlayerPick(entry, index, panels, { followUps });
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';

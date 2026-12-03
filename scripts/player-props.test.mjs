@@ -1,0 +1,431 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { renderMatchupCards, setPickExpanded } from '../dist/matchup-cards.js';
+import { answerModelQuestion, parseAsk } from '../dist/model/ask.js';
+import {
+  eventsFromScoreboard, gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems, playerResearchNotes,
+  ratePropPick, shapePropBoard, toPropEntry,
+} from '../dist/player-props.js';
+
+const BANNED = [
+  /posted a better price/i,
+  /sportsbooks quote/i,
+  /after margin is removed/i,
+  /market estimates reflect sportsbook prices/i,
+  /polymarket/i,
+  /kalshi/i,
+];
+
+function quote(athleteId, name, line, price) {
+  return {
+    athlete: { $ref: `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/athletes/${athleteId}` },
+    type: { name },
+    odds: { american: { value: String(price) }, total: { value: String(line) } },
+    current: { target: { value: line, displayValue: String(line) } },
+    lastUpdated: '2026-12-03T13:01Z',
+  };
+}
+
+const startsAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+
+function scoreboard() {
+  return {
+    events: [{
+      id: '401910086',
+      competitions: [{
+        id: '401910086',
+        date: startsAt,
+        status: { type: { state: 'pre', name: 'STATUS_SCHEDULED', description: 'Scheduled' } },
+        competitors: [
+          { homeAway: 'away', team: { id: '27', displayName: 'Washington Wizards', abbreviation: 'WSH' }, record: '5-15' },
+          { homeAway: 'home', team: { id: '14', displayName: 'Miami Heat', abbreviation: 'MIA' }, record: '13-7' },
+        ],
+        odds: [{
+          provider: { id: '100', name: 'DraftKings', displayName: 'DraftKings' },
+          pointSpread: { home: { close: { line: '-10.5' } }, away: { close: { line: '+10.5' } } },
+        }],
+      }],
+    }],
+  };
+}
+
+function roster(id, athletes) {
+  return { athletes };
+}
+
+test('prop feeds keep one two-way main line and drop alternates, milestones, and yes markets', () => {
+  const items = [
+    quote('4066261', 'Total Points', 18.5, -115),
+    quote('4066261', 'Total Points', 18.5, -105),
+    quote('4066261', 'Total Points', 24.5, -190),
+    quote('4066261', 'Total Points', 24.5, 160),
+    quote('4066261', 'Points Milestones', 20, -140),
+    quote('4066261', 'To Record a Double Double', 0.5, -120),
+    quote('4066261', 'Total Points - 1st Quarter', 6.5, -110),
+    quote('4066261', 'Total Points - 1st Quarter', 6.5, -110),
+    quote('999', 'Yes Points', 15, -130),
+    quote('3032977', 'Total Rebounds', 8.5, -110),
+    quote('3032977', 'Total Rebounds', 8.5, -110),
+    quote('4426795', 'Total Rushing Yards (incl. overtime)', 38.5, -115),
+    quote('4426795', 'Total Rushing Yards (incl. overtime)', 38.5, -105),
+    quote('4426795', 'Total Rushing Yards (incl. overtime)', 48.5, -190),
+    quote('4426795', 'Total Rushing Yards (incl. overtime)', 48.5, 160),
+    { athlete: { $ref: 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/athletes/4426795' }, type: { name: 'Total Rushing Yards (incl. overtime)' }, current: { target: { value: 60.5 } } },
+  ];
+  const lines = mainLinesFromPropItems(items);
+  assert.equal(lines.length, 3);
+  const points = lines.find(line => line.stat === 'points');
+  const rebounds = lines.find(line => line.stat === 'rebounds');
+  assert.equal(points.line, 18.5);
+  assert.equal(points.main, true);
+  assert.equal(points.alt, 0);
+  assert.equal(points.yes, 0);
+  assert.equal(points.milestone, 0);
+  assert.equal(points.book, 'draftkings');
+  assert.equal(rebounds.line, 8.5);
+  const rushing = lines.find(line => line.stat === 'rushing_yards');
+  assert.equal(rushing.line, 38.5);
+  assert.equal(rushing.over, -115);
+  assert.equal(lines.some(line => line.line === 24.5 || line.line === 20 || line.line === 6.5 || line.line === 48.5 || line.line === 60.5), false);
+});
+
+test('a milestone price can correct a reversed over/under pair', () => {
+  const items = [
+    quote('6475', 'Total Points', 13.5, -101),
+    quote('6475', 'Total Points', 13.5, -126),
+    quote('6475', 'Points Milestones', 14, -125),
+  ];
+  const [line] = mainLinesFromPropItems(items);
+  assert.equal(line.over, -126);
+  assert.equal(line.under, -101);
+});
+
+test('the props endpoint shapes ESPN DraftKings props and leaves out unnamed or inactive players', async () => {
+  const events = eventsFromScoreboard(scoreboard(), 'nba');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].providerId, '100');
+  const items = [
+    quote('4066261', 'Total Points', 18.5, -115),
+    quote('4066261', 'Total Points', 18.5, -105),
+    quote('4066261', 'Total Points', 24.5, -220),
+    quote('4066261', 'Total Points', 24.5, 180),
+    quote('111', 'Total Assists', 6.5, -110),
+    quote('111', 'Total Assists', 6.5, -110),
+    quote('222', 'Total Points', 12.5, -110),
+    quote('222', 'Total Points', 12.5, -110),
+  ];
+  const board = shapePropBoard({
+    sport: 'nba',
+    events,
+    propsByEvent: { 401910086: items },
+    rosters: {
+      14: roster('14', [
+        { id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' }, status: { type: 'active', name: 'Active' } },
+        { id: '111', displayName: 'Tyler Herro', position: { displayName: 'Guard' }, status: { type: 'active', name: 'Active' }, injuries: [{ status: 'Out', shortComment: 'Ankle.' }] },
+      ]),
+      27: roster('27', []),
+    },
+    fetchedAt: '2026-12-03T13:05:00.000Z',
+  });
+  assert.equal(board.source, 'ESPN');
+  assert.equal(board.book, 'DraftKings');
+  assert.equal(board.props.length, 1);
+  assert.equal(board.props[0].player, 'Bam Adebayo');
+  assert.equal(board.props[0].line, 18.5);
+  assert.equal(board.props[0].team, 'Miami Heat');
+  assert.equal(board.props[0].opponent, 'Washington Wizards');
+  assert.equal(board.props[0].alt, 0);
+  assert.equal(board.props.some(prop => prop.player === 'Tyler Herro' || prop.athleteId === '222'), false);
+  assert.equal(JSON.stringify(board).includes('polymarket'), false);
+  assert.equal(JSON.stringify(board).includes('kalshi'), false);
+
+  const requests = [];
+  const loaded = await loadPlayerProps({
+    sport: 'nba',
+    now: Date.now(),
+    fetch: async (url) => {
+      requests.push(String(url));
+      const href = String(url);
+      if (href.includes('/scoreboard')) return jsonResponse(scoreboard());
+      if (href.includes('/athletes/4066261')) {
+        return jsonResponse({
+          id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' },
+          team: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/teams/14?lang=en&region=us' },
+          status: { name: 'Active', type: 'active' },
+        });
+      }
+      if (href.includes('/athletes/111')) {
+        return jsonResponse({
+          id: '111', displayName: 'Tyler Herro', position: { displayName: 'Guard' },
+          team: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/teams/14?lang=en&region=us' },
+          status: { name: 'Out', type: 'out' },
+          injuries: [{ status: 'Out', shortComment: 'Ankle.' }],
+        });
+      }
+      if (href.includes('/odds?') || href.endsWith('/odds')) {
+        return jsonResponse({
+          items: [{
+            provider: { id: '100', name: 'DraftKings' },
+            propBets: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/401910086/competitions/401910086/odds/100/propBets?lang=en&region=us' },
+          }],
+        });
+      }
+      if (href.includes('/propBets')) return jsonResponse({ count: items.length, pageCount: 1, items });
+      return jsonResponse({}, 404);
+    },
+  });
+  assert.equal(loaded.props.length, 1);
+  assert.equal(loaded.props[0].player, 'Bam Adebayo');
+  assert.equal(loaded.props[0].line, 18.5);
+  assert.ok(requests.some(url => url.includes('/odds?') && url.includes('sports.core.api.espn.com')));
+  assert.ok(requests.some(url => url.includes('/propBets') && url.includes('limit=100')));
+  assert.ok(requests.some(url => url.includes('/athletes/4066261')));
+  assert.equal(requests.some(url => /polymarket|kalshi/i.test(url)), false);
+});
+
+test('player research stays on the player case and skips price boilerplate', () => {
+  const prop = {
+    player: 'Bam Adebayo', team: 'Miami Heat', teamRecord: '13-7', opponent: 'Washington Wizards',
+    home: true, homeName: 'Miami Heat', away: 'Washington Wizards', position: 'Center',
+    statLabel: 'Points', line: 18.5, side: 'over', spread: -10.5,
+    injury: { status: 'Questionable', detail: 'Knee soreness.' },
+  };
+  const now = Date.now();
+  const rows = Array.from({ length: 6 }, (_, index) => ({
+    starts: now - (index + 2) * 86400000,
+    value: 16 + index,
+    minutes: 34,
+    fga: 14,
+    home: index % 2 === 0,
+    h2h: false,
+    opponent: 'Atlanta Hawks',
+    result: 'W',
+  }));
+  const notes = playerResearchNotes({ prop, rows, logLoaded: true });
+  const text = [...notes.support, ...notes.risks].join('\n');
+  assert.match(text, /listed as Center/);
+  assert.match(text, /minutes/);
+  assert.match(text, /field-goal attempts/);
+  assert.match(text, /Questionable/);
+  assert.match(text, /spread is 10.5/);
+  assert.match(text, /small sample/);
+  for (const pattern of BANNED) assert.doesNotMatch(text, pattern);
+  assert.equal(notes.log.length, 5);
+});
+
+test('player prop cards use the Verdict pick card and stay collapsed until opened', () => {
+  const prop = shapePropBoard({
+    sport: 'nba',
+    events: eventsFromScoreboard(scoreboard(), 'nba'),
+    propsByEvent: {
+      401910086: [
+        quote('4066261', 'Total Points', 18.5, -115),
+        quote('4066261', 'Total Points', 18.5, -105),
+      ],
+    },
+    rosters: {
+      14: roster('14', [{ id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' }, status: { name: 'Active' } }]),
+      27: roster('27', []),
+    },
+    fetchedAt: '2026-12-03T13:05:00.000Z',
+  }).props[0];
+  const read = ratePropPick(prop, []);
+  const entry = toPropEntry(prop, read, {
+    notes: playerResearchNotes({ prop: { ...prop, side: read.side }, rows: [], logLoaded: false }),
+  });
+  const collapsed = renderMatchupCards([entry], {
+    books: [], readContext: () => null, action: () => '', followUps: true, panels: new Set(),
+    disclose: (research) => research,
+  });
+  assert.match(collapsed, /matchup-card is-chat-result is-pick-compact/);
+  assert.doesNotMatch(collapsed, /is-expanded/);
+  assert.match(collapsed, /aria-expanded="false"/);
+  assert.match(collapsed, /hidden inert/);
+  assert.match(collapsed, /Bam Adebayo/);
+  assert.match(collapsed, /Over 18\.5|Under 18\.5/);
+  assert.match(collapsed, /verdict-strength/);
+  assert.match(collapsed, /\/5/);
+  assert.match(collapsed, /Model/);
+  assert.match(collapsed, /data-ask="[^"]*Recent form|Recent form/);
+  assert.match(collapsed, /Minutes and role/);
+  assert.match(collapsed, /Injury check/);
+  assert.match(collapsed, /Matchup research/);
+  assert.match(collapsed, /Risk checks/);
+  assert.doesNotMatch(collapsed, /data-follow-kind/);
+  assert.doesNotMatch(collapsed, /Compare books/);
+  const research = collapsed.slice(collapsed.indexOf('<h3>Matchup research</h3>'));
+  for (const pattern of BANNED) assert.doesNotMatch(research, pattern);
+
+  const expanded = renderMatchupCards([entry], {
+    books: [], readContext: () => null, action: () => '', followUps: true, panels: new Set(['0:open']),
+    disclose: (researchText) => researchText,
+  });
+  assert.match(expanded, /is-pick-compact is-expanded/);
+  assert.match(expanded, /aria-expanded="true"/);
+  assert.doesNotMatch(expanded, /hidden inert/);
+
+  const more = { hidden: true, inert: true };
+  const buttons = [];
+  const card = {
+    className: 'matchup-card is-chat-result is-pick-compact',
+    classList: classList(),
+    attributes: { 'aria-label': 'Bam Adebayo Points research' },
+    getAttribute(name) { return this.attributes[name]; },
+    querySelector(selector) {
+      if (selector === '.research-pick-more') return more;
+      if (selector === '.matchup-details-cue') return buttons[1];
+      return null;
+    },
+    querySelectorAll(selector) {
+      assert.equal(selector, '[data-research-pick-toggle]');
+      return buttons;
+    },
+  };
+  buttons.push(button(card, 'matchup-card-hit'), button(card, 'matchup-details-cue'));
+  setPickExpanded(card, true);
+  assert.equal(card.classList.contains('is-expanded'), true);
+  assert.equal(more.hidden, false);
+  assert.equal(more.inert, false);
+  assert.equal(buttons[0].getAttribute('aria-expanded'), 'true');
+  assert.equal(buttons[1].textContent, 'Hide details');
+  setPickExpanded(card, false);
+  assert.equal(card.classList.contains('is-expanded'), false);
+  assert.equal(more.hidden, true);
+  assert.equal(buttons[0].getAttribute('aria-expanded'), 'false');
+});
+
+test('Verdict Research matches a live main line instead of a generic miss', async () => {
+  assert.equal(parseAsk('kyren williams over 38.5 rush yards').stat, 'rushing_yards');
+  assert.equal(parseAsk('kyren williams over 38.5 rush yards').line, 38.5);
+  assert.equal(parseAsk('lebron over 24.5 pts').stat, 'points');
+  assert.equal(parseAsk('jokic points').stat, 'points');
+  assert.equal(parseAsk('jokic points').line, null);
+  const books = [{ id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' }];
+  const nflEvents = eventsFromScoreboard({
+    events: [{
+      id: '401772810',
+      competitions: [{
+        id: '401772810',
+        date: startsAt,
+        status: { type: { state: 'pre', name: 'STATUS_SCHEDULED', description: 'Scheduled' } },
+        competitors: [
+          { homeAway: 'away', team: { id: '14', displayName: 'Los Angeles Rams', abbreviation: 'LAR' } },
+          { homeAway: 'home', team: { id: '25', displayName: 'San Francisco 49ers', abbreviation: 'SF' } },
+        ],
+        odds: [{ provider: { id: '100', name: 'DraftKings' }, pointSpread: { home: { close: { line: '-3.5' } } } }],
+      }],
+    }],
+  }, 'nfl');
+  const rush = [
+    quote('4426795', 'Total Rushing Yards', 38.5, -115),
+    quote('4426795', 'Total Rushing Yards', 38.5, -105),
+    quote('4426795', 'Total Rushing Yards', 48.5, -190),
+    quote('4426795', 'Total Rushing Yards', 48.5, 160),
+    quote('4426795', 'Rushing Yards Milestones', 40, -140),
+  ];
+  const board = shapePropBoard({
+    sport: 'nfl',
+    events: nflEvents,
+    propsByEvent: { 401772810: rush },
+    athletes: new Map([['4426795', { id: '4426795', name: 'Kyren Williams', position: 'Running Back', teamId: '14' }]]),
+    fetchedAt: new Date().toISOString(),
+  });
+  assert.equal(board.props.length, 1);
+  assert.equal(board.props[0].line, 38.5);
+  const games = gamesFromPropBoard(board);
+  const hit = await answerModelQuestion('kyren williams over 38.5 rush yards', { games, books, loadPack: async () => null });
+  assert.match(hit.summary, /Kyren Williams/);
+  assert.match(hit.summary, /38\.5/);
+  assert.doesNotMatch(hit.summary, /could not match that to a posted line/i);
+  assert.equal(hit.related[0].playerProp, true);
+  assert.equal(hit.related[0].market.main, true);
+  const pointsBoard = shapePropBoard({
+    sport: 'nba',
+    events: eventsFromScoreboard(scoreboard(), 'nba'),
+    propsByEvent: {
+      401910086: [
+        quote('1966', 'Total Points', 24.5, -115),
+        quote('1966', 'Total Points', 24.5, -105),
+        quote('1966', 'Total Points', 30.5, -180),
+        quote('1966', 'Total Points', 30.5, 150),
+      ],
+    },
+    athletes: new Map([['1966', { id: '1966', name: 'LeBron James', position: 'Forward', teamId: '14' }]]),
+    fetchedAt: new Date().toISOString(),
+  });
+  const lebron = await answerModelQuestion('lebron over 24.5 pts', {
+    games: gamesFromPropBoard(pointsBoard), books, loadPack: async () => null,
+  });
+  assert.match(lebron.summary, /LeBron James/);
+  assert.match(lebron.summary, /24\.5/);
+  assert.doesNotMatch(lebron.summary, /could not match that to a posted line/i);
+  const named = await answerModelQuestion('jokic points', {
+    games: gamesFromPropBoard(shapePropBoard({
+      sport: 'nba',
+      events: eventsFromScoreboard(scoreboard(), 'nba'),
+      propsByEvent: {
+        401910086: [
+          quote('3112335', 'Total Points', 26.5, -110),
+          quote('3112335', 'Total Points', 26.5, -110),
+        ],
+      },
+      athletes: new Map([['3112335', { id: '3112335', name: 'Nikola Jokic', position: 'Center', teamId: '27' }]]),
+      fetchedAt: new Date().toISOString(),
+    })),
+    books,
+    loadPack: async () => null,
+  });
+  assert.match(named.summary, /Nikola Jokic/);
+  assert.match(named.summary, /26\.5/);
+  const missing = await answerModelQuestion('kyren williams over 38.5 rush yards', { games: [], books, loadPack: async () => null });
+  assert.match(missing.summary, /No live main line is posted for kyren williams rushing yards/i);
+  assert.equal(missing.related.length, 0);
+  const wrongStat = await answerModelQuestion('kyren williams over 4.5 receptions', { games, books, loadPack: async () => null });
+  assert.match(wrongStat.summary, /No live main line is posted for Kyren Williams receptions/i);
+});
+
+test('player props stay off the games model ledger', () => {
+  const worker = readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+  const serve = worker.slice(worker.indexOf('async function serveProps'), worker.indexOf('async function servePredictions'));
+  assert.match(serve, /playerProps\.loadPlayerProps/);
+  assert.doesNotMatch(serve, /model-comparison|scheduleModelRecord|recordSlate/);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  const refresh = app.slice(app.indexOf('async function refreshProps'), app.indexOf('function refreshPropsPage'));
+  assert.doesNotMatch(refresh, /scheduleModelRecord|model-comparison/);
+  assert.match(app, /state\.propBoards/);
+});
+
+function jsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async text() { return JSON.stringify(body); },
+    async json() { return body; },
+    body: { cancel: async () => {} },
+  };
+}
+
+function classList() {
+  const names = new Set();
+  return {
+    contains: (name) => names.has(name),
+    toggle(name, force) {
+      const on = force === undefined ? !names.has(name) : Boolean(force);
+      if (on) names.add(name);
+      else names.delete(name);
+      return on;
+    },
+  };
+}
+
+function button(card, className) {
+  const attributes = {};
+  return {
+    classList: { contains: (name) => className.split(' ').includes(name) },
+    setAttribute(name, value) { attributes[name] = value; },
+    getAttribute(name) { return attributes[name]; },
+    textContent: '',
+    card,
+  };
+}

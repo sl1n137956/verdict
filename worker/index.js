@@ -5,6 +5,7 @@ const TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const snapshots = new Map();
 const predictionSnapshots = new Map();
+const propSnapshots = new Map();
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -135,6 +136,32 @@ async function serveOdds(url) {
   }
 }
 
+async function serveProps(url) {
+  const [sport, ...duplicates] = url.searchParams.getAll('sport');
+  if (!sport || duplicates.length || !/^[a-z]{2,12}$/.test(sport)) {
+    return error('Choose a sport for player props.', 400);
+  }
+  const current = propSnapshots.get(sport);
+  if (current?.expiresAt > Date.now() && current.body) return snapshotResponse(current.body);
+  if (current?.refreshing) return error('Player props are refreshing. Try again in a moment.', 503, 2);
+  propSnapshots.set(sport, { refreshing: true });
+  try {
+    // Props stay off the games ledger. This route only reads ESPN DraftKings main lines.
+    const payload = await playerProps.loadPlayerProps({ sport, fetch, now: Date.now() });
+    if (!payload || !Array.isArray(payload.props) || payload.book !== 'DraftKings') {
+      throw new Error('Player props were unreadable.');
+    }
+    const body = JSON.stringify(payload);
+    propSnapshots.set(sport, { body, expiresAt: Date.now() + 45_000 });
+    return snapshotResponse(body);
+  } catch (cause) {
+    console.warn('Player props request failed', sport, cause?.message);
+    return error('Player props are temporarily unavailable. Try again shortly.', 502);
+  } finally {
+    if (propSnapshots.get(sport)?.refreshing) propSnapshots.delete(sport);
+  }
+}
+
 async function servePredictions(url) {
   const [sport = 'all', ...extraSports] = url.searchParams.getAll('sport');
   const teams = url.searchParams.getAll('team').map(value => value.trim());
@@ -238,6 +265,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/model-ledger') return serveModelLedger(request, env);
+    if (url.pathname === '/api/props') {
+      if (request.method !== 'GET') {
+        const response = error('Use GET to read player props.', 405);
+        response.headers.set('allow', 'GET');
+        return response;
+      }
+      return serveProps(url);
+    }
     if (url.pathname === '/api/matchup-context') return handleMatchupContext(request);
     if (url.pathname === '/api/odds' || url.pathname === '/api/predictions') {
       if (request.method !== 'GET') {
