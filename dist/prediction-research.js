@@ -1,3 +1,5 @@
+import { calendarDay, resolveQuestionDay } from './local-day.js';
+
 const ODDSLINK = 'https://oddslink.app/docs/api-reference/operations/publicboard/';
 const VENUES = [
   { name: 'Kalshi', pattern: /\bkalshi\b/g, hosts: ['kalshi.com'], url: 'https://kalshi.com/markets' },
@@ -12,7 +14,6 @@ prediction predictions market markets exchange exchanges event contracts contrac
 kalshi polymarket poly market us u s usa nba nfl mlb nhl ncaaf wnba mma ufc tennis soccer basketball baseball hockey football
 premier league epl mls la liga moneyline moneylines spread spreads total totals favorite favorites latest right now`.split(/\s+/));
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const DAY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 const CENTS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 function text(value) {
@@ -54,15 +55,11 @@ function teamMention(query, name) {
 }
 
 function requestedDay(query, now) {
-  const offset = /\btomorrow\b/.test(query) ? 1 : 0;
-  if (!offset && !/\b(?:today|tonight|this evening)\b/.test(query)) return null;
-  const fields = Object.fromEntries(DAY_FORMAT.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
-  return new Date(Date.UTC(fields.year, fields.month - 1, fields.day + offset)).toISOString().slice(0, 10);
+  return resolveQuestionDay(query, now);
 }
 
-function dayOf(timestamp) {
-  const fields = Object.fromEntries(DAY_FORMAT.formatToParts(timestamp).map(({ type, value }) => [type, value]));
-  return `${fields.year}-${fields.month}-${fields.day}`;
+function dayOf(timestamp, timeZone) {
+  return calendarDay(timestamp, timeZone);
 }
 
 function getMarketRequest(value) {
@@ -194,7 +191,7 @@ export function predictionAnswer(question, { markets = [], interpretation, now =
     if (!venue || (requestedVenues.length && !requestedVenues.includes(venue.name))
       || (sportKeys.length && !sportKeys.includes(row.sport))) continue;
     const start = quoteTimestamp(row.startsAt);
-    if ((day && (!Number.isFinite(start) || dayOf(start) !== day)) || (inPlay && row.inPlay !== true)
+    if ((day && (!Number.isFinite(start) || dayOf(start, day.timeZone) !== day.date)) || (inPlay && row.inPlay !== true)
       || (pregame && (!Number.isFinite(start) || start <= now || row.inPlay))) continue;
 
     const matched = row.teams.filter(name => entities.length

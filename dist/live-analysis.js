@@ -1,11 +1,9 @@
 import { americanToDecimal, impliedProbability, formatOdds, isPlayableOdds } from './engine.js';
+import { gameOnLocalDay, resolveQuestionDay, viewerTimeZone } from './local-day.js';
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const clean = (value) => String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = (value) => clean(value).replace(/[^a-z0-9]+/g, ' ').trim();
-const dateFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 const includes = (query, value) => {
   const phrase = words(value);
   return Boolean(phrase) && ` ${query} `.includes(` ${phrase} `);
@@ -121,19 +119,8 @@ export function liveRequestedPhase(query) {
   return null;
 }
 
-function dateKey(date) {
-  const parts = Object.fromEntries(dateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-export function liveRequestedDay(query, now = Date.now()) {
-  const today = dateKey(now);
-  if (/\btomorrow\b/.test(query)) {
-    const tomorrow = new Date(`${today}T00:00:00Z`);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    return tomorrow.toISOString().slice(0, 10);
-  }
-  return /\b(?:today|tonight|this evening|of the day|of the night)\b/.test(query) ? today : null;
+export function liveRequestedDay(query, now = Date.now(), timeZone = viewerTimeZone()) {
+  return resolveQuestionDay(query, now, timeZone)?.date ?? null;
 }
 
 export function liveBookRequest(question, books) {
@@ -246,12 +233,12 @@ export function liveBoardHighlights(question, { games = [], books = [], now = Da
   const requestedMarket = types.length ? types : ['moneyline', 'spread', 'total'];
   const phase = liveRequestedPhase(query);
   const day = liveRequestedDay(query, now);
+  const zone = viewerTimeZone();
   const eligible = games.filter((game) => {
     if (sports.length && !sports.includes(game.sport)) return false;
     const status = liveGamePhase(game, now);
     if (status === 'closed' || (phase && phase !== status)) return false;
-    const time = Date.parse(game.startsAt);
-    return !day || (game.date ?? (Number.isFinite(time) ? dateKey(time) : null)) === day;
+    return !day || gameOnLocalDay(game, day, zone);
   });
   if (missing) return response(`${missing} odds unavailable`, `The current OddsLink snapshot has no quotes from ${missing}.`,
     availableBookNames(eligible, books, types.length === 1 ? types[0] : null));

@@ -113,6 +113,10 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .odds-table tbody th{font-weight:600;text-transform:none;letter-spacing:0;font-size:13px;color:var(--txt)}
 .odds-table th:last-child,.odds-table td:last-child{padding-right:15px}
 .price-btn{background:var(--inset);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-size:13px;font-weight:650;min-width:47px;padding:6px;font-variant-numeric:tabular-nums}
+.price-stack{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:100%;min-width:0}
+.quote-age{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:2px 6px;border:1px solid rgba(59,130,246,.28);border-radius:999px;background:rgba(59,130,246,.1);color:var(--mut);font-size:10px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.quote-age.is-stale{border-color:rgba(223,177,96,.55);background:rgba(223,177,96,.14);color:#e6c27a}
+.quote-age.is-stale::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#dfb160}
 .price-btn.best{background:var(--acc-dim);color:var(--acc-hi);border-color:rgba(59,130,246,.45)}
 .price-btn:hover,.price-btn.selected{background:linear-gradient(180deg,#4784f2,#1d4ed8);color:#fff;border-color:transparent}
 .table-note{font-size:12px;color:var(--mut);padding:10px 16px;border-top:1px solid var(--line);line-height:1.55}

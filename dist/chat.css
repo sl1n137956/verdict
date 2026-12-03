@@ -1,3 +1,11 @@
+.chat-day-header {
+  margin: 0 0 .4rem;
+  color: var(--acc-hi);
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+
 .chat-view {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

@@ -2,6 +2,8 @@ import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { buildMatchupEvidence } from './matchup-evidence.js';
 import { matchupWinSignal } from './live-analysis.js';
 import { starsFromEdge } from './model/strength.js';
+import { followUpChips } from './follow-ups.js';
+import { quoteAgeForBookName, quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const points = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
@@ -107,12 +109,21 @@ function detailPanel(name, label, content, index, panels) {
   return `<details class="matchup-section" data-matchup-panel="${name}"${panels.has(index + ':' + name) ? ' open' : ''}><summary>${label}</summary>${content}</details>`;
 }
 
-function quoteMarkup(evidence) {
+function quoteMarkup(evidence, game) {
   if (!evidence.offers.length) return '';
   return `<ul class="matchup-books">${evidence.offers.map(({ book, odds, quotedAt, selected }) => {
       const time = oddsTime(quotedAt);
-      return `<li${selected ? ' class="is-selected"' : ''}><span>${escape(book.name)}${time ? `<small>${escape(time)}</small>` : ''}</span><strong>${escape(formatOdds(odds))}</strong></li>`;
+      const age = quoteAgeHtml(quoteAgeForGame(game, book));
+      return `<li${selected ? ' class="is-selected"' : ''}><span>${escape(book.name)}${time ? `<small>${escape(time)}</small>` : ''}</span><span class="price-stack"><strong>${escape(formatOdds(odds))}</strong>${age}</span></li>`;
   }).join('')}</ul>`;
+}
+
+function followUpBar(entry) {
+  const chips = followUpChips(entry);
+  if (!chips.length) return '';
+  const matchup = `${entry.game.away.name} versus ${entry.game.home.name}`;
+  return `<div class="follow-up-chips" role="group" aria-label="Follow up on ${escape(matchup)}">${chips.map((chip) =>
+    `<button type="button" class="chip follow-up-chip" data-ask="${escape(chip.ask)}" data-follow-kind="${escape(chip.kind)}" data-follow-game="${escape(entry.game.id)}" data-follow-market="${escape(entry.market.id)}" data-follow-option="${escape(entry.option.id)}" data-follow-side="${escape(entry.option.id)}">${escape(chip.label)}</button>`).join('')}</div>`;
 }
 
 function alternateList(evidence) {
@@ -253,7 +264,7 @@ function playRating(game, context, side, quote) {
     <small>${escape(explanation)}</small></div>`;
 }
 
-function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice, preferEdge } = {}) {
+function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice, preferEdge, followUps = false } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';
@@ -281,7 +292,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     <div class="matchup-evidence">${factorPanel('support', 'Market signals', evidence.supporting)}
       ${factorPanel('risk', 'Risk checks', evidence.cautions)}</div>
     ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
-  const offers = quoteMarkup(evidence);
+  const offers = quoteMarkup(evidence, game);
   const priceSection = offers ? `<section class="research-pick-section"><h3>Sportsbook prices · ${evidence.offers.length}</h3>${offers}</section>` : '';
   const extraOdds = priceSection + alternateList(evidence);
   const additional = extraOdds ? detailPanel('additional', 'Additional odds', extraOdds, index, panels) : '';
@@ -295,6 +306,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const offer = `<div class="matchup-offer">
       <div><small>${escape(market.label)} · ${escape(best.book.name)}</small><h3>${escape(option.label)}</h3></div>
       <div class="matchup-price-stack"><strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
+      ${quoteAgeHtml(quoteAgeForGame(game, best.book))}
       ${entry.fairLabel ? `<small class="matchup-fair">${escape(entry.fairLabel)}</small>` : ''}</div>
     </div>${preferEdge?.(game.sport) ? (modelGap !== null ? `<p class="verdict-strength"><strong>Model edge ${points.format(modelGap*100)} pp</strong></p>` : '') : strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
@@ -311,6 +323,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
     ${latest?.text ? `<p role="status">${escape(latest.text)}</p>` : ''}
   </div>`;
   const label = `${escape(game.away.name)} versus ${escape(game.home.name)}`;
+  const chips = followUps ? followUpBar(entry) : '';
   if (disclose) {
     const detail = disclose(analysis + form + extraResearch, index);
     const expanded = Boolean(panels?.has?.(index + ':open'));
@@ -323,6 +336,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       ${offer}
       <button type="button" class="matchup-details-cue" data-research-pick-toggle aria-expanded="${expanded}">${cue}</button>
       ${quick}
+      ${chips}
       <div class="research-pick-more"${expanded ? '' : ' hidden inert'}><div class="research-pick-more-inner">
         ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${quoteReview}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${statGrid}${detail}${additional}</div></div>
     </section>`;
@@ -332,22 +346,22 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   </section>`;
 }
 
-export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false, readPrice, preferEdge }) {
+export function renderMatchupCards(entries, { books, readContext, action, panels = new Set(), disclose, showAll = false, readPrice, preferEdge, followUps = false }) {
   if (!entries.length) return '';
   if (disclose && (showAll || entries.length > 1)) {
     const legs = entries.map((entry, index) =>
-      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose, readPrice, preferEdge })).join('');
+      renderCard(entry, books, readContext(entry.game), action, index, panels, { disclose, readPrice, preferEdge, followUps })).join('');
     return `<div class="matchup-card-stack" aria-label="${showAll ? 'Parlay legs' : 'Picks'}">${legs}</div>`;
   }
   const [first, ...rest] = entries;
   const more = rest.map((entry, offset) => {
     const index = offset + 1;
-    const card = renderCard(entry, books, readContext(entry.game), action, index, panels, { readPrice, preferEdge });
+    const card = renderCard(entry, books, readContext(entry.game), action, index, panels, { readPrice, preferEdge, followUps });
     return `<details class="matchup-section matchup-more" data-matchup-extra="${index}"${panels.has('extra:' + index) ? ' open' : ''}>
       <summary>${escape(entry.option.label)} · ${escape(formatOdds(entry.best.odds))}</summary>${card}</details>`;
   }).join('');
   return renderCard(first, books, readContext(first.game), action, 0, panels, {
-    disclose, readPrice, preferEdge, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
+    disclose, readPrice, preferEdge, followUps, extraResearch: more ? `<div class="matchup-card-stack">${more}</div>` : '',
   });
 }
 
@@ -408,9 +422,12 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
   const pairedPrice = entry ? formatOdds(entry.best.odds) : quote ? formatOdds(quote.odds) : '';
   const selection = entry?.option.label ?? (selectedSide === 'draw' ? 'Draw' : `${game?.[selectedSide]?.name} ML`);
   const favoriteLabel = favorite === 'draw' ? 'Draw' : game?.[favorite]?.code ?? game?.[favorite]?.name;
+  const age = entry?.best?.book?.id
+    ? quoteAgeHtml(quoteAgeForGame(game, entry.best.book))
+    : quote ? quoteAgeHtml(quoteAgeForBookName(game, sources, books)) : '';
   const price = pairedPrice
     ? `<div class="matchup-offer"><div><small>${escape(entry?.market.label ?? 'Moneyline')} · ${escape(sources)}</small>
-      <h3>${escape(selection)}</h3></div><strong class="matchup-price">${escape(pairedPrice)}</strong></div>`
+      <h3>${escape(selection)}</h3></div><span class="matchup-price-stack"><strong class="matchup-price">${escape(pairedPrice)}</strong>${age}</span></div>`
     : '<p class="matchup-insight">Winner prices have not posted for this matchup.</p>';
   const { support, risks, take } = boardForm(entry, context);
   const footer = `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;

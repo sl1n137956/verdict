@@ -1,4 +1,5 @@
 import { americanToDecimal, formatOdds, isPlayableOdds, ticketMath } from './engine.js';
+import { matchesQuestionDay } from './local-day.js';
 
 const counts = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const countWord = `(?:\\d+|${Object.keys(counts).join('|')})`;
@@ -17,7 +18,6 @@ const commonBookNames = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'bet365',
 const bookAliases = { draftkings: ['draft kings'], fanduel: ['fan duel'], betmgm: ['bet mgm', 'mgm'], hardrock: ['hard rock'], bet365: ['bet 365'] };
 const genericTeamWords = new Set(['afc', 'city', 'club', 'county', 'fc', 'sc', 'state', 'town', 'united']);
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const easternDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
 const normalize = (raw) => String(raw ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = (raw) => normalize(raw).replace(/[^a-z0-9]+/g, ' ').trim();
 const mentions = (query, phrase) => Boolean(phrase) && ` ${query} `.includes(` ${phrase} `);
@@ -97,14 +97,8 @@ function inDateWindow(game, query, now) {
   if (/\b(?:in play|started|final|completed|canceled|cancelled|postponed)\b/i.test(game.status ?? '') || game.inPlay) return false;
   const starts = Date.parse(game.startsAt);
   if (Number.isFinite(starts) && starts <= now) return false;
-  const isTomorrow = /\btomorrow\b/.test(query);
-  if (!isTomorrow && !/\b(?:today|tonight)\b/.test(query)) return true;
-  if (!game.date && !Number.isFinite(starts)) return false;
-  const today = easternDate.format(new Date(now));
-  const date = isTomorrow ? new Date(`${today}T12:00:00Z`) : null;
-  if (date) date.setUTCDate(date.getUTCDate() + 1);
-  const target = date ? easternDate.format(date) : today;
-  return (game.date ?? easternDate.format(new Date(starts))) === target;
+  if (!/\b(?:today|tonight|tomorrow)\b/.test(query)) return true;
+  return matchesQuestionDay(game, query, now);
 }
 
 function modeFor(query) {
