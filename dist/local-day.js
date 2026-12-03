@@ -10,17 +10,25 @@ export function viewerTimeZone() {
   return 'UTC';
 }
 
+const zoneFormats = new Map();
+const dayLabelFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
 function zoneFormat(timeZone) {
   const zone = timeZone || 'UTC';
+  if (zoneFormats.has(zone)) return zoneFormats.get(zone);
+  let format;
   try {
-    return new Intl.DateTimeFormat('en-CA', {
+    format = new Intl.DateTimeFormat('en-CA', {
       timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
     });
   } catch {
-    return new Intl.DateTimeFormat('en-CA', {
+    format = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
     });
   }
+  if (zoneFormats.size >= 16) zoneFormats.delete(zoneFormats.keys().next().value);
+  zoneFormats.set(zone, format);
+  return format;
 }
 
 export function calendarDay(time, timeZone, offset = 0) {
@@ -32,9 +40,7 @@ export function calendarDay(time, timeZone, offset = 0) {
 
 export function formatDayLabel(phrase, date) {
   const [year, month, day] = String(date).split('-').map(Number);
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: 'numeric', timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day)));
+  const formatted = dayLabelFormat.format(new Date(Date.UTC(year, month - 1, day)));
   const title = phrase === 'tomorrow' ? 'Tomorrow' : phrase === 'tonight' ? 'Tonight' : 'Today';
   return `${title} (${formatted})`;
 }

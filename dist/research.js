@@ -1,5 +1,5 @@
 import { analyzeFollowUp, liveBestPrice, liveConsensus } from './live-analysis.js';
-import { matchesQuestionDay, resolveQuestionDay } from './local-day.js';
+import { gameOnLocalDay, resolveQuestionDay } from './local-day.js';
 import { researchMath } from './research-math.js';
 import { researchParlay } from './research-parlay.js';
 import { researchPicks } from './research-picks.js';
@@ -76,8 +76,9 @@ function listSchedule(question, { games, now }) {
   const query = normalize(question);
   const wantsGames = /\b(?:what(?:s| are)? (?:games|on|playing)|who(?:s| is) playing|(?:show|list)(?: me)? (?:the )?(?:games|slate|schedule)|(?:today|tonight|tomorrow)s (?:games|slate)|(?:games|slate|schedule) (?:today|tonight|tomorrow)|(?:whats|what is) the slate)\b/.test(query);
   if (!wantsGames || /\b(?:parlay|lock|pick|favorite|underdog|moneyline|spread|total)\b/.test(query)) return null;
-  const date = questionDay(question, now);
-  const active = games.filter(game => matchesQuestionDay(game, question, now) && game.status !== 'Started');
+  const day = resolveQuestionDay(question, now);
+  const date = day?.date;
+  const active = games.filter(game => (!day || gameOnLocalDay(game, day.date, day.timeZone)) && game.status !== 'Started');
   return {
     title: date ? 'Matchups on the board' : 'Current matchups',
     summary: active.length ? 'These matchups have sportsbook prices in the loaded OddsLink snapshot.' : 'No priced matchups matched that request on the loaded OddsLink board.',
@@ -125,8 +126,9 @@ export function analyzeResearch(question, { games = [], books = [], previousAnsw
     : interpretation?.sports?.length ? interpretation.sports : researchScope(question, undefined, previousSports);
   const eligible = sports.length ? games.filter(game => sports.includes(game.sport)) : games;
   const data = { games: eligible, books, now };
-  const date = questionDay(question, now);
-  const scoped = date ? eligible.filter(game => matchesQuestionDay(game, question, now)) : eligible;
+  const day = resolveQuestionDay(question, now);
+  const date = day?.date;
+  const scoped = day ? eligible.filter(game => gameOnLocalDay(game, day.date, day.timeZone)) : eligible;
   const revision = previousTicket && /^(?:make|change) (?:it|that)(?: a| to)? \b/i.test(question.trim()) && /\blegs?\b/i.test(question)
     ? `Build a parlay — ${question} at ${previousTicket.book.name}${previousTicket.stake ? ` for $${previousTicket.stake}` : ''}`
     : question;

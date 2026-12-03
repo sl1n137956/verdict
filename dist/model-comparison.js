@@ -21,6 +21,10 @@ export function readComparison(data) {
       && (!pick.result || ['Won','Lost','Push'].includes(pick.result)))}));
   runs.lastCaptureAt = recordedStamp(data?.lastCaptureAt);
   runs.lastGradingAt = recordedStamp(data?.lastGradingAt);
+  const grading = data.lastGradingRun;
+  if (recordedStamp(grading?.at) && Number.isSafeInteger(grading.settled) && grading.settled >= 0) {
+    runs.lastGradingRun = grading;
+  }
   return runs;
 }
 
@@ -79,7 +83,7 @@ function latestStamp(values) {
   return values.filter(value => Number.isFinite(Date.parse(value))).sort().at(-1) || '';
 }
 
-export function comparisonFreshness(runs, mode) {
+export function comparisonFreshness(runs, mode, now = Date.now()) {
   const list = Array.isArray(runs) ? runs : [];
   const selected = list.filter(run => run.mode === mode);
   const capture = recordedStamp(list.lastCaptureAt) || latestStamp(list.map(run => run.time));
@@ -94,7 +98,10 @@ export function comparisonFreshness(runs, mode) {
     seen.add(key);
     missing.push({ sport: run.sport, day });
   }
-  return { capture, grading, missing };
+  const pastStart = mode === 'forward' ? selected.reduce((count, run) => count + run.picks.filter(pick =>
+    pick.decision === 'Bet' && !pick.result && Date.parse(pick.startsAt) < now).length, 0) : 0;
+  return { capture, grading, missing, pastStart, lastRun: list.lastGradingRun };
+
 }
 
 function gameIdentity(pick) {
@@ -302,6 +309,10 @@ export function renderComparison(runs, mode, show, sport, notice) {
     <div class="model-freshness" aria-label="Ledger freshness and coverage">
       <p><span>Last odds capture</span> <time datetime="${escape(fresh.capture)}">${escape(formatStamp(fresh.capture))}</time></p>
       <p><span>Last successful grading</span> <time datetime="${escape(fresh.grading)}">${escape(formatStamp(fresh.grading))}</time></p>
+      ${mode === 'forward' ? `<p><span>Latest grading check</span> <strong>${fresh.lastRun
+        ? `${escape(formatStamp(fresh.lastRun.at))} · ${fresh.lastRun.settled} bets settled${fresh.lastRun.successful === false ? ' · partial or failed' : ''}`
+        : 'Run details unavailable'}</strong></p>
+      <p><span>Past-start bets still open</span> <strong>${fresh.pastStart}</strong></p>` : ''}
       <p class="model-coverage"><span>Missing coverage</span> <strong>${escape(coverage)}</strong></p>
     </div>
     <div class="chips" aria-label="Test period">${control('mode','forward','Forward test',mode==='forward')}${control('mode','backtest','Backtest',mode==='backtest')}</div>

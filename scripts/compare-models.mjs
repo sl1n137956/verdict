@@ -206,8 +206,16 @@ export async function runComparison({
   globalThis.fetch = modelFetch;
   try {
     if (mode !== 'settle') await captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output });
-    const graded = await finish(ledger.runs.flatMap(run => run.picks), loadResults, clock);
-    if (graded) ledger.lastGradingAt = clock().toISOString();
+    const picks = ledger.runs.flatMap(run => run.picks);
+    const pendingForward = ledger.runs.filter(run => run.mode === 'forward')
+      .flatMap(run => run.picks.filter(pick => pick.decision === 'Bet' && !pick.result));
+    const graded = await finish(picks, loadResults, clock);
+    ledger.lastGradingRun = {
+      at: clock().toISOString(),
+      successful: graded,
+      settled: pendingForward.filter(pick => pick.result).length,
+    };
+    if (graded) ledger.lastGradingAt = ledger.lastGradingRun.at;
     await writeFile(output, JSON.stringify(ledger, null, 2) + '\n');
   } finally {
     globalThis.fetch = previousFetch;

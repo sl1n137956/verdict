@@ -145,6 +145,7 @@ function refreshView(sport) {
     if (refresh) refresh.disabled = Boolean(state.researchRequest);
     return;
   }
+  if (state.page === 'odds') rankedSlate = null;
   if (focus?.id === 'odds-team-search' && state.page === 'odds') {
     clearTimeout(refreshOddsMatches.timer);
     refreshOddsMatches.timer = setTimeout(refreshOddsMatches, 95);
@@ -346,33 +347,41 @@ function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded,
   </button>`;
 }
 
-function slate(hours) {
+let rankedSlate;
+
+function prepareSlate(hours) {
   const games = filterSlateGames(slateFixtures(), { hours });
+  const calls = slateDecisions(games, teamModels.all.snapshot().evaluations, sport => state.board.get(sport));
+  if (state.oddsSort === 'edge') {
+    const edge = game => calls.get(slateGameKey(game))?.edge ?? -Infinity;
+    games.sort((a,b) => Number(b.inPlay) - Number(a.inPlay) || edge(b) - edge(a) || Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  }
+  return { games, calls };
+}
+
+function slate(hours, reuse = false) {
+  if (!reuse || !rankedSlate) rankedSlate = prepareSlate(hours);
+  const { games, calls } = rankedSlate;
   const sports = slateSports();
   const loading = state.slateRequest || sports.some(sport => state.scheduleLoading.has(sport)) || modelPump || modelQueue.length;
   const failed = sports.length && sports.every(sport => state.errors.has(sport));
   const notice = message => `<p class="panel notice" role="status">${message}</p>`;
   if (!games.length) return notice(loading ? 'Checking schedules and sportsbooks…'
     : failed ? 'Odds feeds are unavailable. Try Refresh.' : 'The connected feeds have no matchups in this window.');
-  const calls = slateDecisions(games, teamModels.all.snapshot().evaluations, sport => state.board.get(sport));
   const matches = games.filter(game => matchesTeamSearch(game,state.oddsQuery));
   if (!matches.length) return notice('No teams match your search in this window.');
   const total = matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet').length;
   const visible = state.playsOnly ? matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet') : matches;
   if (!visible.length) return notice(loading ? 'Checking the slate for qualifying plays…'
     : failed ? 'Odds feeds are unavailable. Try Refresh.' : 'No qualifying plays in this window.');
-  if (state.oddsSort === 'edge') {
-    const edge = game => calls.get(slateGameKey(game))?.edge ?? -Infinity;
-    visible.sort((a,b) => Number(b.inPlay) - Number(a.inPlay) || edge(b) - edge(a) || Date.parse(a.startsAt) - Date.parse(b.startsAt));
-  }
   return `<p class="odds-filter-count" role="status">${visible.length} of ${games.length} matchups · ${total} qualifying ${total === 1 ? 'play' : 'plays'}</p>`
     + slateSections(visible, game => oddsGameCard(game, calls.get(slateGameKey(game))));
 }
 
-function refreshOddsMatches() {
+function refreshOddsMatches(reuse = false) {
   const container = $app.querySelector('#odds-matchups');
   if (!container) return;
-  container.innerHTML = slate(state.oddsHours);
+  container.innerHTML = slate(state.oddsHours, reuse);
   watchWinnerLookups();
 }
 
@@ -409,7 +418,7 @@ function watchWinnerLookups() {
     }
   }, { rootMargin: '180px 0px' });
   winnerObserver = observer;
-  for (const game of slateFixtures()) games.set(slateGameKey(game), game);
+  for (const game of rankedSlate?.games ?? []) games.set(slateGameKey(game), game);
   for (const card of cards) observer.observe(card);
 }
 
@@ -1759,7 +1768,7 @@ document.addEventListener('input', (event) => {
   if (event.target.id === 'odds-team-search') {
     state.oddsQuery = event.target.value.slice(0,80);
     clearTimeout(refreshOddsMatches.timer);
-    refreshOddsMatches.timer = setTimeout(refreshOddsMatches, 95);
+    refreshOddsMatches.timer = setTimeout(() => refreshOddsMatches(true), 95);
   }
   if (event.target.id === 'research-question') {
     state.draft = event.target.value;

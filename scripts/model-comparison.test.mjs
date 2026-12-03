@@ -4,6 +4,8 @@ import {
   comparisonFreshness, cumulativeUnits, matchedComparison, readComparison, renderComparison,
 } from '../dist/model-comparison.js';
 
+import { mergeModelPlays, playUnits } from '../dist/model-calendar.js';
+
 const recordedAt = '2026-12-02T18:00:00.000Z';
 const startsAt = '2026-12-03T03:00:00.000Z';
 
@@ -71,7 +73,7 @@ test('freshness keeps capture and grading apart and lists quoted-zero coverage',
       { mode: 'forward', sport: 'nfl', time: '2026-12-02T19:14:23.279Z', quoted: 0, picks: [] },
     ],
   });
-  const fresh = comparisonFreshness(runs, 'forward', 'all');
+  const fresh = comparisonFreshness(runs, 'forward', Date.parse('2026-12-03T12:00:00Z'));
   assert.equal(fresh.capture, '2026-12-02T19:14:21.103Z');
   assert.equal(fresh.grading, '2026-12-03T12:00:00.000Z');
   assert.deepEqual(fresh.missing, [{ sport: 'nfl', day: '2026-12-02' }]);
@@ -79,4 +81,22 @@ test('freshness keeps capture and grading apart and lists quoted-zero coverage',
   assert.match(html, /Last odds capture/);
   assert.match(html, /Last successful grading/);
   assert.match(html, /NFL 2026-12-02 \(quoted 0\)/);
+});
+
+
+test('calendar merges event aliases and preserves the original ledger price and forecast', () => {
+  const pick = { model: 'Current Verdict', decision: 'Bet', sport: 'nba', side: 'away',
+    home: 'Boston Celtics', away: 'Denver Nuggets', startsAt, gameId: 'ledger-id',
+    odds: 120, probability: .48, recordedAt, result: 'Won' };
+  const local = { ...pick, away: 'DEN', home: 'BOS', gameId: 'browser-id',
+    odds: 110, probability: .52, recordedAt: startsAt, result: '' };
+  const plays = mergeModelPlays([local], [pick]);
+  assert.equal(plays.length, 1);
+  assert.equal(plays[0].odds, 120);
+  assert.equal(plays[0].probability, .48);
+  assert.equal(plays[0].recordedAt, recordedAt);
+  assert.equal(plays[0].result, 'Won');
+  assert.equal(playUnits(plays[0]).toFixed(2), '1.20');
+  assert.equal(mergeModelPlays([local], [{ ...pick, mk: 'spread', point: 2.5 }]).length, 2);
+  assert.equal(mergeModelPlays([local], [{ ...pick, startsAt: '2026-12-03T05:00:00Z' }]).length, 2);
 });

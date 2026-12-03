@@ -66,6 +66,7 @@ test('grading still settles completed games when live odds fetch throws', async 
   assert.equal(file.lastGradingAt, '2026-12-03T12:00:00.000Z');
   assert.equal(file.lastCaptureAt, undefined);
   assert.equal(saved.lastGradingAt, file.lastGradingAt);
+  assert.deepEqual(file.lastGradingRun, { at: file.lastGradingAt, successful: true, settled: 1 });
 });
 
 test('grading still settles completed games when the live odds snapshot is stale', async () => {

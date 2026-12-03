@@ -1,5 +1,5 @@
 import { americanToDecimal, formatOdds, isPlayableOdds, ticketMath } from './engine.js';
-import { matchesQuestionDay } from './local-day.js';
+import { gameOnLocalDay, resolveQuestionDay } from './local-day.js';
 
 const counts = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const countWord = `(?:\\d+|${Object.keys(counts).join('|')})`;
@@ -93,12 +93,11 @@ function scopeMatchup(query, game, named) {
   return { selection: null };
 }
 
-function inDateWindow(game, query, now) {
+function inDateWindow(game, day, now) {
   if (/\b(?:in play|started|final|completed|canceled|cancelled|postponed)\b/i.test(game.status ?? '') || game.inPlay) return false;
   const starts = Date.parse(game.startsAt);
   if (Number.isFinite(starts) && starts <= now) return false;
-  if (!/\b(?:today|tonight|tomorrow)\b/.test(query)) return true;
-  return matchesQuestionDay(game, query, now);
+  return !day || gameOnLocalDay(game, day.date, day.timeZone);
 }
 
 function modeFor(query) {
@@ -166,7 +165,9 @@ export function researchParlay(question, { games = [], books = [] } = {}, { spor
   }
   const scoped = [...scopedById.values()];
   const clock = new Date(now).valueOf();
-  const upcoming = scoped.filter((game) => inDateWindow(game, query, Number.isFinite(clock) ? clock : Date.now()));
+  const time = Number.isFinite(clock) ? clock : Date.now();
+  const day = resolveQuestionDay(query, time);
+  const upcoming = scoped.filter(game => inDateWindow(game, day, time));
   const named = matchingTeamNames(query, scoped);
   if (/\b(?:vs|versus|against)\b/.test(query) && named.size < 2) {
     return answer('Matchup unavailable', 'The loaded board has no matching priced matchup for those teams.');

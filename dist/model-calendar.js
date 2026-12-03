@@ -1,3 +1,4 @@
+import { teamAbbr } from './model/specialists.js';
 import { americanToDecimal, formatOdds, isPlayableOdds } from './engine.js';
 import { summarizeUnits } from './prop-model.js';
 import { mainLineRows } from './model/learn.js';
@@ -349,30 +350,32 @@ export function fromLedgerPick(pick) {
   };
 }
 
-function playIdentity(play) {
-  const norm = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').at(-1) || '';
-  return [
-    modelNameOf(play),
-    play.sport || '',
-    ledgerDayKey(play),
-    norm(play.away),
-    norm(play.home),
-    play.side || '',
-    play.mk || 'ml',
-  ].join('|');
+function playKeys(play) {
+  const teamKey = name => {
+    const normal = String(name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!['nba', 'nfl'].includes(play.sport)) return normal;
+    return teamAbbr(play.sport, {name, code: normal}) || normal;
+  };
+  const base = [modelNameOf(play), play.sport, play.side, play.mk || 'ml', play.point ?? null];
+  const kickoff = Date.parse(play.startsAt);
+  const away = teamKey(play.away);
+  const home = teamKey(play.home);
+  const keys = [];
+  if (play.gameId) keys.push(JSON.stringify([...base, 'id', String(play.gameId)]));
+  if (away && home && Number.isFinite(kickoff)) {
+    keys.push(JSON.stringify([...base, 'teams', away, home, Math.floor(kickoff / 60_000)]));
+  }
+  return keys;
 }
 
 function preferPlay(current, incoming) {
-  const currentLedger = current.source !== 'local';
-  const incomingLedger = incoming.source !== 'local';
-  const odds = currentLedger && Number.isInteger(current.odds) ? current.odds
-    : incomingLedger && Number.isInteger(incoming.odds) ? incoming.odds
-    : Number.isInteger(current.odds) ? current.odds : incoming.odds;
+  const official = incoming.source === 'ledger' ? incoming : current.source !== 'local' ? current : null;
   return {
     ...current,
     ...incoming,
-    odds,
-    probability: Number.isFinite(incoming.probability) ? incoming.probability : current.probability ?? null,
+    recordedAt: official?.recordedAt ?? incoming.recordedAt ?? current.recordedAt,
+    odds: official ? official.odds : incoming.odds ?? current.odds,
+    probability: official ? official.probability : Number.isFinite(incoming.probability) ? incoming.probability : current.probability ?? null,
     stars: Number.isInteger(incoming.stars) ? incoming.stars : Number.isInteger(current.stars) ? current.stars : null,
     result: incoming.result || current.result || '',
     settledAt: incoming.settledAt || current.settledAt,
@@ -385,7 +388,21 @@ function preferPlay(current, incoming) {
 }
 
 export function mergeModelPlays(localPlays, ledgerPicks) {
-  const merged = new Map();
+  const merged = new Set();
+  const index = new Map();
+  const add = row => {
+    const keys = playKeys(row);
+    const matches = new Set(keys.map(key => index.get(key)).filter(Boolean));
+    const aliases = new Set(keys);
+    for (const match of matches) {
+      merged.delete(match);
+      for (const key of match.keys) aliases.add(key);
+      row = preferPlay(match.row, row);
+    }
+    const entry = {row, keys: aliases};
+    merged.add(entry);
+    for (const key of aliases) index.set(key, entry);
+  };
   for (const play of localPlays || []) {
     if (!play) continue;
     const row = {
@@ -398,15 +415,13 @@ export function mergeModelPlays(localPlays, ledgerPicks) {
       stars: Number.isInteger(play.stars) && play.stars >= 1 && play.stars <= 5 ? play.stars : null,
       source: play.source === 'ledger' || play.source === 'merged' ? play.source : 'local',
     };
-    const key = playIdentity(row);
-    merged.set(key, merged.has(key) ? preferPlay(merged.get(key), row) : row);
+    add(row);
   }
   for (const pick of ledgerPicks || []) {
     const row = pick?.source === 'ledger' && pick.decision ? pick : fromLedgerPick(pick);
-    const key = playIdentity(row);
-    merged.set(key, merged.has(key) ? preferPlay(merged.get(key), row) : row);
+    add(row);
   }
-  return [...merged.values()];
+  return Array.from(merged, entry => entry.row);
 }
 
 export function aggregateLedgerDays(plays) {
