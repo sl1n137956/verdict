@@ -1,6 +1,7 @@
 import { americanToDecimal, formatOdds, isPlayableOdds } from './engine.js';
 import { summarizeUnits } from './prop-model.js';
 import { mainLineRows } from './model/learn.js';
+import { pacificDayKey } from './model/odds.js';
 
 const views = ['Daily', 'Monthly', 'Yearly'];
 const easternDay = new Intl.DateTimeFormat('en-CA', {
@@ -287,4 +288,153 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       ${cells}
     </div>
   </section>`;
+}
+
+function nickname(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  return parts.at(-1) || 'Side';
+}
+
+export function ledgerDayKey(play) {
+  if (typeof play?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(play.day)) return play.day;
+  const time = Date.parse(play?.startsAt ?? play?.date ?? '');
+  return pacificDayKey(time);
+}
+
+export function decisionOf(play) {
+  const raw = play?.decision || play?.verdict;
+  if (raw === 'Bet' || raw === 'good' || raw === 'qualified') return 'Bet';
+  if (raw === 'Watch' || raw === 'watch') return 'Watch';
+  return 'Pass';
+}
+
+export function modelNameOf(play) {
+  return play?.model === 'Earlier Elo' ? 'Earlier Elo' : 'Current Verdict';
+}
+
+export function originalLine(play) {
+  const team = play?.side === 'home' ? play.home : play?.side === 'away' ? play.away : play?.selection;
+  const market = play?.mk === 'spread' || play?.mk === 'sp' ? 'Spread' : play?.mk === 'total' ? 'Total' : 'ML';
+  return `${nickname(team)} ${market} ${formatOdds(play?.odds)}`;
+}
+
+export function playUnits(play) {
+  if (play?.result === 'Push') return 0;
+  const decimal = americanToDecimal(play?.odds);
+  if (!Number.isFinite(decimal)) return null;
+  if (play.result === 'Won') return decimal - 1;
+  if (play.result === 'Lost') return -1;
+  return null;
+}
+
+export function formatPlayUnits(value) {
+  if (!Number.isFinite(value)) return '—';
+  const rounded = Math.abs(value) < 0.005 ? 0 : value;
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
+  return `${sign}${Math.abs(rounded).toFixed(2)}u`;
+}
+
+export function fromLedgerPick(pick) {
+  const decision = decisionOf(pick);
+  return {
+    ...pick,
+    mk: pick.mk || 'ml',
+    model: modelNameOf(pick),
+    decision,
+    verdict: decision === 'Bet' ? 'good' : decision === 'Watch' ? 'watch' : 'pass',
+    day: ledgerDayKey(pick),
+    probability: Number.isFinite(pick.probability) ? pick.probability : null,
+    stars: Number.isInteger(pick.stars) && pick.stars >= 1 && pick.stars <= 5 ? pick.stars : null,
+    source: 'ledger',
+  };
+}
+
+function playIdentity(play) {
+  const norm = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').at(-1) || '';
+  return [
+    modelNameOf(play),
+    play.sport || '',
+    ledgerDayKey(play),
+    norm(play.away),
+    norm(play.home),
+    play.side || '',
+    play.mk || 'ml',
+  ].join('|');
+}
+
+function preferPlay(current, incoming) {
+  const currentLedger = current.source !== 'local';
+  const incomingLedger = incoming.source !== 'local';
+  const odds = currentLedger && Number.isInteger(current.odds) ? current.odds
+    : incomingLedger && Number.isInteger(incoming.odds) ? incoming.odds
+    : Number.isInteger(current.odds) ? current.odds : incoming.odds;
+  return {
+    ...current,
+    ...incoming,
+    odds,
+    probability: Number.isFinite(incoming.probability) ? incoming.probability : current.probability ?? null,
+    stars: Number.isInteger(incoming.stars) ? incoming.stars : Number.isInteger(current.stars) ? current.stars : null,
+    result: incoming.result || current.result || '',
+    settledAt: incoming.settledAt || current.settledAt,
+    decision: incoming.decision || current.decision,
+    verdict: incoming.verdict || current.verdict,
+    model: modelNameOf(incoming.model ? incoming : current),
+    day: ledgerDayKey(current.day ? current : incoming),
+    source: current.source === 'local' || incoming.source === 'local' ? 'merged' : 'ledger',
+  };
+}
+
+export function mergeModelPlays(localPlays, ledgerPicks) {
+  const merged = new Map();
+  for (const play of localPlays || []) {
+    if (!play) continue;
+    const row = {
+      ...play,
+      mk: play.mk || 'ml',
+      model: modelNameOf(play),
+      decision: decisionOf(play),
+      day: ledgerDayKey(play),
+      probability: Number.isFinite(play.probability) ? play.probability : null,
+      stars: Number.isInteger(play.stars) && play.stars >= 1 && play.stars <= 5 ? play.stars : null,
+      source: play.source === 'ledger' || play.source === 'merged' ? play.source : 'local',
+    };
+    const key = playIdentity(row);
+    merged.set(key, merged.has(key) ? preferPlay(merged.get(key), row) : row);
+  }
+  for (const pick of ledgerPicks || []) {
+    const row = pick?.source === 'ledger' && pick.decision ? pick : fromLedgerPick(pick);
+    const key = playIdentity(row);
+    merged.set(key, merged.has(key) ? preferPlay(merged.get(key), row) : row);
+  }
+  return [...merged.values()];
+}
+
+export function aggregateLedgerDays(plays) {
+  const groups = new Map();
+  for (const play of plays || []) {
+    const day = ledgerDayKey(play);
+    if (!day) continue;
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(play);
+  }
+  return Object.fromEntries([...groups].map(([day, rows]) => [day, summarizeModelPlays(rows)]));
+}
+
+export function dayDrillDown(plays, day) {
+  return (plays || []).filter(play => ledgerDayKey(play) === day).map(play => {
+    const units = playUnits(play);
+    return {
+      line: originalLine(play),
+      probability: Number.isFinite(play.probability) ? play.probability : null,
+      stars: Number.isInteger(play.stars) ? play.stars : null,
+      decision: decisionOf(play),
+      model: modelNameOf(play),
+      result: ['Won', 'Lost', 'Push'].includes(play.result) ? play.result : 'Pending',
+      units,
+      unitsText: formatPlayUnits(units),
+      home: play.home,
+      away: play.away,
+      sport: play.sport,
+    };
+  });
 }
