@@ -25,20 +25,28 @@ export function followUpChips(entry) {
   ];
 }
 
-/** Research shortcuts for a player prop. These open Verdict chat; they are not book-shopping chips. */
+const PROP_ASK = {
+  points: 'points', rebounds: 'rebounds', assists: 'assists', threes: 'made threes',
+  pra: 'pra', points_rebounds: 'points rebounds', points_assists: 'points assists',
+  rebounds_assists: 'rebounds assists', rushing_yards: 'rushing yards',
+  receiving_yards: 'receiving yards', passing_yards: 'passing yards', receptions: 'receptions',
+  carries: 'carries', completions: 'completions', shots_on_goal: 'shots on goal',
+  saves: 'saves', goals: 'goals', steals: 'steals', blocks: 'blocks', turnovers: 'turnovers',
+};
+
+/** Research shortcuts for a player prop. Word order matches a prop lookup, not a game total. */
 export function propResearchChips(entry) {
   const player = entry?.playerName;
-  const stat = entry?.statLabel;
-  const opponent = entry?.opponent;
+  const stat = PROP_ASK[entry?.market?.stat] || String(entry?.statLabel || '').toLowerCase();
   const side = entry?.side === 'under' ? 'under' : 'over';
   const line = entry?.market?.line;
-  if (!player || !stat || !opponent || !Number.isFinite(Number(line))) return [];
-  const subject = `${player} ${stat.toLowerCase()} ${side} ${line} against ${opponent}`;
+  if (!player || !stat || !Number.isFinite(Number(line))) return [];
+  const prop = `${player} ${side} ${line} ${stat}`;
   return [
-    { label: 'Recent form', ask: `Research ${subject}. Recent game log and form.` },
-    { label: 'Minutes and role', ask: `Research ${subject}. Minutes, role, and usage.` },
-    { label: 'Injury check', ask: `Research ${subject}. Injury and lineup context.` },
-    { label: 'Matchup', ask: `Break down ${subject}.` },
+    { label: 'Recent form', ask: `${prop}. Recent game log and form.` },
+    { label: 'Minutes and role', ask: `${prop}. Minutes, role, and usage.` },
+    { label: 'Injury check', ask: `${prop}. Injury and lineup context.` },
+    { label: 'Matchup', ask: `${prop}. Matchup context.` },
   ];
 }
 

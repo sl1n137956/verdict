@@ -612,7 +612,7 @@ function visibleProps() {
   const stat = state.propStat;
   const rows = propCatalog().filter(prop => prop.main === true && !prop.alt && !prop.yes && !prop.milestone
     && propWithinWindow(prop) && (stat === 'all' || prop.stat === stat) && propMatchesQuery(prop, query));
-  const read = prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, state.propResearch.get(prop.key)?.rows || null);
+  const read = prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, null);
   const byStart = (left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt) || left.player.localeCompare(right.player);
   if (state.propSort === 'win') {
     rows.sort((left, right) => (read(right).pSide ?? -1) - (read(left).pSide ?? -1) || byStart(left, right));
@@ -626,7 +626,7 @@ function visibleProps() {
 
 function propEntry(prop) {
   const saved = state.propResearch.get(prop.key) || {};
-  const read = saved.read || ratePropPick(prop, saved.rows || null);
+  const read = saved.read || ratePropPick(prop, null);
   const notes = playerResearchNotes({
     prop: { ...prop, side: read.side },
     rows: saved.rows || [],
@@ -727,8 +727,8 @@ async function loadPropCase(key) {
     if (!response.ok) throw new Error('ESPN game log is unavailable for this player.');
     const payload = await response.json();
     const rows = parsePropLog(payload, prop.stat, { opponent: prop.opponent });
-    const read = ratePropPick(prop, rows);
-    state.propResearch.set(key, { rows, read, pending: false, error: rows.length ? '' : '' });
+    const read = existing?.read || ratePropPick(prop, null);
+    state.propResearch.set(key, { rows, read, pending: false, error: '' });
   } catch (error) {
     state.propResearch.set(key, { pending: false, error: error?.message || 'ESPN game log is unavailable for this player.' });
   }

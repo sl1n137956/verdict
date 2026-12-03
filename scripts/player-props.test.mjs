@@ -302,6 +302,34 @@ test('Verdict Research matches a live main line instead of a generic miss', asyn
   assert.equal(parseAsk('jokic points').stat, 'points');
   assert.equal(parseAsk('jokic points').line, null);
   const books = [{ id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' }];
+  const chipQuestion = 'Research Bam Adebayo made threes under 1.5 against Washington Wizards. Recent game log and form.';
+  const chip = parseAsk(chipQuestion);
+  assert.equal(chip.market, 'prop');
+  assert.equal(chip.player, 'bam adebayo');
+  assert.equal(chip.stat, 'threes');
+  assert.equal(chip.propSide, 'under');
+  assert.equal(chip.line, 1.5);
+  const chipAnswer = await answerModelQuestion(chipQuestion, {
+    games: gamesFromPropBoard(shapePropBoard({
+      sport: 'nba',
+      events: eventsFromScoreboard(scoreboard(), 'nba'),
+      propsByEvent: {
+        401910086: [
+          quote('4066261', 'Total 3-Point Field Goals', 1.5, -232),
+          quote('4066261', 'Total 3-Point Field Goals', 1.5, 180),
+          quote('4066261', 'Total Points', 19.5, -115),
+          quote('4066261', 'Total Points', 19.5, -105),
+        ],
+      },
+      athletes: new Map([['4066261', { id: '4066261', name: 'Bam Adebayo', position: 'Center', teamId: '14' }]]),
+      fetchedAt: new Date().toISOString(),
+    })),
+    books,
+    loadPack: async () => null,
+  });
+  assert.match(chipAnswer.summary, /Bam Adebayo/);
+  assert.match(chipAnswer.summary, /1\.5/);
+  assert.doesNotMatch(chipAnswer.summary, /230\.5|could not match that to a posted line/i);
   const nflEvents = eventsFromScoreboard({
     events: [{
       id: '401772810',

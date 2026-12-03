@@ -36,6 +36,9 @@ const PROP_STATS = [
   ['carries', 'carries|rush(?:ing)? attempts'],
   ['completions', 'completions|pass completions'],
   ['shots_on_goal', 'shots?\\s+on\\s+goal|sog'],
+  ['steals', 'steals'],
+  ['blocks', 'blocks'],
+  ['turnovers', 'turnovers'],
   ['threes', 'threes|three pointers|made threes|3s'],
   ['rebounds', 'rebounds?|rebs?'],
   ['assists', 'assists?|asts?'],
@@ -113,17 +116,30 @@ function cleanPropPlayer(value) {
   return player;
 }
 
+function propLookupText(query) {
+  return String(query || '')
+    .replace(/^(?:please\s+)?(?:research|break down|look at|check)\s+/, '')
+    .replace(/\.\s+.*$/, '')
+    .trim();
+}
+
+function propFromParts(playerText, side, lineText, statText) {
+  const stat = propStatKey(statText);
+  const line = Number(lineText);
+  if (!stat || !Number.isFinite(line)) return null;
+  if (stat === 'points' && line >= 80) return null;
+  const player = cleanPropPlayer(playerText);
+  if (!player) return null;
+  return { player, propSide: side, line, stat, market: 'prop' };
+}
+
 function parseProp(query) {
-  const sided = query.match(new RegExp(`^(.+?)\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\s+(${PROP_STAT_SOURCE})\\b`));
-  if (sided) {
-    const stat = propStatKey(sided[4]);
-    if (!stat) return null;
-    if (stat === 'points' && Number(sided[3]) >= 80) return null;
-    const player = cleanPropPlayer(sided[1]);
-    if (!player) return null;
-    return { player, propSide: sided[2], line: Number(sided[3]), stat, market: 'prop' };
-  }
-  const named = query.match(new RegExp(`^(.+?)\\s+(${PROP_STAT_SOURCE})\\b`));
+  const text = propLookupText(query);
+  const sided = text.match(new RegExp(`^(.+?)\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\s+(${PROP_STAT_SOURCE})\\b`));
+  if (sided) return propFromParts(sided[1], sided[2], sided[3], sided[4]);
+  const flipped = text.match(new RegExp(`^(.+?)\\s+(${PROP_STAT_SOURCE})\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\b`));
+  if (flipped) return propFromParts(flipped[1], flipped[3], flipped[4], flipped[2]);
+  const named = text.match(new RegExp(`^(.+?)\\s+(${PROP_STAT_SOURCE})\\b`));
   if (!named) return null;
   const stat = propStatKey(named[2]);
   const player = cleanPropPlayer(named[1]);
