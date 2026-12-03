@@ -467,7 +467,9 @@
           "gameId": "espn:nba:401910079",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -108,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.164Z"
         },
         {
           "model": "Current Verdict",
@@ -482,7 +484,9 @@
           "gameId": "espn:nba:401910079",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -108,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.164Z"
         },
         {
           "model": "Earlier Elo",
@@ -497,7 +501,9 @@
           "gameId": "espn:nba:401910079",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -109,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.164Z"
         },
         {
           "model": "Current Verdict",
@@ -512,7 +518,9 @@
           "gameId": "espn:nba:401910079",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -109,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.164Z"
         },
         {
           "model": "Earlier Elo",
@@ -527,7 +535,9 @@
           "gameId": "espn:nba:401910080",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -217,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Current Verdict",
@@ -542,7 +552,9 @@
           "gameId": "espn:nba:401910080",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -217,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Earlier Elo",
@@ -557,7 +569,9 @@
           "gameId": "espn:nba:401910080",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 180,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Current Verdict",
@@ -572,7 +586,9 @@
           "gameId": "espn:nba:401910080",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 180,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Earlier Elo",
@@ -587,7 +603,9 @@
           "gameId": "espn:nba:401910081",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -337,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Current Verdict",
@@ -602,7 +620,9 @@
           "gameId": "espn:nba:401910081",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -337,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.165Z"
         },
         {
           "model": "Earlier Elo",
@@ -617,7 +637,9 @@
           "gameId": "espn:nba:401910081",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 270,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Current Verdict",
@@ -632,7 +654,9 @@
           "gameId": "espn:nba:401910081",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 270,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Earlier Elo",
@@ -647,7 +671,9 @@
           "gameId": "espn:nba:401910082",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 427,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Current Verdict",
@@ -662,7 +688,9 @@
           "gameId": "espn:nba:401910082",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 427,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Earlier Elo",
@@ -677,7 +705,9 @@
           "gameId": "espn:nba:401910082",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -570,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Current Verdict",
@@ -692,7 +722,9 @@
           "gameId": "espn:nba:401910082",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -570,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Earlier Elo",
@@ -707,7 +739,9 @@
           "gameId": "espn:nba:401910085",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 196,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.166Z"
         },
         {
           "model": "Current Verdict",
@@ -722,7 +756,9 @@
           "gameId": "espn:nba:401910085",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 196,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.167Z"
         },
         {
           "model": "Earlier Elo",
@@ -737,7 +773,9 @@
           "gameId": "espn:nba:401910085",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -237,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.167Z"
         },
         {
           "model": "Current Verdict",
@@ -752,7 +790,9 @@
           "gameId": "espn:nba:401910085",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -237,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.167Z"
         },
         {
           "model": "Earlier Elo",
@@ -767,7 +807,9 @@
           "gameId": "espn:nba:401910088",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 670,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.167Z"
         },
         {
           "model": "Current Verdict",
@@ -782,7 +824,9 @@
           "gameId": "espn:nba:401910088",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": 670,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T04:24:29.167Z"
         },
         {
           "model": "Earlier Elo",
@@ -797,7 +841,9 @@
           "gameId": "espn:nba:401910088",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -1040,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.169Z"
         },
         {
           "model": "Current Verdict",
@@ -812,7 +858,9 @@
           "gameId": "espn:nba:401910088",
           "recordedAt": "2026-12-02T19:44:27.549Z",
           "closingOdds": -1040,
-          "closingAt": "2026-12-03T00:29:17.227Z"
+          "closingAt": "2026-12-03T00:29:17.227Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T04:24:29.169Z"
         },
         {
           "model": "Earlier Elo",
@@ -937,11 +985,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-03T02:56:41.530Z",
-  "lastGradingAt": "2026-12-03T02:56:41.533Z",
+  "lastCaptureAt": "2026-12-03T04:24:28.778Z",
+  "lastGradingAt": "2026-12-03T04:24:29.170Z",
   "lastGradingRun": {
-    "at": "2026-12-03T02:56:41.533Z",
+    "at": "2026-12-03T04:24:29.170Z",
     "successful": true,
-    "settled": 1
+    "settled": 5
   }
 }
