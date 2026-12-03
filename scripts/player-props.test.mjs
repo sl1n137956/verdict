@@ -5,8 +5,8 @@ import { renderMatchupCards, setPickExpanded } from '../dist/matchup-cards.js';
 import { answerModelQuestion, parseAsk } from '../dist/model/ask.js';
 import {
   clearPlayerPropCache, clearPlayerPropClientCache, eventsFromScoreboard, fetchPlayerGameLog, fetchPlayerProps,
-  gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems, playerResearchNotes, propScoreboardUrl,
-  ratePropPick, shapePropBoard, toPropEntry,
+  gamesFromPropBoard, groupPlayerProps, loadPlayerProps, mainLinesFromPropItems, playerResearchNotes,
+  propPickList, propScoreboardUrl, ratePropPick, shapePropBoard, toPropEntry,
 } from '../dist/player-props.js';
 
 const BANNED = [
@@ -501,6 +501,30 @@ test('Verdict Research matches a live main line instead of a generic miss', asyn
   assert.equal(missing.related.length, 0);
   const wrongStat = await answerModelQuestion('kyren williams over 4.5 receptions', { games, books, loadPack: async () => null });
   assert.match(wrongStat.summary, /No live main line is posted for Kyren Williams receptions/i);
+});
+
+test('all props groups one card per player and prop picks keep the strongest lines', () => {
+  const props = [
+    { main: true, alt: 0, yes: 0, milestone: 0, sport: 'nba', athleteId: '1', player: 'Bam Adebayo', position: 'Center', team: 'Miami Heat', teamCode: 'MIA', opponent: 'Washington Wizards', stat: 'points', statLabel: 'Points', line: 18.5, startsAt: '2026-12-04T00:00:00Z', away: 'Washington Wizards', homeName: 'Miami Heat' },
+    { main: true, alt: 0, yes: 0, milestone: 0, sport: 'nba', athleteId: '1', player: 'Bam Adebayo', position: 'Center', team: 'Miami Heat', teamCode: 'MIA', opponent: 'Washington Wizards', stat: 'rebounds', statLabel: 'Rebounds', line: 9.5, startsAt: '2026-12-04T00:00:00Z', away: 'Washington Wizards', homeName: 'Miami Heat' },
+    { main: true, alt: 1, yes: 0, milestone: 0, sport: 'nba', athleteId: '1', player: 'Bam Adebayo', stat: 'points', statLabel: 'Points', line: 24.5, startsAt: '2026-12-04T00:00:00Z' },
+    { main: true, alt: 0, yes: 0, milestone: 1, sport: 'nba', athleteId: '1', player: 'Bam Adebayo', stat: 'points', statLabel: 'Points', line: 20, startsAt: '2026-12-04T00:00:00Z' },
+    { main: true, alt: 0, yes: 0, milestone: 0, sport: 'nba', athleteId: '2', player: 'Tyler Herro', position: 'Guard', team: 'Miami Heat', stat: 'points', statLabel: 'Points', line: 21.5, startsAt: '2026-12-04T00:00:00Z', away: 'Washington Wizards', homeName: 'Miami Heat' },
+  ];
+  const groups = groupPlayerProps(props);
+  assert.equal(groups.length, 2);
+  const bam = groups.find(group => group.player === 'Bam Adebayo');
+  assert.equal(bam.lines.length, 2);
+  assert.deepEqual(bam.lines.map(line => line.stat), ['points', 'rebounds']);
+  assert.equal(bam.lines.some(line => line.line === 24.5 || line.line === 20), false);
+  const picks = propPickList(props, prop => ({ stars: prop.player === 'Tyler Herro' ? 5 : 3, pSide: prop.line / 100 }));
+  assert.equal(picks[0].player, 'Tyler Herro');
+  assert.equal(picks.some(prop => prop.alt || prop.milestone), false);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /Prop Picks/);
+  assert.match(app, /All Props/);
+  assert.match(app, /data-prop-player/);
+  assert.equal(/Best value/.test(app), false);
 });
 
 test('player props stay off the games model ledger', () => {

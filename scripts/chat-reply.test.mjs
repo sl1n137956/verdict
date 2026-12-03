@@ -174,7 +174,7 @@ test('totals use a thin-lean takeaway and props do not invent player logs', () =
 test('reply pills sit on the suggestion data and follow the active side', () => {
   const starters = replySuggestions({ empty: true });
   assert.deepEqual(starters.map(pill => pill.label), [
-    'Play of the day', 'Best underdog', 'Best spread', 'Best value', 'Best play tonight',
+    'Play of the day', 'Best underdog', 'Best spread', 'Best player prop', 'Best play tonight',
   ]);
 
   const totalPills = replySuggestions({ entry: total });
@@ -195,7 +195,10 @@ test('reply pills sit on the suggestion data and follow the active side', () => 
   assert.match(spreadPills[0].label, /Chiefs \+3\.5/);
 
   const propPills = replySuggestions({ entry: prop });
-  assert.match(propPills[0].label, /Patrick Mahomes Over 1\.5/);
+  assert.deepEqual(propPills.map(pill => pill.label), [
+    'Another player prop', 'Show all NFL props', 'Best player prop', 'Best play tonight', 'All ideas',
+  ]);
+  assert.equal(propPills.some(pill => /value/i.test(pill.label)), false);
   assert.notEqual(propPills[0].label, totalPills[0].label);
 
   const html = renderReplyPills(totalPills);

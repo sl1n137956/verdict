@@ -684,11 +684,69 @@ export async function loadPlayerProps({ sport, fetch: fetchImpl = globalThis.fet
 }
 
 export function researchPropSports(intent = {}) {
-  if (intent.sport && FEEDS[intent.sport]) return [intent.sport];
+  const named = intent.sport && FEEDS[intent.sport] ? [intent.sport] : [];
+  if (intent.mode === 'props') return named.length ? named : ['nba', 'nfl'];
+  if (named.length) return named;
   const stat = intent.stat;
-  if (['rushing_yards', 'receiving_yards', 'passing_yards', 'receptions'].includes(stat)) return ['nfl'];
-  if (['shots_on_goal', 'saves', 'goals'].includes(stat)) return ['nhl'];
+  const slate = (sports) => [...new Set([...sports, 'nba', 'nfl'])].filter(sport => FEEDS[sport]);
+  if (['rushing_yards', 'receiving_yards', 'passing_yards', 'passing_touchdowns', 'receptions', 'carries', 'completions'].includes(stat)) {
+    return slate(['nfl']);
+  }
+  if (['shots_on_goal', 'saves', 'goals'].includes(stat)) return slate(['nhl']);
+  if (intent.player) return slate(['nba', 'ncaab', 'nhl']);
   return ['nba', 'ncaab'];
+}
+
+function mainProp(prop) {
+  return Boolean(prop) && prop.main !== false && !prop.alt && !prop.yes && !prop.milestone;
+}
+
+/** One group per player, with every posted main line and no alt or milestone rows. */
+export function groupPlayerProps(props) {
+  const groups = new Map();
+  for (const prop of props || []) {
+    if (!mainProp(prop) || !prop.player) continue;
+    const key = `${prop.sport || ''}:${prop.athleteId || prop.player}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        player: prop.player,
+        position: prop.position || '',
+        team: prop.team || '',
+        teamCode: prop.teamCode || '',
+        opponent: prop.opponent || '',
+        opponentCode: prop.opponentCode || '',
+        home: Boolean(prop.home),
+        away: prop.away || '',
+        homeName: prop.homeName || '',
+        startsAt: prop.startsAt || '',
+        injury: prop.injury || null,
+        sport: prop.sport || '',
+        athleteId: prop.athleteId || '',
+        lines: [],
+      };
+      groups.set(key, group);
+    }
+    group.lines.push(prop);
+    if (!group.injury && prop.injury?.status) group.injury = prop.injury;
+  }
+  for (const group of groups.values()) {
+    group.lines.sort((left, right) => String(left.statLabel || left.stat).localeCompare(String(right.statLabel || right.stat)));
+  }
+  return [...groups.values()].sort((left, right) => String(left.startsAt).localeCompare(String(right.startsAt)) || left.player.localeCompare(right.player));
+}
+
+/** Strongest main lines first. The list is the Prop Picks strip, capped so the board stays readable. */
+export function propPickList(props, read = () => ({}), limit = 8) {
+  return (props || [])
+    .filter(mainProp)
+    .map(prop => ({ prop, read: read(prop) || {} }))
+    .sort((left, right) => (right.read.stars ?? 0) - (left.read.stars ?? 0)
+      || (right.read.pSide ?? -1) - (left.read.pSide ?? -1)
+      || String(left.prop.player).localeCompare(String(right.prop.player)))
+    .slice(0, limit)
+    .map(item => item.prop);
 }
 
 export function gamesFromPropBoard(board) {
@@ -1058,6 +1116,7 @@ export function toPropEntry(prop, read, research = {}) {
     type: 'player-prop',
     stat: prop.stat,
     player: prop.player,
+    athleteId: prop.athleteId,
     line: prop.line,
     label: `${prop.player} ${prop.statLabel}`,
     main: true,

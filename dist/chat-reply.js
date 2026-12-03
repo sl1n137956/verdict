@@ -86,10 +86,11 @@ export function selectionTitle(entry) {
   const option = entry?.option;
   const type = market?.type;
   if (type === 'player-prop') {
-    const player = String(market?.player || '').trim();
+    const player = String(market?.player || entry?.playerName || '').trim();
     const side = option?.id === 'under' ? 'Under' : 'Over';
     const line = option?.line ?? market?.line;
-    const stat = market?.stat ? ` ${market.stat}` : '';
+    const statName = entry?.statLabel || market?.statLabel || String(market?.stat || '').replaceAll('_', ' ');
+    const stat = statName ? ` ${statName}` : '';
     const named = player ? `${player} ${side} ${line ?? ''}${stat}` : (option?.label || 'This prop');
     return named.replace(/\s+/g, ' ').trim();
   }
@@ -288,17 +289,19 @@ function loggedPropBullets(entry) {
   const side = entry.option?.id === 'under' ? 'Under' : 'Over';
   const team = entry.teamName || entry.market?.team || '';
   const volume = support.filter(sentence => /minutes|attempts|carries|listed as|usage/i.test(sentence));
-  const form = support.filter(sentence => /finished above|recent marks|of the last/i.test(sentence));
+  const form = [...support, ...risks].filter(sentence => /finished above|recent marks|of the last/i.test(sentence));
   const site = support.filter(sentence => /\b(?:home|away) against\b/i.test(sentence));
+  const otherRisks = risks.filter(sentence => !form.includes(sentence));
   const bullets = [{ head: 'Player', text: `${player} ${side} ${line ?? ''} ${stat}${team ? ` for ${team}` : ''}.`.replace(/\s+/g, ' ').trim() }];
   if (volume.length) bullets.push({ head: 'Volume / Role', text: volume.join(' ') });
   if (form.length) bullets.push({ head: 'Form', text: form.join(' ') });
   else if (log.length && Number.isFinite(Number(line))) {
     const hits = log.filter(row => Number(row.value) > Number(line)).length;
-    bullets.push({ head: 'Form', text: `${hits} of the last ${log.length} ESPN games finished above ${line}. Marks: ${log.map(row => row.value).join(', ')}.` });
-  }
+    const marks = log.slice().reverse().map(row => row.value).join(', ');
+    bullets.push({ head: 'Form', text: `${hits} of the last ${log.length} ESPN games finished above ${line}. Recent marks: ${marks}.` });
+  } else bullets.push({ head: 'Form', text: 'No completed games for this stat are in the ESPN log yet.' });
   bullets.push({ head: 'Matchup', text: [matchupLine(entry), ...site].filter(Boolean).join(' ') });
-  bullets.push({ head: 'Risk', text: risks[0] || 'No extra risk is listed in the ESPN game log.' });
+  bullets.push({ head: 'Risk', text: otherRisks[0] || 'No extra risk is listed in the ESPN game log.' });
   return bullets.slice(0, 5);
 }
 
@@ -417,7 +420,7 @@ const STARTERS = [
   ['Play of the day', 'Play of the day'],
   ['Best underdog', 'Best underdog'],
   ['Best spread', 'Best spread'],
-  ['Best value', 'Best value'],
+  ['Best player prop', 'Best player prop'],
   ['Best play tonight', 'Best play tonight'],
 ];
 
@@ -435,6 +438,17 @@ function followFields(entry, kind) {
 export function replySuggestions({ empty = false, entry = null } = {}) {
   if (empty || !entry?.game?.away?.name || !entry?.market?.id || !entry?.option?.id) {
     return STARTERS.map(([label, ask]) => ({ label, ask }));
+  }
+  if (entry.market?.type === 'player-prop') {
+    const sport = String(entry.game?.sport || 'nba').toUpperCase();
+    const slate = sport === 'NFL' ? 'NFL props' : sport === 'NHL' ? 'NHL props' : 'NBA props';
+    return [
+      { label: 'Another player prop', ask: 'Another player prop' },
+      { label: `Show all ${sport} props`, ask: `Show all ${slate}` },
+      { label: 'Best player prop', ask: 'Best player prop' },
+      { label: 'Best play tonight', ask: 'Best play tonight' },
+      { label: 'All ideas', ask: 'All ideas' },
+    ];
   }
   const title = selectionTitle(entry);
   const other = entry.market.type === 'spread'

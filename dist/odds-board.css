@@ -479,3 +479,64 @@ dialog.matchup-dialog {
 @media (max-width: 900px) {
   .prop-board .matchup-card-stack { grid-template-columns: minmax(0, 1fr); }
 }
+
+.prop-open-player {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.prop-player-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  min-width: 0;
+}
+.prop-player-card {
+  display: grid;
+  gap: .18rem;
+  min-width: 0;
+  width: 100%;
+  padding: .85rem .95rem;
+  border: 1px solid #416289;
+  border-radius: 16px;
+  background: #15263c;
+  color: var(--txt);
+  text-align: left;
+  cursor: pointer;
+}
+.prop-player-card strong, .prop-player-card small, .prop-player-summary { overflow-wrap: anywhere; }
+.prop-player-card small, .prop-player-summary, .prop-sheet-meta, .prop-spark-empty { color: var(--mut); }
+.prop-player-name { display: flex; flex-wrap: wrap; gap: .35rem .55rem; align-items: baseline; min-width: 0; }
+.prop-injury {
+  border: 1px solid #8a6a32;
+  border-radius: 999px;
+  padding: .05rem .4rem;
+  color: #f3c36c;
+  font-size: .72rem;
+}
+.prop-sheet, .prop-sheet-body, .prop-line, .prop-log-list { min-width: 0; max-width: 100%; }
+.prop-sheet-tabs { margin: .2rem 0 .4rem; }
+.prop-line { display: grid; gap: .35rem; padding-top: .75rem; border-top: 1px solid #2c4668; }
+.prop-line-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .8rem; min-width: 0; }
+.prop-line-head h3 { margin: 0; font-size: 1rem; }
+.prop-line-head p { margin: 0; color: var(--mut); }
+.prop-odds { color: var(--txt); font-variant-numeric: tabular-nums; }
+.prop-spark-wrap { margin: 0; min-width: 0; }
+.prop-spark { display: block; width: 100%; height: auto; }
+.prop-spark-wrap figcaption, .prop-spark-empty { margin: .2rem 0 0; font-size: .78rem; }
+.prop-log-list, .prop-research-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.prop-log-list li, .prop-research-list li { min-width: 0; overflow-wrap: anywhere; }
+dialog.prop-player-dialog { max-width: min(640px, calc(100vw - 24px)); }
+dialog.prop-player-dialog .dialog-content { min-width: 0; }
+
+@media (max-width: 900px) {
+  .prop-player-grid { grid-template-columns: minmax(0, 1fr); }
+}

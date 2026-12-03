@@ -25,8 +25,8 @@ import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
 import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 import {
-  PROP_BOARD_SPORTS, fetchPlayerGameLog, fetchPlayerProps, gamesFromPropBoard, parsePropLog, playerResearchNotes,
-  ratePropPick, researchPropSports, toPropEntry,
+  PROP_BOARD_SPORTS, fetchPlayerGameLog, fetchPlayerProps, gamesFromPropBoard, groupPlayerProps, parsePropLog,
+  playerResearchNotes, propPickList, ratePropPick, researchPropSports, toPropEntry,
 } from './player-props.js';
 import {
   createModelCalendar, dayTitle, missedDays, renderLedgerCalendar,
@@ -66,8 +66,9 @@ const state = {
   ...oddsPreferences, page: 'odds', sport: oddsPreferences.oddsSport === 'all' ? 'nba' : oddsPreferences.oddsSport, matchup: null,
   chat: [], draft: '', nextMessageId: 0, board: new Map(), errors: new Map(), loading: new Map(), lastRequested: new Map(),
   slateRequest: null, oddsQuery: '', oddsSort: 'start', oddsMoves: new Map(), oddsView: 'games',
-  propStat: 'all', propSort: 'strength', propQuery: '', propBoards: new Map(), propErrors: new Map(),
-  propLoading: new Map(), propRequested: new Map(), propOpen: new Set(), propResearch: new Map(),
+  propStat: 'all', propSort: 'strength', propQuery: '', propBoard: 'picks', propBoards: new Map(), propErrors: new Map(),
+  propLoading: new Map(), propRequested: new Map(), propOpen: new Set(), propResearch: new Map(), propLogs: new Map(),
+  propSheet: null,
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
   directPredictions: null, targetedPredictions: new Map(), predictionRequest: null, predictionRequestedAt: 0, researchRequest: null,
   matchupContexts: new Map(), winnerLookups: new Map(),
@@ -610,11 +611,14 @@ function propMatchesQuery(prop, query) {
     .some(value => String(value || '').toLowerCase().includes(text));
 }
 
+function propRows() {
+  return propCatalog().filter(prop => prop.main !== false && !prop.alt && !prop.yes && !prop.milestone && propWithinWindow(prop));
+}
+
 function visibleProps() {
   const query = state.propQuery;
   const stat = state.propStat;
-  const rows = propCatalog().filter(prop => prop.main === true && !prop.alt && !prop.yes && !prop.milestone
-    && propWithinWindow(prop) && (stat === 'all' || prop.stat === stat) && propMatchesQuery(prop, query));
+  const rows = propRows().filter(prop => (stat === 'all' || prop.stat === stat) && propMatchesQuery(prop, query));
   const read = prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, null);
   const byStart = (left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt) || left.player.localeCompare(right.player);
   if (state.propSort === 'win') {
@@ -648,23 +652,71 @@ function propStatFilters(rows) {
     `<button type="button" class="chip${selected === id ? ' active' : ''}" data-prop-stat="${e(id)}" aria-pressed="${selected === id}">${e(label)}</button>`).join('')}</div>`;
 }
 
+function propModeSwitch() {
+  return `<div class="chips" aria-label="Player prop view">${[['picks', 'Prop Picks'], ['all', 'All Props']].map(([id, label]) =>
+    `<button type="button" class="chip${state.propBoard === id ? ' active' : ''}" data-prop-board="${id}" aria-pressed="${state.propBoard === id}">${label}</button>`).join('')}</div>`;
+}
+
+function propRead(prop) {
+  return state.propResearch.get(prop.key)?.read || ratePropPick(prop, null);
+}
+
+function sortedPropGroups(rows) {
+  const groups = groupPlayerProps(rows);
+  const best = group => group.lines.slice().sort((left, right) => (propRead(right).stars ?? 0) - (propRead(left).stars ?? 0)
+    || (propRead(right).pSide ?? -1) - (propRead(left).pSide ?? -1))[0];
+  if (state.propSort === 'start') {
+    groups.sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt) || left.player.localeCompare(right.player));
+  } else if (state.propSort === 'win') {
+    groups.sort((left, right) => (propRead(best(right)).pSide ?? -1) - (propRead(best(left)).pSide ?? -1) || left.player.localeCompare(right.player));
+  } else {
+    groups.sort((left, right) => (propRead(best(right)).stars ?? 0) - (propRead(best(left)).stars ?? 0)
+      || (propRead(best(right)).pSide ?? -1) - (propRead(best(left)).pSide ?? -1)
+      || left.player.localeCompare(right.player));
+  }
+  return groups.map(group => ({ ...group, lead: best(group) }));
+}
+
+function propPlayerCards(groups) {
+  return `<div class="prop-player-grid">${groups.map(group => {
+    const when = Number.isFinite(Date.parse(group.startsAt)) ? timeLabel.format(Date.parse(group.startsAt)) : '';
+    const matchup = [group.away, group.homeName].filter(Boolean).join(' at ');
+    const lead = group.lead || group.lines[0];
+    const summary = lead ? `${lead.statLabel || lead.stat} ${lead.line}` : 'Main lines';
+    const count = `${group.lines.length} main ${group.lines.length === 1 ? 'line' : 'lines'}`;
+    const injury = group.injury?.status ? `<span class="prop-injury">${e(group.injury.status)}</span>` : '';
+    return `<button type="button" class="prop-player-card" data-prop-player="${e(group.key)}">
+      <span class="prop-player-name"><strong>${e(group.player)}</strong>${injury}</span>
+      <small>${e([group.position, group.team].filter(Boolean).join(' · '))}</small>
+      <small>${e([matchup, when].filter(Boolean).join(' · '))}</small>
+      <span class="prop-player-summary">${e(summary)} · ${e(count)}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
 function propListMarkup() {
   const sports = propSports();
   const notice = message => `<p class="panel notice" role="status">${message}</p>`;
-  if (!sports.length) return notice('No live main-line props are currently posted for this sport.');
+  const mode = propModeSwitch();
+  if (!sports.length) return mode + notice('No live main-line props are currently posted for this sport.');
   const loading = sports.some(sport => state.propLoading.has(sport));
   const failed = sports.length && sports.every(sport => state.propErrors.has(sport));
   const rows = visibleProps();
   const filters = propStatFilters(propCatalog());
   if (!rows.length) {
-    if (loading && !propCatalog().length) return filters + notice('Checking DraftKings main lines…');
-    if (failed && !propCatalog().length) return filters + notice('Player props are unavailable right now. Try Refresh.');
-    if (state.propQuery.trim()) return filters + notice('No players or teams match that search.');
-    return filters + notice('No live main-line props are currently posted.');
+    if (loading && !propCatalog().length) return mode + filters + notice('Checking DraftKings main lines…');
+    if (failed && !propCatalog().length) return mode + filters + notice('Player props are unavailable right now. Try Refresh.');
+    if (state.propQuery.trim()) return mode + filters + notice('No players or teams match that search.');
+    return mode + filters + notice('No live main-line props are currently posted.');
   }
-  const entries = rows.map(propEntry);
+  if (state.propBoard === 'all') {
+    const groups = sortedPropGroups(rows);
+    return `${mode}${filters}<p class="odds-filter-count" role="status">${groups.length} ${groups.length === 1 ? 'player' : 'players'}</p><div class="prop-board">${propPlayerCards(groups)}</div>`;
+  }
+  const picks = propPickList(rows, prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, null));
+  const entries = picks.map(propEntry);
   const panels = new Set(entries.flatMap((entry, index) => state.propOpen.has(entry.pickKey) ? [`${index}:open`] : []));
-  return `${filters}<p class="odds-filter-count" role="status">${rows.length} main-line ${rows.length === 1 ? 'prop' : 'props'}</p>`
+  return `${mode}${filters}<p class="odds-filter-count" role="status">${entries.length} prop ${entries.length === 1 ? 'pick' : 'picks'}</p>`
     + `<div class="prop-board">${renderMatchupCards(entries, {
       books: [{ id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' }],
       readContext: () => null,
@@ -673,6 +725,153 @@ function propListMarkup() {
       followUps: true,
       disclose: (research) => research,
     })}</div>`;
+}
+
+function propGroupByKey(key) {
+  return groupPlayerProps(propRows()).find(group => group.key === key) || null;
+}
+
+function propSpark(rows, line) {
+  const recent = (rows || []).filter(row => Number.isFinite(row?.value)).slice(-10);
+  if (!recent.length || !Number.isFinite(Number(line))) return '<p class="prop-spark-empty">No completed games in the ESPN log yet.</p>';
+  const values = recent.map(row => Number(row.value));
+  const max = Math.max(Number(line), ...values, 1);
+  const width = 220;
+  const height = 48;
+  const gap = 3;
+  const barWidth = (width - gap * (values.length - 1)) / values.length;
+  const bars = values.map((value, index) => {
+    const barHeight = Math.max(2, (value / max) * (height - 2));
+    const x = index * (barWidth + gap);
+    const y = height - barHeight;
+    const fill = value > Number(line) ? '#3dbe9a' : '#6d7c93';
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, barWidth).toFixed(1)}" height="${barHeight.toFixed(1)}" rx="1.5" fill="${fill}"></rect>`;
+  }).join('');
+  const yLine = Math.min(height - 1, Math.max(1, height - (Number(line) / max) * (height - 2)));
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return `<figure class="prop-spark-wrap"><svg class="prop-spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="Last ${values.length} games against the posted line">
+      ${bars}<line x1="0" y1="${yLine.toFixed(1)}" x2="${width}" y2="${yLine.toFixed(1)}" stroke="#d7e3f4" stroke-width="1"></line>
+    </svg><figcaption>Avg ${average.toFixed(1)}</figcaption></figure>`;
+}
+
+function propLogRows(group) {
+  const saved = state.propLogs.get(`${group.sport}:${group.athleteId}`);
+  if (!saved || saved.pending) return { status: 'Checking the ESPN game log…', rows: [] };
+  if (saved.error) return { status: saved.error, rows: [] };
+  if (!saved.payload) return { status: 'No completed games in the ESPN log yet.', rows: [] };
+  return { status: '', payload: saved.payload };
+}
+
+function propSheetLines(group, payload) {
+  return group.lines.map(line => {
+    const rows = payload ? parsePropLog(payload, line.stat, { opponent: line.opponent }) : [];
+    const read = state.propResearch.get(line.key)?.read || ratePropPick(line, null);
+    const side = read.side === 'under' ? 'Under' : 'Over';
+    const price = side === 'Under' ? line.under : line.over;
+    const stars = Number.isInteger(read.stars) && read.stars > 0 ? `${read.stars}/5` : '';
+    const chance = Number.isFinite(read.pSide) ? `${Math.round(read.pSide * 1000) / 10}%` : '';
+    return `<article class="prop-line">
+      <div class="prop-line-head"><h3>${e(line.statLabel || line.stat)} ${e(line.line)}</h3>
+        <p>${e(side)} <span class="prop-odds">${e(Number.isFinite(Number(price)) ? (price > 0 ? `+${price}` : String(price)) : '–')}</span>${stars ? ` · ${e(stars)}` : ''}${chance ? ` · ${e(chance)}` : ''}</p></div>
+      ${propSpark(rows, line.line)}
+    </article>`;
+  }).join('');
+}
+
+function propSheetLog(group, payload) {
+  if (!payload) return '<p class="prop-spark-empty">No completed games in the ESPN log yet.</p>';
+  const names = Array.isArray(payload.names) ? payload.names : [];
+  const seen = new Map();
+  for (const season of payload.seasonTypes || []) {
+    if (!/regular season|postseason|playoffs/i.test(season?.displayName || '')) continue;
+    for (const category of season.categories || []) {
+      for (const row of category.events || []) {
+        const event = payload.events?.[row.eventId];
+        const starts = Date.parse(event?.gameDate);
+        if (!event || !Number.isFinite(starts) || starts >= Date.now()) continue;
+        if (!['W', 'L', 'T'].includes(event.gameResult)) continue;
+        seen.set(String(row.eventId), { event, stats: row.stats, starts });
+      }
+    }
+  }
+  const recent = [...seen.values()].sort((left, right) => right.starts - left.starts).slice(0, 10);
+  if (!recent.length) return '<p class="prop-spark-empty">No completed games in the ESPN log yet.</p>';
+  const minuteIndex = names.indexOf('minutes');
+  return `<ul class="prop-log-list">${recent.map(row => {
+    const minutes = minuteIndex >= 0 ? row.stats?.[minuteIndex] : '';
+    const marks = group.lines.map(line => {
+      const parsed = parsePropLog({ ...payload, seasonTypes: [{ displayName: 'Regular Season', categories: [{ events: [{ eventId: '1', stats: row.stats }] }] }], events: { 1: row.event } }, line.stat, { opponent: line.opponent });
+      const value = parsed[0]?.value;
+      return Number.isFinite(value) ? `${line.statLabel || line.stat} ${value}` : '';
+    }).filter(Boolean).join(' · ');
+    const when = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(row.starts);
+    const opponent = row.event?.opponent?.displayName || 'Opponent';
+    return `<li><strong>${e(when)}</strong> <span>${e(opponent)}</span>${minutes ? ` <span>${e(minutes)} min</span>` : ''}${marks ? ` <span>${e(marks)}</span>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+
+function propSheetResearch(group) {
+  const line = group.lines.slice().sort((left, right) => {
+    const read = prop => state.propResearch.get(prop.key)?.read || ratePropPick(prop, null);
+    return (read(right).stars ?? 0) - (read(left).stars ?? 0);
+  })[0];
+  if (!line) return '<p>No main line is posted for this player.</p>';
+  const saved = state.propLogs.get(`${group.sport}:${group.athleteId}`);
+  const rows = saved?.payload ? parsePropLog(saved.payload, line.stat, { opponent: line.opponent }) : [];
+  const read = state.propResearch.get(line.key)?.read || ratePropPick(line, null);
+  const notes = playerResearchNotes({ prop: { ...line, side: read.side }, rows, logLoaded: Boolean(saved && !saved.pending) });
+  const banned = /posted a better price|sportsbooks quote|after margin is removed|market estimates reflect|polymarket|kalshi|no-vig|value|implied/i;
+  const items = [...notes.support, ...notes.risks].filter(note => note && !banned.test(note));
+  const injury = group.injury?.status ? `<p>${e(group.player)} is listed ${e(group.injury.status)}.${group.injury.detail ? ` ${e(group.injury.detail)}` : ''}</p>` : '';
+  return `${injury}${items.length ? `<ul class="prop-research-list">${items.map(note => `<li>${e(note)}</li>`).join('')}</ul>` : '<p>ESPN has not posted role, form, or matchup notes for this player yet.</p>'}`;
+}
+
+function propSheetMarkup(group) {
+  const tab = state.propSheet?.tab || 'lines';
+  const log = propLogRows(group);
+  const tabs = [['lines', 'Lines'], ['log', 'Game Log'], ['research', 'Research']].map(([id, label]) =>
+    `<button type="button" class="chip${tab === id ? ' active' : ''}" data-prop-tab="${id}" aria-pressed="${tab === id}">${label}</button>`).join('');
+  const when = Number.isFinite(Date.parse(group.startsAt)) ? timeLabel.format(Date.parse(group.startsAt)) : '';
+  const matchup = [group.away, group.homeName].filter(Boolean).join(' at ');
+  const body = tab === 'log'
+    ? (log.status && !log.payload ? `<p class="prop-spark-empty">${e(log.status)}</p>` : propSheetLog(group, log.payload))
+    : tab === 'research'
+      ? propSheetResearch(group)
+      : `${log.status && !log.payload ? `<p class="prop-spark-empty">${e(log.status)}</p>` : ''}${propSheetLines(group, log.payload)}`;
+  return `<div class="prop-sheet">
+    <p class="prop-sheet-meta">${e([group.position, group.team].filter(Boolean).join(' · '))}${group.injury?.status ? ` · ${e(group.injury.status)}` : ''}</p>
+    <p class="prop-sheet-meta">${e([matchup, when].filter(Boolean).join(' · '))}</p>
+    <div class="chips prop-sheet-tabs" role="tablist" aria-label="Player view">${tabs}</div>
+    <div class="prop-sheet-body">${body}</div>
+  </div>`;
+}
+
+function renderPropSheet() {
+  const group = state.propSheet ? propGroupByKey(state.propSheet.key) : null;
+  if (!group) return;
+  const scroll = $dialog.open ? $dialog.scrollTop : 0;
+  showDialog(group.player, propSheetMarkup(group), false);
+  $dialog.classList.add('prop-player-dialog');
+  $dialog.scrollTop = scroll;
+}
+
+async function openPropPlayer(key) {
+  const group = propGroupByKey(key);
+  if (!group) return;
+  state.propSheet = { key, tab: state.propSheet?.key === key ? state.propSheet.tab : 'lines' };
+  const cacheKey = `${group.sport}:${group.athleteId}`;
+  renderPropSheet();
+  const saved = state.propLogs.get(cacheKey);
+  if (saved?.payload || saved?.pending) return;
+  state.propLogs.set(cacheKey, { pending: true });
+  renderPropSheet();
+  try {
+    const log = await fetchPlayerGameLog(group.sport, group.athleteId);
+    state.propLogs.set(cacheKey, { pending: false, payload: log?.payload || null, games: log?.games || [] });
+  } catch (error) {
+    state.propLogs.set(cacheKey, { pending: false, error: error?.message || 'ESPN game log is unavailable for this player.' });
+  }
+  if (state.propSheet?.key === key) renderPropSheet();
 }
 
 function refreshPropsBoard() {
@@ -779,7 +978,7 @@ function odds() {
 }
 
 function prompts() {
-  return ['Play of the day', 'Best underdog', 'Best spread', 'Best value'];}
+  return ['Play of the day', 'Best underdog', 'Best spread', 'Best player prop'];}
 function promptButtons(values = prompts()) {
   return values.map((prompt) => `<button class="prompt" data-ask="${e(prompt)}">${e(prompt)}</button>`).join('');
 }
@@ -1320,7 +1519,8 @@ async function enrichPropAnswer(answer) {
   };
   const read = ratePropPick(prop, rows);
   const notes = playerResearchNotes({ prop: { ...prop, side: read.side }, rows, logLoaded: loaded });
-  answer.related = [toPropEntry(prop, read, { notes, status })];
+  const rest = (answer.related || []).slice(1);
+  answer.related = [toPropEntry(prop, read, { notes, status }), ...rest];
   answer.modelProbability = read.pSide;
   answer.stars = read.stars;
   const caseLine = [...notes.support, ...notes.risks].slice(0, 2);
@@ -1331,10 +1531,29 @@ async function enrichPropAnswer(answer) {
   return answer;
 }
 
+function looksLikePlayerName(question) {
+  const query = String(question || '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = query.split(' ').filter(Boolean);
+  if (words.length < 2 || words.length > 4) return '';
+  if (/\b(?:best|prop|props|play|plays|odds|spread|total|moneyline|underdog|value|tonight|today|parlay|show|all|game|games)\b/.test(query)) return '';
+  return query;
+}
+
 async function answerPropQuestion(question, books, boards) {
   const intent = parseAsk(question);
-  const sports = researchPropSports(intent || {});
+  const named = !intent ? looksLikePlayerName(question) : '';
+  if (!intent && !named) return null;
+  if (intent && intent.market !== 'prop') return null;
+  const sports = named ? ['nba', 'nfl', 'nhl', 'ncaab'] : researchPropSports(intent || {});
   await Promise.all(sports.map(sport => refreshProps(sport)));
+  if (named) {
+    const props = sports.flatMap(sport => state.propBoards.get(sport)?.props || []);
+    const hit = props.some(prop => {
+      const player = String(prop.player || '').toLowerCase();
+      return player === named || player.endsWith(` ${named}`) || player.startsWith(`${named} `) || named.endsWith(` ${player.split(' ').at(-1)}`);
+    });
+    if (!hit) return null;
+  }
   const propGames = sports.flatMap(sport => gamesFromPropBoard(state.propBoards.get(sport)));
   const fresh = (boards || []).filter(board => {
     const age = Date.now() - Date.parse(board.fetchedAt);
@@ -1348,7 +1567,7 @@ async function answerPropQuestion(question, books, boards) {
       related: [],
     };
   }
-  const answer = await teamModels.nba.ask(question, { games: pool, books });
+  const answer = await teamModels.nba.ask(question, { games: pool, books, player: named });
   return enrichPropAnswer(answer) || {
     title: 'No live main line',
     summary: 'No live main line is posted for that player yet.',
@@ -1356,7 +1575,7 @@ async function answerPropQuestion(question, books, boards) {
   };
 }
 
-function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
+function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropName = false) {
   const loaded = researchData(allSports);
   const { books } = loaded;
   turn.books = books;
@@ -1409,8 +1628,25 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
     finish({ title: 'Current prices unavailable', summary: 'I remembered the matchup, but could not verify a fresh line for it.', related: [], focusMatchupEntry: previous });
     return;
   }
-  if (!offline && parseAsk(question)?.market === 'prop' && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
-    return answerPropQuestion(question, books, boards).then(finish);
+  if (!skipPropName && !offline && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
+    const asked = parseAsk(question);
+    if (asked?.market === 'prop' || (!asked && looksLikePlayerName(question))) {
+      return answerPropQuestion(question, books, boards).then(result => {
+        if (result) {
+          finish(result);
+          return;
+        }
+        if (asked?.market === 'prop') {
+          finish({
+            title: 'No live main line',
+            summary: 'No live main line is posted for that player yet. Their team is not on today\'s slate, or DraftKings has not posted a two-way main line.',
+            related: [],
+          });
+          return;
+        }
+        return resolveResearchTurn(turn, previousAnswer, offline, forecast, true);
+      });
+    }
   }
   if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
     const recent = boards.filter(board => {
@@ -1950,6 +2186,22 @@ document.addEventListener('click', (event) => {
     $app.querySelector(`[data-odds-view="${state.oddsView}"]`)?.focus({ preventScroll: true });
     return;
   }
+  if (button.dataset.propBoard && state.page === 'odds' && state.oddsView === 'props') {
+    state.propBoard = button.dataset.propBoard === 'all' ? 'all' : 'picks';
+    refreshPropsBoard();
+    $app.querySelector(`[data-prop-board="${state.propBoard}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (button.dataset.propPlayer) {
+    void openPropPlayer(button.dataset.propPlayer);
+    return;
+  }
+  if (button.dataset.propTab && state.propSheet) {
+    state.propSheet = { ...state.propSheet, tab: button.dataset.propTab === 'log' || button.dataset.propTab === 'research' ? button.dataset.propTab : 'lines' };
+    renderPropSheet();
+    $dialog.querySelector(`[data-prop-tab="${state.propSheet.tab}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (button.dataset.propStat && state.page === 'odds' && state.oddsView === 'props') {
     state.propStat = button.dataset.propStat;
     refreshPropsBoard();
@@ -2151,6 +2403,8 @@ document.addEventListener('change', async (event) => {
   }
 });
 $dialog.addEventListener('close', () => {
+  state.propSheet = null;
+  $dialog.classList.remove('prop-player-dialog');
   const game = state.matchup?.game;
   const boardScroll = state.matchup?.boardScroll;
   const ledgerWasOpen = Boolean(ledgerView.open);

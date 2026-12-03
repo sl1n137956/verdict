@@ -99,6 +99,7 @@ export function parseAsk(question) {
   if (/\b(?:play|pick|bet|lock)\s+of\s+the\s+(?:day|night)\b|\bsafest\s+play\b|\bbest\s+favou?rites?\b|\bbest\s+(?:play|bet)\b|\btop\s+play\b/.test(query)) {
     return { kind: 'rank', mode: 'pod', count: 1, sport };
   }
+  if (propBrowse(query)) return { kind: 'rank', mode: 'props', market: 'prop', count: 3, sport };
   const prop = parseProp(query);
   if (prop) return { kind: 'lookup', ...prop, sport };
   const line = parseLine(query);
@@ -132,6 +133,15 @@ function propFromParts(playerText, side, lineText, statText) {
   const player = cleanPropPlayer(playerText);
   if (!player) return null;
   return { player, propSide: side, line, stat, market: 'prop' };
+}
+
+function propBrowse(query) {
+  const text = propLookupText(query);
+  return /^(?:(?:please|show|show me|gimme|give me|any|the)\s+)*(?:all\s+)?(?:best\s+|top\s+)?(?:player\s+)?props?(?:\s+(?:tonight|today|now|please))?$/.test(text)
+    || /^(?:nba|nfl|nhl|mlb|ncaab)\s+(?:player\s+)?props?(?:\s+(?:tonight|today))?$/.test(text)
+    || /^(?:player\s+)?props?\s+(?:tonight|today)$/.test(text)
+    || /^show\s+all\s+(?:nba|nfl|nhl|mlb|ncaab)\s+props?$/.test(text)
+    || /^another\s+player\s+props?$/.test(text);
 }
 
 function parseProp(query) {
@@ -658,6 +668,82 @@ function gradedSides(prepared, ctx) {
   return sides;
 }
 
+function rankPropLeans(intent, games, books) {
+  const rows = [];
+  for (const game of games || []) {
+    if (intent.sport && game.sport !== intent.sport) continue;
+    for (const market of game.markets || []) {
+      if (market?.type !== 'player-prop' || market.alt || market.yes || market.milestone || market.main === false) continue;
+      if (intent.player && !samePropPlayer(market.player, intent.player)) continue;
+      const over = (market.options || []).find(option => option.id === 'over');
+      const under = (market.options || []).find(option => option.id === 'under');
+      const decision = decideProp({
+        overPrice: over?.odds?.draftkings,
+        underPrice: under?.odds?.draftkings,
+        line: market.line,
+        kind: market.kind || market.stat,
+        sport: game.sport,
+        feat: null,
+        alt: market.alt ? 1 : 0,
+        yes: market.yes ? 1 : 0,
+        milestone: market.milestone ? 1 : 0,
+        main: market.main !== false,
+      }, { paused: true });
+      if (!Number.isFinite(decision?.pSide)) continue;
+      const side = decision.side === 'under' ? 'under' : 'over';
+      const option = (market.options || []).find(item => item.id === side) || over;
+      if (!option) continue;
+      rows.push({ game, market, option, decision, side, score: (decision.pSide || 0) + (starsFromEdge(decision.pSide - (decision.fairSide || decision.pSide)) || 0) });
+    }
+  }
+  const byPlayer = new Map();
+  for (const row of rows) {
+    const key = normalizeAsk(row.market.player);
+    const prev = byPlayer.get(key);
+    if (!prev || row.score > prev.score) byPlayer.set(key, row);
+  }
+  let ranked = [...byPlayer.values()].sort((left, right) => right.score - left.score || String(left.market.player).localeCompare(String(right.market.player)));
+  if (/\banother\b/.test(normalizeAsk(intent.text || '')) && ranked.length > 1) ranked = ranked.slice(1);
+  ranked = ranked.slice(0, intent.player ? 1 : (intent.count || 3));
+  if (!ranked.length) {
+    const who = intent.player ? intent.player : 'that request';
+    return {
+      title: 'No live main line',
+      summary: `No live main line is posted for ${who} yet. Their team is not on today's slate, or DraftKings has not posted a two-way main line.`,
+      related: [],
+    };
+  }
+  const related = ranked.map(row => cardFrom({
+    est: row.decision.pSide,
+    reason: row.decision.reason,
+    stars: starsFromEdge((row.decision.pSide || 0) - (row.decision.fairSide || row.decision.pSide || 0)),
+    verdict: 'watch',
+  }, row.game, { market: row.market, option: row.option }, books, {
+    playerProp: true,
+    playerName: row.market.player,
+    teamName: row.market.team,
+    teamCode: row.market.teamCode,
+    position: row.market.position || '',
+    opponent: row.market.opponent,
+    statLabel: row.market.statLabel || row.market.stat,
+    side: row.side,
+    playerCase: { support: [], risks: [], log: [] },
+  })).filter(Boolean);
+  const names = ranked.map(row => `${row.market.player} ${row.side === 'under' ? 'Under' : 'Over'} ${row.market.line} ${row.market.statLabel || row.market.stat}`);
+  return {
+    title: 'Player prop leans',
+    summary: names.join('. '),
+    modelLabel: 'Props model',
+    modelProbability: ranked[0].decision.pSide,
+    lean: true,
+    badge: 'Lean',
+    stars: related[0]?.stars ?? null,
+    stack: related.length > 1,
+    related,
+    points: names,
+  };
+}
+
 function rankAnswer(intent, games, books, ctx) {
   const slate = upcoming(games);
   const prepared = slate.map(game => prepare(game, books));
@@ -719,8 +805,11 @@ function rankAnswer(intent, games, books, ctx) {
   };
 }
 
-export async function answerModelQuestion(question, { games = [], books = [], learn = {}, suspended = {}, loadPack = async () => null } = {}) {
-  const intent = parseAsk(question);
+export async function answerModelQuestion(question, { games = [], books = [], learn = {}, suspended = {}, loadPack = async () => null, player = '' } = {}) {
+  let intent = parseAsk(question);
+  if (!intent && player) {
+    intent = { kind: 'rank', mode: 'props', market: 'prop', count: 1, player, sport: null };
+  }
   if (!intent) return null;
   intent.text = question;
   const sports = new Set();
@@ -732,6 +821,7 @@ export async function answerModelQuestion(question, { games = [], books = [], le
   }
   const pack = await loadPack([...sports]);
   const ctx = { now: Date.now(), learn, specialists: pack, suspended, cal: learn.cal };
+  if (intent.mode === 'props') return rankPropLeans(intent, games, books);
   if (intent.kind === 'lookup') return lookupAnswer(intent, games, books, ctx);
   return rankAnswer(intent, games, books, ctx);
 }

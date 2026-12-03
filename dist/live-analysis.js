@@ -336,7 +336,7 @@ export function analyzeLive(question, { games = [], books = [], now = Date.now()
     availableBookNames(selectedGames, books, requestedType));
   if (isArbitrage) return explainArbitrage(selectedGames, filteredBooks);
   if (requestedType === 'player-prop' && !selectedGames.some((game) => game.markets.some(({ type }) => type === requestedType))) {
-    return response('Player prop prices are unavailable', 'This feed currently lists matchup markets such as moneylines, spreads, and totals. Try one of those markets.');
+    return response('Player props', 'No live main-line player prop is on this snapshot yet.');
   }
 
   if (/\b(?:vs|versus|against)\b/.test(query) && !matching.some(({ sides }) => sides.every(Boolean))) {

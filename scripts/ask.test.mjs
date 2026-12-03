@@ -52,6 +52,14 @@ test('parses direct bets and ranked questions', () => {
   assert.equal(parseAsk('best NBA play').sport, 'nba');
   assert.equal(parseAsk('best NCAAB play').sport, 'ncaab');
   assert.equal(parseAsk('best value').mode, 'value');
+  assert.equal(parseAsk('player prop').mode, 'props');
+  assert.equal(parseAsk('player props').market, 'prop');
+  assert.equal(parseAsk('best player prop').mode, 'props');
+  assert.equal(parseAsk('best prop').mode, 'props');
+  assert.equal(parseAsk('props tonight').mode, 'props');
+  assert.equal(parseAsk('any player props').mode, 'props');
+  assert.equal(parseAsk('nba props').sport, 'nba');
+  assert.equal(parseAsk('nfl props').sport, 'nfl');
   assert.equal(parseAsk('highest edge').mode, 'value');
   assert.equal(parseAsk('biggest edge').mode, 'value');
   assert.deepEqual({ mode: parseAsk('top 3 plays').mode, count: parseAsk('top 3 plays').count }, { mode: 'top', count: 3 });
@@ -202,4 +210,53 @@ test('All Sports snapshot includes every sport and a day filter matches that tot
   const sameDay = snap.evaluations.filter(play => play.day === day);
   assert.equal(sameDay.length, snap.evaluations.length);
   assert.equal(nba.snapshot().evaluations.every(play => play.sport === 'nba'), true);
+});
+
+test('a general player prop question returns live prop leans', async () => {
+  const startsAt = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
+  const propMarket = (player, stat, label, line, over, under) => ({
+    id: `prop:${player}:${stat}`,
+    type: 'player-prop',
+    stat,
+    kind: stat === 'points' ? 'pts' : stat,
+    player,
+    statLabel: label,
+    line,
+    main: true,
+    alt: 0,
+    yes: 0,
+    milestone: 0,
+    team: 'Miami Heat',
+    options: [
+      { id: 'over', label: `Over ${line}`, line, odds: { draftkings: over } },
+      { id: 'under', label: `Under ${line}`, line, odds: { draftkings: under } },
+    ],
+  });
+  const games = [{
+    id: 'heat', sport: 'nba', league: 'NBA', inPlay: false, startsAt,
+    away: { name: 'Washington Wizards', code: 'WSH' },
+    home: { name: 'Miami Heat', code: 'MIA' },
+    markets: [
+      propMarket('Bam Adebayo', 'points', 'Points', 18.5, -115, -105),
+      propMarket('Bam Adebayo', 'rebounds', 'Rebounds', 9.5, -110, -110),
+      propMarket('Tyler Herro', 'points', 'Points', 21.5, -108, -112),
+    ],
+  }];
+  for (const question of ['player prop', 'best player prop', 'props tonight']) {
+    const answer = await answerModelQuestion(question, { games, books, loadPack: async () => null });
+    assert.match(answer.summary, /Bam Adebayo|Tyler Herro/);
+    assert.equal(answer.related.some(card => card.market.type === 'player-prop'), true);
+    assert.doesNotMatch(`${answer.title} ${answer.summary}`, /This feed currently lists matchup markets/i);
+    assert.doesNotMatch(`${answer.title} ${answer.summary}`, /\bvalue\b/i);
+  }
+  const named = await answerModelQuestion('Klay Thompson points', {
+    games: [{
+      ...games[0],
+      markets: [propMarket('Klay Thompson', 'points', 'Points', 16.5, -120, 100)],
+    }],
+    books,
+    loadPack: async () => null,
+  });
+  assert.match(named.summary, /Klay Thompson/);
+  assert.doesNotMatch(named.summary, /This feed currently lists matchup markets/i);
 });
