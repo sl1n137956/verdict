@@ -122,7 +122,9 @@
           "away": "Charlotte Hornets",
           "startsAt": "2026-12-03T00:30:00.000Z",
           "gameId": "nba:bostonceltics-charlottehornets:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "closingOdds": 458,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -135,7 +137,9 @@
           "away": "Charlotte Hornets",
           "startsAt": "2026-12-03T00:30:00.000Z",
           "gameId": "nba:bostonceltics-charlottehornets:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "closingOdds": 458,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -148,7 +152,9 @@
           "away": "Charlotte Hornets",
           "startsAt": "2026-12-03T00:30:00.000Z",
           "gameId": "nba:bostonceltics-charlottehornets:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "closingOdds": -620,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -161,7 +167,9 @@
           "away": "Charlotte Hornets",
           "startsAt": "2026-12-03T00:30:00.000Z",
           "gameId": "nba:bostonceltics-charlottehornets:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "closingOdds": -620,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         }
       ]
     },
@@ -433,7 +441,9 @@
           "away": "Orlando Magic",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910079",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -108,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -446,7 +456,9 @@
           "away": "Orlando Magic",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910079",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -108,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -459,7 +471,9 @@
           "away": "Orlando Magic",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910079",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -109,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -472,7 +486,9 @@
           "away": "Orlando Magic",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910079",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -109,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -485,7 +501,9 @@
           "away": "New York Knicks",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910080",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -217,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -498,7 +516,9 @@
           "away": "New York Knicks",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910080",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -217,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -511,7 +531,9 @@
           "away": "New York Knicks",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910080",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 180,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -524,7 +546,9 @@
           "away": "New York Knicks",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910080",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 180,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -537,7 +561,9 @@
           "away": "Los Angeles Lakers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910081",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -337,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -550,7 +576,9 @@
           "away": "Los Angeles Lakers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910081",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -337,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -563,7 +591,9 @@
           "away": "Los Angeles Lakers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910081",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 270,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -576,7 +606,9 @@
           "away": "Los Angeles Lakers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910081",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 270,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -589,7 +621,9 @@
           "away": "Brooklyn Nets",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910082",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 427,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -602,7 +636,9 @@
           "away": "Brooklyn Nets",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910082",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 427,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -615,7 +651,9 @@
           "away": "Brooklyn Nets",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910082",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -570,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -628,7 +666,9 @@
           "away": "Brooklyn Nets",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910082",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -570,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -641,7 +681,9 @@
           "away": "Indiana Pacers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910085",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 196,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -654,7 +696,9 @@
           "away": "Indiana Pacers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910085",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 196,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -667,7 +711,9 @@
           "away": "Indiana Pacers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910085",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -237,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -680,7 +726,9 @@
           "away": "Indiana Pacers",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910085",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -237,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -693,7 +741,9 @@
           "away": "Toronto Raptors",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910088",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 670,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -706,7 +756,9 @@
           "away": "Toronto Raptors",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910088",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 670,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
@@ -719,7 +771,9 @@
           "away": "Toronto Raptors",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910088",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -1040,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Current Verdict",
@@ -732,7 +786,9 @@
           "away": "Toronto Raptors",
           "startsAt": "2026-12-03T01:00:00.000Z",
           "gameId": "espn:nba:401910088",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -1040,
+          "closingAt": "2026-12-03T00:29:17.227Z"
         },
         {
           "model": "Earlier Elo",
