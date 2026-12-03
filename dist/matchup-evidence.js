@@ -1,7 +1,5 @@
-import { americanToDecimal, formatOdds, impliedProbability } from './engine.js';
+import { americanToDecimal, impliedProbability } from './engine.js';
 import { liveConsensus } from './live-analysis.js';
-
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
 
 function quoteTime(game, book) {
   const raw = game.bookmakerUpdates?.[book.id];
@@ -65,30 +63,6 @@ function findAlternateLines(game, market, option, books) {
     .slice(0, 4);
 }
 
-function evidenceNotes({ selection, bestOffer, comparableCount, marketChance, settlement, benchmark, alternateLines }) {
-  const supporting = [];
-  const cautions = [];
-  if (bestOffer && selection.decimal < bestOffer.decimal) {
-    supporting.push(`${bestOffer.book.name} posted a better price of ${formatOdds(bestOffer.odds)} for this exact selection.`);
-  } else if (bestOffer && selection.decimal === bestOffer.decimal) {
-    supporting.push(`${formatOdds(selection.odds)} is the best available price in these quotes for the exact selection.`);
-  }
-  if (marketChance !== null) {
-    const sources = `${comparableCount} ${benchmark === 'other-books' ? 'other ' : ''}${comparableCount === 1 ? 'sportsbook' : 'sportsbooks'}`;
-    supporting.push(`${sources} quote every outcome on the same line. After margin is removed, the selection's market estimate is ${percent(marketChance)}${settlement === 'push' ? ' when the result settles as a win or loss' : ''}.`);
-  } else if (settlement === 'standard' || settlement === 'push') {
-    cautions.push('A no-vig estimate needs complete prices for every outcome from at least one comparable sportsbook.');
-  }
-
-  if (settlement === 'push') cautions.push('A whole-number line can push. The percentages apply to results that settle as a win or loss.');
-  if (settlement === 'split') cautions.push('A split line divides the stake across two thresholds. A single break-even rate and outcome chart would miss partial settlements.');
-  if (settlement === 'unknown') cautions.push('The quote does not specify enough settlement detail for a break-even rate or outcome chart.');
-  if (alternateLines.length) cautions.push('The alternate lines have different thresholds and settle separately.');
-  if (!cautions.length) cautions.push('Market estimates reflect sportsbook prices and can change as quotes move.');
-
-  return { supporting, cautions };
-}
-
 export function buildMatchupEvidence(quote, books = [], { benchmark = 'all' } = {}) {
   const { game, market, option, best } = quote ?? {};
   if (!game || !option?.id || !best?.book?.id || !best.book.name || !Array.isArray(market?.options)) return null;
@@ -123,14 +97,13 @@ export function buildMatchupEvidence(quote, books = [], { benchmark = 'all' } = 
   const labels = comparableCount === 1 ? 'book' : 'books';
   const scope = benchmark === 'other-books' ? 'other ' : '';
   const conditional = settlement === 'push' ? ' excluding pushes' : '';
-  const notes = evidenceNotes({ selection, bestOffer, comparableCount, marketChance, settlement, benchmark, alternateLines });
-
   return {
     selection, breakEven, breakEvenLabel: `Break-even rate${conditional}`,
     marketChance, marketChanceLabel: `No-vig market estimate${conditional}`,
     gap, gapPercentagePoints: gap === null ? null : gap * 100,
     comparableBooks, comparableCount, sourceLabel: `${comparableCount} ${scope}comparable ${labels}`,
     offers, bestOffer, outcomes, alternateLines, settlement,
-    ...notes,
+    supporting: [],
+    cautions: [],
   };
 }

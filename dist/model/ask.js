@@ -3,6 +3,7 @@
 import { formatOdds } from '../engine.js';
 import { liveBestPrice } from '../live-analysis.js';
 import { interpretResearch } from '../research-language.js';
+import { describeMatchup } from '../matchup-case.js';
 import { evaluateSlate, gradeSelection, quotesFromGame } from './pipeline.js';
 import { decideProp } from './props.js';
 import { chooseMainLine, dec, DOG_MAX, HARD_FLOOR, pairBalance, probToAm } from './odds.js';
@@ -295,6 +296,8 @@ function cardFrom(play, game, found, books, extra = {}) {
     reason: play?.reason || '',
     playableText: play?.playableText || '',
     fairLabel: fairLabel(play?.nv ?? play?.fair),
+    elo: play?.elo || null,
+    modelChances: play?.modelChances || null,
     ...extra,
   };
 }
@@ -395,9 +398,10 @@ function lookupAnswer(intent, games, books, ctx) {
   const closest = moved
     ? `${requested} isn’t posted. The closest live line is ${shown}.`
     : '';
+  const lead = card[0] ? describeMatchup(card[0]) : shown;
   return {
     title: lean ? 'Lean' : 'Model play',
-    summary: [closest, play?.playableText, play?.reason].filter(Boolean).join(' '),
+    summary: [lead, closest].filter(Boolean).join(' '),
     modelLabel: 'Games model',
     modelProbability: play?.est ?? null,
     lean,
@@ -405,7 +409,7 @@ function lookupAnswer(intent, games, books, ctx) {
     note: lean ? (closest ? `${closest} ${LEAN_NOTE}` : LEAN_NOTE) : closest,
     stars: play?.stars ?? card[0]?.stars ?? null,
     related: card,
-    points: [play?.playableText, card[0]?.fairLabel, play?.reason].filter(Boolean),
+    points: [lead, play?.reason].filter(Boolean),
   };
 }
 
@@ -519,20 +523,23 @@ function propAnswer(intent, games, books) {
     playerCase: { support: [], risks: [], log: [] },
   });
   const moved = Boolean(intent.propSide && intent.line != null && !exact);
-  const summary = moved
-    ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. The live main line is ${option.label}.`
-    : `${chosen.market.player} ${option.label}.`;
+  const lead = card ? describeMatchup(card) : `${chosen.market.player} ${option.label} in ${chosen.game.away?.name} at ${chosen.game.home?.name}.`;
+  const summary = [
+    moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. The live main line is ${option.label}.` : '',
+    lead,
+    decision.reason,
+  ].filter(Boolean).join(' ');
   return {
     title: 'Prop lean',
-    summary: `${summary} ${decision.reason || ''}`.trim(),
+    summary,
     modelLabel: 'Props model',
     modelProbability: play.est,
     lean: true,
     badge: 'Lean',
-    note: `${moved ? summary + ' ' : ''}${LEAN_NOTE} Props stay in shadow.`,
+    note: `${moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. ` : ''}${LEAN_NOTE} Props stay in shadow.`,
     stars: play.stars,
     related: card ? [card] : [],
-    points: [decision.reason].filter(Boolean),
+    points: [lead, decision.reason].filter(Boolean),
   };
 }
 
@@ -692,8 +699,8 @@ function rankAnswer(intent, games, books, ctx) {
   return {
     title,
     summary: parlay
-      ? `${names.join(' · ')}.${Number.isFinite(odds) ? ` Combined DraftKings price ${formatOdds(odds)}.` : ''}`
-      : names[0],
+      ? related.map((card) => describeMatchup(card)).filter(Boolean).join(' ') || names.join(' · ')
+      : (describeMatchup(related[0]) || names[0]),
     modelLabel: 'Games model',
     modelProbability: chosen.length === 1 ? chosen[0].est : null,
     lean,
@@ -703,7 +710,12 @@ function rankAnswer(intent, games, books, ctx) {
     stack: chosen.length > 1,
     ticket: parlay && Number.isFinite(odds) ? { odds, stake: null } : null,
     related,
-    points: chosen.flatMap(play => [play.playableText, play.reason].filter(Boolean)).slice(0, 6),
+    points: chosen.flatMap(play => {
+      const game = slate.find(item => String(item.id) === String(play.ev));
+      const found = game && choosePosted(game, play.mk, play.side, play.mk === 'ml' ? null : Number(play.point));
+      const card = found ? cardFrom(play, game, found, books) : null;
+      return [card ? describeMatchup(card) : selectionName(play), play.reason].filter(Boolean);
+    }).slice(0, 6),
   };
 }
 

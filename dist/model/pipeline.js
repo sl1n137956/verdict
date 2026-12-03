@@ -9,7 +9,7 @@ import { evaluateAll, SUPER_PICKY } from './strict.js';
 import { applyPriceFloor, applySharpGate, v212ApplyBoard, sportHasPredictor } from './gates.js';
 import { applySegmentMove } from './learn.js';
 import { gameStrength, starsFromEdge, gamePlayable, playableText } from './strength.js';
-import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr } from './specialists.js';
+import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr, matchupStrength } from './specialists.js';
 
 function marketOffMain(market) {
   if (!market || market.alt || market.yes || market.milestone || market.main === false) return true;
@@ -187,7 +187,11 @@ export function gradeSelection(game, mk, side, point, ctx = {}) {
   if (play.price != null && play.price < HARD_FLOOR && play.verdict === 'good') {
     play = { ...play, verdict: 'watch', reason: '−250 floor' };
   }
-  return finish(play);
+  const done = finish(play);
+  const sportKey = sportOf(game.league || game.sport);
+  const elo = matchupStrength(ctx.specialists?.states?.[sportKey], sportKey, game);
+  const modelChances = Number.isFinite(done.est) ? { [done.side]: done.est } : null;
+  return { ...done, ...(elo ? { elo } : {}), ...(modelChances ? { modelChances: { ...(done.modelChances || {}), ...modelChances } } : {}) };
 }
 
 export function evaluateGame(g, ctx = {}) {
@@ -207,6 +211,9 @@ export function evaluateGame(g, ctx = {}) {
       const judged = judgeSide(g, mk, sd, built);
       return decorate(g, mk, A, sd, { ...built, ...judged }, ctx);
     });
+    const modelChances = {};
+    for (const row of sides) if (Number.isFinite(row.est)) modelChances[row.side] = row.est;
+    for (const row of sides) row.modelChances = { ...modelChances };
     const pick = chooseSide(sides);
     if (pick) chosen.push(pick);
   }
@@ -253,7 +260,12 @@ function specialistPass(plays, games, ctx) {
     const sport = sportOf(game.league || game.sport);
     const st = pack.states[sport];
     const models = Object.values(pack.models).filter(model => model.sport === sport);
-    if (!st || !models.length) continue;
+    if (!st) continue;
+    const elo = matchupStrength(st, sport, game);
+    if (elo) {
+      for (const play of plays) if (String(play.ev) === String(id)) play.elo = elo;
+    }
+    if (!models.length) continue;
     const home = teamAbbr(sport, game.home);
     const away = teamAbbr(sport, game.away);
     if (!home || !away) continue;
