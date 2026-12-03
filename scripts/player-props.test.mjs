@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { renderMatchupCards, setPickExpanded } from '../dist/matchup-cards.js';
 import { answerModelQuestion, parseAsk } from '../dist/model/ask.js';
 import {
-  eventsFromScoreboard, gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems, playerResearchNotes,
-  ratePropPick, shapePropBoard, toPropEntry,
+  clearPlayerPropCache, eventsFromScoreboard, gamesFromPropBoard, loadPlayerProps, mainLinesFromPropItems,
+  playerResearchNotes, propScoreboardUrl, ratePropPick, shapePropBoard, toPropEntry,
 } from '../dist/player-props.js';
 
 const BANNED = [
@@ -140,6 +140,7 @@ test('the props endpoint shapes ESPN DraftKings props and leaves out unnamed or 
   assert.equal(JSON.stringify(board).includes('polymarket'), false);
   assert.equal(JSON.stringify(board).includes('kalshi'), false);
 
+  clearPlayerPropCache();
   const requests = [];
   const loaded = await loadPlayerProps({
     sport: 'nba',
@@ -148,29 +149,15 @@ test('the props endpoint shapes ESPN DraftKings props and leaves out unnamed or 
       requests.push(String(url));
       const href = String(url);
       if (href.includes('/scoreboard')) return jsonResponse(scoreboard());
-      if (href.includes('/athletes/4066261')) {
+      if (href.includes('/teams/14/roster')) {
         return jsonResponse({
-          id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' },
-          team: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/teams/14?lang=en&region=us' },
-          status: { name: 'Active', type: 'active' },
+          athletes: [
+            { id: '4066261', displayName: 'Bam Adebayo', position: { displayName: 'Center' }, status: { name: 'Active', type: 'active' } },
+            { id: '111', displayName: 'Tyler Herro', position: { displayName: 'Guard' }, status: { name: 'Out', type: 'out' }, injuries: [{ status: 'Out', shortComment: 'Ankle.' }] },
+          ],
         });
       }
-      if (href.includes('/athletes/111')) {
-        return jsonResponse({
-          id: '111', displayName: 'Tyler Herro', position: { displayName: 'Guard' },
-          team: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/teams/14?lang=en&region=us' },
-          status: { name: 'Out', type: 'out' },
-          injuries: [{ status: 'Out', shortComment: 'Ankle.' }],
-        });
-      }
-      if (href.includes('/odds?') || href.endsWith('/odds')) {
-        return jsonResponse({
-          items: [{
-            provider: { id: '100', name: 'DraftKings' },
-            propBets: { $ref: 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/401910086/competitions/401910086/odds/100/propBets?lang=en&region=us' },
-          }],
-        });
-      }
+      if (href.includes('/roster')) return jsonResponse({ athletes: [] });
       if (href.includes('/propBets')) return jsonResponse({ count: items.length, pageCount: 1, items });
       return jsonResponse({}, 404);
     },
@@ -178,10 +165,112 @@ test('the props endpoint shapes ESPN DraftKings props and leaves out unnamed or 
   assert.equal(loaded.props.length, 1);
   assert.equal(loaded.props[0].player, 'Bam Adebayo');
   assert.equal(loaded.props[0].line, 18.5);
-  assert.ok(requests.some(url => url.includes('/odds?') && url.includes('sports.core.api.espn.com')));
-  assert.ok(requests.some(url => url.includes('/propBets') && url.includes('limit=100')));
-  assert.ok(requests.some(url => url.includes('/athletes/4066261')));
+  assert.ok(requests.some(url => url.includes('/scoreboard') && !url.includes('dates=')));
+  assert.ok(requests.some(url => url.includes('/propBets') && url.includes('limit=500')));
+  assert.ok(requests.some(url => url.includes('/teams/14/roster')));
+  assert.equal(requests.some(url => url.includes('/athletes/4066261')), false);
+  assert.ok(requests.length < 40);
   assert.equal(requests.some(url => /polymarket|kalshi/i.test(url)), false);
+});
+
+test('nfl prop names that include overtime stay on the main-line list', () => {
+  const names = [
+    ['Total Passing Yards (incl. overtime)', 'passing_yards'],
+    ['Total Pass Completions (incl. overtime)', 'completions'],
+    ['Total Passing Touchdowns (incl. overtime)', 'passing_touchdowns'],
+    ['Total Carries (incl. overtime)', 'carries'],
+    ['Total Rushing Yards (incl. overtime)', 'rushing_yards'],
+    ['Total Receiving Yards (incl. overtime)', 'receiving_yards'],
+    ['Total Receptions (incl. overtime)', 'receptions'],
+  ];
+  for (const [name, stat] of names) {
+    const lines = mainLinesFromPropItems([
+      quote('12483', name, 215.5, -110),
+      quote('12483', name, 215.5, -110),
+    ]);
+    assert.equal(lines.length, 1, name);
+    assert.equal(lines[0].stat, stat, name);
+    assert.equal(lines[0].line, 215.5);
+  }
+  const bare = (line) => ({
+    athlete: { $ref: 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/athletes/4430737' },
+    type: { name: 'Total Rushing Yards (incl. overtime)' },
+    current: { target: { value: line } },
+  });
+  const posted = mainLinesFromPropItems([bare(39.5), bare(39.5)]);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].line, 39.5);
+  assert.equal(posted[0].over, null);
+  assert.equal(mainLinesFromPropItems([bare(39.5), bare(39.5), bare(49.5), bare(49.5)]).length, 0);
+});
+
+test('the current nfl week board keeps a game inside the next three days', () => {
+  const board = scoreboard();
+  board.events[0].competitions[0].date = new Date(Date.now() + 70 * 60 * 60 * 1000).toISOString();
+  assert.equal(eventsFromScoreboard(board, 'nfl').length, 1);
+  board.events[0].competitions[0].date = new Date(Date.now() + 120 * 60 * 60 * 1000).toISOString();
+  assert.equal(eventsFromScoreboard(board, 'nfl').length, 0);
+  assert.equal(propScoreboardUrl('nfl').includes('dates='), false);
+  assert.match(propScoreboardUrl('nfl'), /\/football\/nfl\/scoreboard/);
+});
+
+test('loadPlayerProps stays under 40 fetch calls', async () => {
+  clearPlayerPropCache();
+  const athletes = [
+    ...Array.from({ length: 30 }, (_, index) => ({
+      id: String(5000 + index),
+      displayName: `Player ${index}`,
+      position: { displayName: 'Guard' },
+      status: { name: 'Active', type: 'active' },
+    })),
+    ...[1, 2, 3, 4].map(page => ({
+      id: `${page}01`,
+      displayName: `Page ${page}`,
+      position: { displayName: 'Guard' },
+      status: { name: 'Active', type: 'active' },
+    })),
+  ];
+  const games = {
+    events: Array.from({ length: 8 }, (_, index) => ({
+      id: String(9000 + index),
+      competitions: [{
+        id: String(9000 + index),
+        date: new Date(Date.now() + (index + 2) * 60 * 60 * 1000).toISOString(),
+        status: { type: { state: 'pre', name: 'STATUS_SCHEDULED', description: 'Scheduled' } },
+        competitors: [
+          { homeAway: 'away', team: { id: String(300 + index), displayName: `Away ${index}`, abbreviation: 'AW' } },
+          { homeAway: 'home', team: { id: String(400 + index), displayName: `Home ${index}`, abbreviation: 'HM' } },
+        ],
+        odds: [{ provider: { id: '100', name: 'DraftKings' }, pointSpread: { home: { close: { line: '-3.5' } } } }],
+      }],
+    })),
+  };
+  const requests = [];
+  const loaded = await loadPlayerProps({
+    sport: 'nba',
+    fetch: async (url) => {
+      requests.push(String(url));
+      const href = String(url);
+      if (href.includes('/scoreboard')) return jsonResponse(games);
+      if (href.includes('/roster')) return jsonResponse({ athletes });
+      if (href.includes('/propBets')) {
+        const page = Number(new URL(href).searchParams.get('page') || '1');
+        const id = `${page}01`;
+        return jsonResponse({
+          count: 8000,
+          pageCount: 40,
+          items: [quote(id, 'Total Points', 15.5, -110), quote(id, 'Total Points', 15.5, -110)],
+        });
+      }
+      return jsonResponse({ id: '9', displayName: 'Should Not Be Fetched' });
+    },
+  });
+  assert.ok(requests.length < 40, `made ${requests.length} fetches`);
+  assert.ok(requests.length <= 35, `made ${requests.length} fetches`);
+  assert.equal(requests.some(url => url.includes('/athletes/')), false);
+  assert.equal(requests.some(url => /[?&]page=5(?:&|$)/.test(url)), false);
+  assert.ok(loaded.props.length > 0);
+  assert.ok(loaded.props.length <= 30 * 4);
 });
 
 test('player research stays on the player case and skips price boilerplate', () => {

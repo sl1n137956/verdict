@@ -5,6 +5,10 @@ import { decideProp, propFeatures } from './model/props.js';
 import { starsFromEdge } from './model/strength.js';
 
 export const PROP_BOARD_SPORTS = ['nba', 'nfl', 'nhl', 'ncaab'];
+export const PROP_FETCH_BUDGET = 35;
+const PROP_PAGE_LIMIT = 500;
+const PROP_MAX_PAGES = 4;
+const PROP_HORIZON_HOURS = 96;
 
 const FEEDS = {
   nba: { label: 'NBA', site: 'basketball/nba', core: 'basketball/leagues/nba', log: 'basketball/nba' },
@@ -26,6 +30,7 @@ const TOTAL_MARKETS = [
   ['Total Rebounds and Assists', 'rebounds_assists', 'Rebounds + Assists', 'rebounds_assists', 'ar'],
   ['Total Assists and Rebounds', 'rebounds_assists', 'Rebounds + Assists', 'rebounds_assists', 'ar'],
   ['Total 3-Point Field Goals', 'threes', 'Made threes', 'threes', 'threes'],
+  ['Total Passing Touchdowns', 'passing_touchdowns', 'Passing touchdowns', 'passing_touchdowns', 'pass_td'],
   ['Total Passing Yards', 'passing_yards', 'Passing yards', 'passing_yards', 'pass_yds'],
   ['Total Rushing Yards', 'rushing_yards', 'Rushing yards', 'rushing_yards', 'rush_yds'],
   ['Total Receiving Yards', 'receiving_yards', 'Receiving yards', 'receiving_yards', 'rec_yds'],
@@ -118,12 +123,12 @@ function dayKey(time) {
   return EASTERN_DAY.format(new Date(time)).replace(/-/g, '');
 }
 
-function propDays(now) {
+function propDays(now, hours = PROP_HORIZON_HOURS) {
   const start = dayKey(now);
-  const end = dayKey(now + 48 * 60 * 60 * 1000);
+  const end = dayKey(now + hours * 60 * 60 * 1000);
   const cursor = new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(4, 6)) - 1, Number(start.slice(6, 8))));
   const days = [];
-  for (let count = 0; count < 4; count += 1) {
+  for (let count = 0; count < 6; count += 1) {
     const key = cursor.toISOString().slice(0, 10).replace(/-/g, '');
     if (key > end) break;
     days.push(key);
@@ -134,9 +139,10 @@ function propDays(now) {
 
 export function propScoreboardUrl(sport, day) {
   const feed = FEEDS[sport];
-  if (!feed || !/^\d{8}$/.test(day)) return '';
+  if (!feed) return '';
+  if (day != null && !/^\d{8}$/.test(day)) return '';
   const url = new URL(`https://site.api.espn.com/apis/site/v2/sports/${feed.site}/scoreboard`);
-  url.searchParams.set('dates', day);
+  if (day) url.searchParams.set('dates', day);
   url.searchParams.set('limit', feed.groups ? '300' : '100');
   if (feed.groups) url.searchParams.set('groups', String(feed.groups));
   return url.href;
@@ -173,9 +179,12 @@ function readQuote(item) {
   const athleteId = athleteIdFrom(item);
   const line = propLine(item?.current?.target?.value ?? item?.odds?.total?.value);
   const price = propAmerican(item?.odds?.american?.value);
-  if (!athleteId || line == null || price == null) return null;
+  if (!athleteId || line == null) return null;
   const family = milestoneFamily(name);
-  if (family) return { milestone: true, athleteId, family, line, price };
+  if (family) {
+    if (price == null) return null;
+    return { milestone: true, athleteId, family, line, price };
+  }
   const spec = marketSpec(name);
   if (!spec) return null;
   const [, stat, label, statFamily, kind] = spec;
@@ -193,11 +202,13 @@ function readQuote(item) {
 }
 
 function assignSides(first, second, milestones) {
+  const priced = first.price != null && second.price != null;
+  if (!priced && (first.price != null || second.price != null)) return null;
   const above = (milestones || []).find(row => row.athleteId === first.athleteId && row.family === first.statFamily
     && Math.abs(row.line - (first.line + 0.5)) < 0.051);
   let over = first;
   let under = second;
-  if (above && imp(above.price) != null && imp(first.price) != null && imp(second.price) != null) {
+  if (priced && above && imp(above.price) != null && imp(first.price) != null && imp(second.price) != null) {
     const target = imp(above.price);
     const firstGap = Math.abs(imp(first.price) - target);
     const secondGap = Math.abs(imp(second.price) - target);
@@ -212,10 +223,10 @@ function assignSides(first, second, milestones) {
     label: first.label,
     kind: first.kind,
     line: first.line,
-    over: over.price,
-    under: under.price,
+    over: priced ? over.price : null,
+    under: priced ? under.price : null,
     quotedAt: over.quotedAt || under.quotedAt || first.quotedAt || second.quotedAt || null,
-    balance: pairBalance(over.price, under.price),
+    balance: priced ? pairBalance(over.price, under.price) : 0,
     book: 'draftkings',
   };
 }
@@ -241,7 +252,7 @@ export function mainLinesFromPropItems(items) {
   for (const bucket of grouped.values()) {
     if (bucket.length !== 2) continue;
     const pair = assignSides(bucket[0], bucket[1], milestones);
-    if (!Number.isFinite(pair.balance)) continue;
+    if (!pair || !Number.isFinite(pair.balance)) continue;
     pairs.push(pair);
   }
   const byPlayerStat = new Map();
@@ -253,7 +264,9 @@ export function mainLinesFromPropItems(items) {
   }
   const mains = [];
   for (const bucket of byPlayerStat.values()) {
-    const chosen = chooseMainLine(bucket);
+    const priced = bucket.filter(pair => pair.over != null && pair.under != null);
+    const pool = priced.length ? priced : (bucket.length === 1 ? bucket : []);
+    const chosen = chooseMainLine(pool);
     if (!chosen?.pairs?.length) continue;
     const best = chosen.pairs.slice().sort((left, right) => left.balance - right.balance)[0];
     mains.push({
@@ -307,7 +320,7 @@ function eventSpread(competition) {
   return { providerId: /^\d+$/.test(providerId) ? providerId : '100', spread: home };
 }
 
-export function eventsFromScoreboard(payload, sport, now = Date.now()) {
+export function eventsFromScoreboard(payload, sport, now = Date.now(), hours = PROP_HORIZON_HOURS) {
   const feed = FEEDS[sport];
   if (!feed || !Array.isArray(payload?.events)) return [];
   const games = [];
@@ -328,7 +341,7 @@ export function eventsFromScoreboard(payload, sport, now = Date.now()) {
     if (state?.state === 'post' || state?.completed === true || /final|cancel|postpon|forfeit|abandon|suspend/i.test(statusText)) continue;
     const start = Date.parse(startsAt);
     const inPlay = state?.state === 'in';
-    if (!Number.isFinite(start) || start > now + 48 * 60 * 60 * 1000) continue;
+    if (!Number.isFinite(start) || start > now + hours * 60 * 60 * 1000) continue;
     if (!inPlay && start < now - 3 * 60 * 60 * 1000) continue;
     const { providerId, spread } = eventSpread(competition);
     if (!providerId) continue;
@@ -456,20 +469,6 @@ async function readJson(url, fetchImpl, timeout) {
   return JSON.parse(text);
 }
 
-async function mapPool(items, limit, task) {
-  const results = new Array(items.length);
-  let cursor = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (cursor < items.length) {
-      const index = cursor;
-      cursor += 1;
-      results[index] = await task(items[index], index);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-}
-
 function athleteById(athletes, athleteId) {
   if (!athletes) return null;
   const record = athletes instanceof Map ? athletes.get(String(athleteId)) : athletes[athleteId];
@@ -504,46 +503,61 @@ export async function propBetsHref(event, fetchImpl) {
   }
   if (!href) return '';
   const url = new URL(href);
-  url.searchParams.set('limit', '100');
+  url.searchParams.set('limit', String(PROP_PAGE_LIMIT));
   url.searchParams.delete('page');
   return url.href;
 }
 
-async function propItemsFromHref(href, fetchImpl) {
-  const items = [];
-  let twoWayPages = 0;
-  for (let page = 1; page <= 12; page += 1) {
-    const url = new URL(href);
-    url.searchParams.set('limit', '100');
-    url.searchParams.set('page', String(page));
-    let payload;
-    try {
-      payload = await readJson(url.href, fetchImpl, 8_000);
-    } catch {
-      break;
-    }
-    const pageItems = Array.isArray(payload?.items) ? payload.items : [];
-    items.push(...pageItems);
-    const twoWay = pageItems.some(item => marketSpec(item?.type?.name));
-    if (twoWay) twoWayPages += 1;
-    const pageCount = Number(payload?.pageCount);
-    if (!pageItems.length || (Number.isFinite(pageCount) && page >= pageCount)) break;
-    if (twoWayPages > 0 && !twoWay) break;
-  }
-  return items;
+function propBetsPageUrl(event, page) {
+  const feed = FEEDS[event.sport];
+  if (!feed || !/^\d{1,12}$/.test(String(event.eventId || ''))) return '';
+  const provider = /^\d+$/.test(String(event.providerId || '')) ? String(event.providerId) : '100';
+  const url = new URL(`https://sports.core.api.espn.com/v2/sports/${feed.core}/events/${event.eventId}/competitions/${event.eventId}/odds/${provider}/propBets`);
+  url.searchParams.set('lang', 'en');
+  url.searchParams.set('region', 'us');
+  url.searchParams.set('limit', String(PROP_PAGE_LIMIT));
+  url.searchParams.set('page', String(page));
+  return url.href;
+}
+
+function rosterUrl(sport, teamId) {
+  const feed = FEEDS[sport];
+  if (!feed || !/^\d{1,12}$/.test(String(teamId || ''))) return '';
+  return `https://site.api.espn.com/apis/site/v2/sports/${feed.site}/teams/${teamId}/roster`;
 }
 
 const athleteCache = new Map();
+const rosterCache = new Map();
 
-async function loadAthlete(sport, athleteId, fetchImpl) {
+export function clearPlayerPropCache() {
+  athleteCache.clear();
+  rosterCache.clear();
+}
+
+function rememberRoster(sport, teamId, roster) {
+  rosterCache.set(`${sport}:${teamId}`, { at: Date.now(), roster });
+  for (const athlete of Array.isArray(roster?.athletes) ? roster.athletes : []) {
+    const id = propText(athlete?.id);
+    const name = propText(athlete?.displayName || athlete?.fullName);
+    if (!/^\d{1,12}$/.test(id) || !name) continue;
+    athleteCache.set(`${sport}:${id}`, {
+      id,
+      name,
+      position: propText(athlete?.position?.displayName || athlete?.position?.abbreviation),
+      teamId: String(teamId),
+      injury: injuryFromAthlete(athlete),
+      at: Date.now(),
+    });
+  }
+}
+
+async function loadAthlete(sport, athleteId, pull) {
   const key = `${sport}:${athleteId}`;
   const cached = athleteCache.get(key);
   if (cached && Date.now() - cached.at < 6 * 60 * 60 * 1000) return cached;
   const feed = FEEDS[sport];
-  const payload = await readJson(
+  const payload = await pull(
     `https://sports.core.api.espn.com/v2/sports/${feed.core}/athletes/${athleteId}?lang=en&region=us`,
-    fetchImpl,
-    8_000,
   );
   const teamRef = propText(payload?.team?.$ref);
   const teamId = teamRef.match(/teams\/(\d{1,12})/)?.[1] || '';
@@ -559,6 +573,24 @@ async function loadAthlete(sport, athleteId, fetchImpl) {
   return athlete.name ? athlete : null;
 }
 
+async function propItemsForEvent(event, pull, room) {
+  const items = [];
+  let sawTwoWay = false;
+  for (let page = 1; page <= PROP_MAX_PAGES; page += 1) {
+    if (!room()) break;
+    const payload = await pull(propBetsPageUrl(event, page));
+    if (!payload) break;
+    const pageItems = Array.isArray(payload.items) ? payload.items : [];
+    items.push(...pageItems);
+    const twoWay = pageItems.some(item => marketSpec(item?.type?.name));
+    if (twoWay) sawTwoWay = true;
+    const pageCount = Number(payload.pageCount);
+    if (!pageItems.length || (Number.isFinite(pageCount) && page >= pageCount)) break;
+    if (sawTwoWay && !twoWay) break;
+  }
+  return items;
+}
+
 export async function loadPlayerProps({ sport, fetch: fetchImpl = globalThis.fetch, now = Date.now() } = {}) {
   const feed = FEEDS[sport];
   if (!feed) {
@@ -572,57 +604,80 @@ export async function loadPlayerProps({ sport, fetch: fetchImpl = globalThis.fet
       note: 'No live main-line props are currently posted.',
     };
   }
-  const boards = await Promise.all(propDays(now).map(async (day) => {
+  let fetches = 0;
+  const pull = async (url) => {
+    if (!url || fetches >= PROP_FETCH_BUDGET) return null;
+    fetches += 1;
     try {
-      return await readJson(propScoreboardUrl(sport, day), fetchImpl, 8_000);
+      return await readJson(url, fetchImpl, 8_000);
     } catch {
       return null;
     }
-  }));
+  };
   const seen = new Set();
   const events = [];
-  for (const board of boards) {
+  const addBoard = (board) => {
     for (const event of eventsFromScoreboard(board, sport, now)) {
       if (seen.has(event.eventId)) continue;
       seen.add(event.eventId);
       events.push(event);
     }
+  };
+  addBoard(await pull(propScoreboardUrl(sport)));
+  if (events.length < 4) {
+    for (const day of propDays(now)) {
+      if (events.length >= 4 || fetches >= PROP_FETCH_BUDGET - 8) break;
+      addBoard(await pull(propScoreboardUrl(sport, day)));
+    }
   }
   events.sort((left, right) => Number(right.inPlay) - Number(left.inPlay) || left.startsAt.localeCompare(right.startsAt));
-  const slate = events.slice(0, 6);
-  const propPages = await mapPool(slate, 3, async (event) => {
-    try {
-      const href = await propBetsHref(event, fetchImpl);
-      if (!href) return [event.eventId, []];
-      return [event.eventId, await propItemsFromHref(href, fetchImpl)];
-    } catch {
-      return [event.eventId, []];
+  const slate = events.slice(0, 4);
+  const propsByEvent = {};
+  for (let index = 0; index < slate.length; index += 1) {
+    const event = slate[index];
+    const rosterReserve = (slate.length - index) * 2;
+    propsByEvent[event.eventId] = await propItemsForEvent(
+      event,
+      pull,
+      () => fetches < PROP_FETCH_BUDGET - rosterReserve,
+    );
+  }
+  const active = slate.filter(event => mainLinesFromPropItems(propsByEvent[event.eventId] || []).length);
+  const rosters = {};
+  for (const event of active) {
+    for (const teamId of [event.away.id, event.home.id]) {
+      if (!teamId || rosters[teamId]) continue;
+      const cached = rosterCache.get(`${sport}:${teamId}`);
+      if (cached && Date.now() - cached.at < 6 * 60 * 60 * 1000) {
+        rosters[teamId] = cached.roster;
+        continue;
+      }
+      const roster = await pull(rosterUrl(sport, teamId));
+      if (!roster) continue;
+      rosters[teamId] = roster;
+      rememberRoster(sport, teamId, roster);
     }
-  });
-  const propsByEvent = Object.fromEntries(propPages);
-  const athleteIds = [...new Set(slate.flatMap(event => mainLinesFromPropItems(propsByEvent[event.eventId] || []).map(line => line.athleteId)))];
-  const uncached = athleteIds.filter(id => {
-    const cached = athleteCache.get(`${sport}:${id}`);
-    return !(cached && Date.now() - cached.at < 6 * 60 * 60 * 1000);
-  });
-  // Names are cached on the isolate. Only uncached main-line athletes spend a subrequest.
-  await mapPool(uncached.slice(0, 40), 6, async (athleteId) => {
-    try {
-      await loadAthlete(sport, athleteId, fetchImpl);
-    } catch {
-      return null;
-    }
-    return null;
-  });
+  }
+  const athleteIds = [...new Set(active.flatMap(event => mainLinesFromPropItems(propsByEvent[event.eventId] || []).map(line => line.athleteId)))];
   const athletes = new Map();
   for (const athleteId of athleteIds) {
     const cached = athleteCache.get(`${sport}:${athleteId}`);
-    if (cached?.name) athletes.set(String(athleteId), cached);
+    if (cached?.name && Date.now() - cached.at < 6 * 60 * 60 * 1000) athletes.set(String(athleteId), cached);
+  }
+  for (const athleteId of athleteIds) {
+    if (athletes.has(String(athleteId)) || fetches >= PROP_FETCH_BUDGET) continue;
+    try {
+      const athlete = await loadAthlete(sport, athleteId, pull);
+      if (athlete?.name) athletes.set(String(athleteId), athlete);
+    } catch {
+      // A missing name drops that player. It does not invent one.
+    }
   }
   return shapePropBoard({
     sport,
-    events: slate,
+    events: active,
     propsByEvent,
+    rosters,
     athletes,
     fetchedAt: new Date(now).toISOString(),
   });
@@ -859,13 +914,14 @@ export function ratePropPick(prop, rows) {
   }, { paused: true });
   const price = decision.side === 'under' ? prop.under : prop.over;
   const implied = imp(price);
-  const edge = Number.isFinite(decision.pSide) && implied != null ? decision.pSide - implied : null;
-  let stars = starsFromEdge(edge ?? 0);
-  if (feat && feat.n > 0 && feat.n < 8) stars = Math.min(stars, 2);
-  if (/questionable|doubtful|day[\s-]?to[\s-]?day|gtd/i.test(prop?.injury?.status || '')) stars = Math.min(stars, 3);
+  const priced = prop.over != null && prop.under != null && Number.isFinite(Number(prop.over)) && Number.isFinite(Number(prop.under));
+  const edge = priced && Number.isFinite(decision.pSide) && implied != null ? decision.pSide - implied : null;
+  let stars = priced ? starsFromEdge(edge ?? 0) : null;
+  if (priced && feat && feat.n > 0 && feat.n < 8) stars = Math.min(stars, 2);
+  if (priced && /questionable|doubtful|day[\s-]?to[\s-]?day|gtd/i.test(prop?.injury?.status || '')) stars = Math.min(stars, 3);
   return {
     side: decision.side === 'under' ? 'under' : 'over',
-    pSide: decision.pSide,
+    pSide: priced ? decision.pSide : undefined,
     edge,
     stars,
     reason: decision.reason,
