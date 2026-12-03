@@ -801,7 +801,9 @@
           "away": "Sacramento Kings",
           "startsAt": "2026-12-03T02:00:00.000Z",
           "gameId": "espn:nba:401910083",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 278,
+          "closingAt": "2026-12-03T01:07:28.364Z"
         },
         {
           "model": "Current Verdict",
@@ -814,7 +816,9 @@
           "away": "Sacramento Kings",
           "startsAt": "2026-12-03T02:00:00.000Z",
           "gameId": "espn:nba:401910083",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 278,
+          "closingAt": "2026-12-03T01:07:28.364Z"
         },
         {
           "model": "Earlier Elo",
@@ -827,7 +831,9 @@
           "away": "Sacramento Kings",
           "startsAt": "2026-12-03T02:00:00.000Z",
           "gameId": "espn:nba:401910083",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -347,
+          "closingAt": "2026-12-03T01:07:28.364Z"
         },
         {
           "model": "Current Verdict",
@@ -840,7 +846,9 @@
           "away": "Sacramento Kings",
           "startsAt": "2026-12-03T02:00:00.000Z",
           "gameId": "espn:nba:401910083",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -347,
+          "closingAt": "2026-12-03T01:07:28.364Z"
         },
         {
           "model": "Earlier Elo",
@@ -896,5 +904,7 @@
         }
       ]
     }
-  ]
+  ],
+  "lastCaptureAt": "2026-12-03T01:07:48.336Z",
+  "lastGradingAt": "2026-12-03T01:07:48.357Z"
 }
