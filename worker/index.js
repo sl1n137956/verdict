@@ -194,34 +194,44 @@ function serveAsset(path, method) {
   });
 }
 
-const LEDGER_URL = 'https://raw.githubusercontent.com/sl1n137956/verdict/main/data/model-comparison.json';
+const LEDGER_SOURCES = [
+  ['api', 'https://api.github.com/repos/sl1n137956/verdict/contents/data/model-comparison.json?ref=main', 'application/vnd.github.raw+json'],
+  ['raw', 'https://raw.githubusercontent.com/sl1n137956/verdict/main/data/model-comparison.json', 'application/json'],
+];
 let syncedLedger;
+let ledgerRequest;
+
+async function fetchLedger(token) {
+  for (const [source, url, accept] of LEDGER_SOURCES) {
+    try {
+      const upstream = await fetch(url, {
+        headers: { accept, authorization: 'Bearer ' + token, 'user-agent': 'Verdict-Model-Ledger' },
+        redirect: 'error', signal: AbortSignal.timeout(3500),
+      });
+      if (!upstream.ok) {
+        console.warn('Private ledger upstream HTTP status', source, upstream.status);
+        continue;
+      }
+      if (Number(upstream.headers.get('content-length')) > 8_000_000) throw new Error('size');
+      const body = await upstream.text();
+      if (body.length > 8_000_000 || !Array.isArray(JSON.parse(body)?.runs)) throw new Error('format');
+      syncedLedger = { body, expiresAt: Date.now() + 90_000 };
+      return body;
+    } catch {
+      console.warn('Private ledger upstream request failed', source);
+    }
+  }
+  return null;
+}
 
 async function serveModelLedger(request, env) {
   if (request.method !== 'GET') return error('Use GET to read the model ledger.', 405);
-  if (!env?.VERDICT_LEDGER_GITHUB_TOKEN) return error('Automatic ledger sync is not configured.', 503);
-  try {
-    if (syncedLedger?.expiresAt > Date.now()) return snapshotResponse(syncedLedger.body);
-    const upstream = await fetch(LEDGER_URL, {
-      headers: {
-        accept: 'application/json',
-        authorization: 'Bearer ' + env.VERDICT_LEDGER_GITHUB_TOKEN,
-        'user-agent': 'Verdict-Model-Ledger',
-      },
-      redirect: 'error', signal: AbortSignal.timeout(7000),
-    });
-    if (!upstream.ok) {
-      console.warn('GitHub ledger upstream status', upstream.status);
-      throw new Error();
-    }
-    if (Number(upstream.headers.get('content-length')) > 8_000_000) throw new Error();
-    const body = await upstream.text();
-    if (body.length > 8_000_000 || !Array.isArray(JSON.parse(body)?.runs)) throw new Error();
-    syncedLedger = { body, expiresAt: Date.now() + 90_000 };
-    return snapshotResponse(body);
-  } catch {
-    return error('The private ledger is temporarily unavailable.', 502);
-  }
+  const token = env?.VERDICT_LEDGER_GITHUB_TOKEN?.trim();
+  if (!token) return error('Automatic ledger sync is not configured.', 503);
+  if (syncedLedger?.expiresAt > Date.now()) return snapshotResponse(syncedLedger.body);
+  ledgerRequest ??= fetchLedger(token).finally(() => { ledgerRequest = null; });
+  const body = await ledgerRequest;
+  return body ? snapshotResponse(body) : error('The private ledger is temporarily unavailable.', 502);
 }
 
 export default {

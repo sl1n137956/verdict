@@ -1134,6 +1134,12 @@ function refreshModelSlates(force = false) {
 
 const comparison = { runs: [], mode: 'forward', show: 'bets', loading: null, notice: '' };
 
+function comparisonStatus(message) {
+  const latest = comparison.runs.reduce((time, run) =>
+    run.mode === 'forward' ? Math.max(time, Date.parse(run.time)) : time, 0);
+  return latest ? message + ' Last recorded slate update ' + new Intl.DateTimeFormat('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZone:'America/New_York' }).format(latest) + ' ET' + '.' : message;
+}
+
 function loadModelComparison(force = false) {
   if (comparison.loading || !force && Date.now() - (comparison.checkedAt ?? 0) < 120_000) return;
   comparison.checkedAt = Date.now();
@@ -1142,7 +1148,7 @@ function loadModelComparison(force = false) {
       const response = await fetch('/api/model-ledger', { signal: AbortSignal.timeout(9000) });
       if (!response.ok) throw new Error();
       comparison.runs = readComparison(await response.json());
-      comparison.notice = 'Synced from the private GitHub ledger.';
+      comparison.notice = comparisonStatus('Synced from the private GitHub ledger.');
     } catch {
       if (!comparison.runs.length && !comparison.imported) {
         try {
@@ -1151,7 +1157,7 @@ function loadModelComparison(force = false) {
           comparison.runs = readComparison(await seed.json());
         } catch { /* Report unavailable below. */ }
       }
-      comparison.notice = comparison.runs.length ? 'Showing saved results. Live ledger sync is unavailable.' : 'Comparison results are unavailable.';
+      comparison.notice = comparison.runs.length ? comparisonStatus('Showing saved results. Live ledger sync is unavailable.') : 'Comparison results are unavailable.';
     }
   })().finally(() => {
     comparison.loading = null;
