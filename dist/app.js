@@ -1536,18 +1536,28 @@ function handleLedgerClick(button) {
   return false;
 }
 
+function modelDiagnostics(learning, evaluations) {
+  const open = $app.querySelector('#model-diagnostics')?.open;
+  return `<details class="panel model-panel model-method" id="model-diagnostics"${open ? ' open' : ''}>
+    <summary>Learner, specialist tracks &amp; ratings</summary>
+    <div class="model-stack">
+      ${evaluations ? renderStarPerformance(evaluations) : ''}
+      ${renderLearningPanels(learning)}
+    </div>
+  </details>`;
+}
+
 function modelPage() {
   const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Props shadow']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'Fair line, auto-learner, and every evaluated play') + tabs;
-  const shared = teamModels.all.snapshot();
-  if (selectedModel === 'props') return `${heading}<div class="model-stack">${renderLearningPanels(shared.learning)}${propsModelPage()}</div>`;
+  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}${modelDiagnostics(teamModels.all.snapshot().learning)}</div>`;
   const sportSnaps = selectedModel === 'all'
     ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
     : [teamModels[selectedModel].snapshot()];
   const error = sportSnaps.map(snap => snap.error).find(Boolean) || '';
   const lastLoaded = Math.max(0, ...sportSnaps.map(snap => snap.lastLoaded || 0));
-  const learning = activeLearning().snapshot().learning;
+  const model = activeLearning().snapshot();
   const label = selectedModel === 'all' ? 'All sports' : TEAM_MODELS[selectedModel].label;
   const busy = modelWork > 0 || sportSnaps.some(snap => snap.pending);
   const track = ledgerView.model.track;
@@ -1557,11 +1567,13 @@ function modelPage() {
     <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
-    ${renderComparison(comparison.runs, comparison.mode, comparison.show, selectedModel, comparison.notice)}
-    ${renderStarPerformance(activeLearning().snapshot().evaluations)}
-    ${renderLearningPanels(learning)}
     <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
     ${modelLedgerHtml()}
+    ${renderComparison(comparison.runs, comparison.mode, comparison.show, selectedModel, comparison.notice, {
+      matched: $app.querySelector('#model-matched')?.open,
+      calibration: $app.querySelector('#model-probability-calibration')?.open,
+    })}
+    ${modelDiagnostics(model.learning, model.evaluations)}
     <details class="panel model-panel model-method"><summary>How this model decides</summary><p>${e(label)} ${selectedModel === 'all' ? 'combines every sport the games model grades.' : 'prices come from sportsbooks only.'} DraftKings is the bet and the grade. Pinnacle, when it posts both sides, is the fair line and is not a place to bet. A pick has to clear −150, the fair-line edge, and one pick per game. Model-only and coordinator plays are capped at eight per Pacific day and keep their own records. Props stay in shadow. Coordinator and totals start suspended. Only a side that clears every strict check is recorded as a Bet. Watches, leans, and passes stay watches, leans, and passes.</p></details>
   </div>`;
 }

@@ -270,7 +270,7 @@ function metricWithSample(label, value, count, noun) {
   return `<p><span>${label}</span> <strong>${value}</strong> <span class="model-sample">${sampleLabel(count, noun)}</span></p>`;
 }
 
-export function renderComparison(runs, mode, show, sport, notice) {
+export function renderComparison(runs, mode, show, sport, notice, openSections = {}) {
   const selected = runs.filter(run => run.mode === mode && (sport === 'all' || sport === run.sport));
   const all = selected.flatMap(run => run.picks);
   const fresh = comparisonFreshness(runs, mode);
@@ -319,12 +319,12 @@ export function renderComparison(runs, mode, show, sport, notice) {
     <div class="chips" aria-label="Decision type">${control('show','bets','Bets',show==='bets')}${control('show','all','All decisions',show==='all')}</div>
     <p>${show==='all' ? 'Returns for watches and passes are hypothetical.' : 'Qualifying bets only. Watches and passes stay out of the unit totals.'}</p>
     <div class="model-grid">${cards}</div>
-    <section class="model-matched" aria-label="Matched same-game comparison">
-      <h3>Matched same-game comparison</h3>
+    <details class="model-audit model-matched" id="model-matched"${openSections.matched ? ' open' : ''}>
+      <summary>Matched same-game comparison</summary>
       <p class="model-sample-banner"><strong>${sampleLabel(matched.n, 'game')}</strong> Elo, Verdict, and Pinnacle are compared only on the same games, sides, and pregame time. A small sample is not a conclusion.</p>
       <div class="model-grid model-matched-metrics">${matchedCards}</div>
-    </section>
-    <details class="model-audit"><summary>Probability calibration</summary>
+    </details>
+    <details class="model-audit" id="model-probability-calibration"${openSections.calibration ? ' open' : ''}><summary>Probability calibration</summary>
       <p>One forecast per model and game. Small samples can swing sharply.</p>
       ${calibrationTable(comparisonRows(runs, mode, show, sport))}</details>
     <div class="model-comparison-actions">
