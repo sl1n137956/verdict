@@ -1023,7 +1023,7 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": 0.2137712883861451,
           "closingOdds": 348,
-          "closingAt": "2026-12-03T23:07:33.504Z"
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Current Verdict",
@@ -1042,7 +1042,7 @@
           "pinnacle": 0.2137712883861451,
           "stars": 3,
           "closingOdds": 348,
-          "closingAt": "2026-12-03T23:07:33.504Z"
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Earlier Elo",
@@ -1060,7 +1060,7 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": 0.7862287116138549,
           "closingOdds": -449,
-          "closingAt": "2026-12-03T23:07:33.504Z"
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Current Verdict",
@@ -1077,7 +1077,7 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": 0.7862287116138549,
           "closingOdds": -449,
-          "closingAt": "2026-12-03T23:07:33.504Z"
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Earlier Elo",
@@ -1093,7 +1093,9 @@
           "startsAt": "2026-12-04T01:00:00.000Z",
           "gameId": "nba:chicagobulls-clevelandcavaliers:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": -179,
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Current Verdict",
@@ -1110,7 +1112,9 @@
           "gameId": "nba:chicagobulls-clevelandcavaliers:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": null,
-          "stars": 3
+          "stars": 3,
+          "closingOdds": -179,
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Earlier Elo",
@@ -1126,7 +1130,9 @@
           "startsAt": "2026-12-04T01:00:00.000Z",
           "gameId": "nba:chicagobulls-clevelandcavaliers:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": 150,
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Current Verdict",
@@ -1141,7 +1147,9 @@
           "startsAt": "2026-12-04T01:00:00.000Z",
           "gameId": "nba:chicagobulls-clevelandcavaliers:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": 150,
+          "closingAt": "2026-12-03T23:37:23.614Z"
         },
         {
           "model": "Earlier Elo",
@@ -1283,10 +1291,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-03T23:07:39.365Z",
-  "lastGradingAt": "2026-12-03T23:07:39.411Z",
+  "lastCaptureAt": "2026-12-03T23:37:43.260Z",
+  "lastGradingAt": "2026-12-03T23:37:43.307Z",
   "lastGradingRun": {
-    "at": "2026-12-03T23:07:39.411Z",
+    "at": "2026-12-03T23:37:43.307Z",
     "successful": true,
     "settled": 0
   }
