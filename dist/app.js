@@ -1,3 +1,4 @@
+import { loadOddsPreferences, saveOddsPreferences, orderPinnedSports } from './odds-preferences.js';
 import { slateDecisions } from './model-board-plays.js';
 import { readComparison, renderComparison, renderStarPerformance, preferEdgeToStars } from './model-comparison.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
@@ -48,8 +49,9 @@ const navigation = [
 ];
 const pageLabels = Object.fromEntries(navigation.map(([id, name]) => [id, name]));
 const allSports = SPORTS.map(({ id }) => id);
+const oddsPreferences = loadOddsPreferences(allSports);
 const state = {
-  page: 'odds', sport: 'nba', oddsSport: 'all', oddsHours: 24, playsOnly: false, matchup: null,
+  ...oddsPreferences, page: 'odds', sport: oddsPreferences.oddsSport === 'all' ? 'nba' : oddsPreferences.oddsSport, matchup: null,
   chat: [], draft: '', nextMessageId: 0, board: new Map(), errors: new Map(), loading: new Map(), lastRequested: new Map(),
   slateRequest: null,
   schedules: new Map(), scheduleRequested: new Map(), scheduleLoading: new Set(),
@@ -235,9 +237,20 @@ function oddsRefreshPending() {
 
 function sportFilters(sportsbook = false) {
   const selected = sportsbook ? state.oddsSport : state.sport;
-  const sports = sportsbook ? [{ id: 'all', label: 'All sports' }, ...SPORTS] : SPORTS;
-  return `<div class="chips sport-filters" aria-label="Filter by sport">${sports.map(({ id, label }) =>
-    `<button class="chip ${selected === id ? 'active' : ''}" aria-pressed="${selected === id}" data-sport="${e(id)}">${icon(sportsIcons[id])}${e(label)}</button>`).join('')}</div>`;
+  const sports = sportsbook ? [{ id: 'all', label: 'All sports' }, ...orderPinnedSports(SPORTS, state.pins)] : SPORTS;
+  return `<div class="chips sport-filters" aria-label="Filter by sport">${sports.map(({ id, label }) => {
+    const pinned = sportsbook && state.pins.includes(id);
+    return `<button type="button" class="chip ${selected === id ? 'active' : ''}" aria-pressed="${selected === id}" data-sport="${e(id)}">${icon(sportsIcons[id])}${e(label)}${pinned ? '<span class="sport-pin-mark" aria-hidden="true">★</span><span class="chat-sr-only">, pinned</span>' : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+function pinSportsMenu() {
+  const wasOpen = $app.querySelector('.odds-pins')?.open;
+  return `<details class="odds-pins"${wasOpen ? ' open' : ''}>
+    <summary class="chip">${icon('star')} Pin sports</summary>
+    <div class="odds-pin-options">${SPORTS.map(({id,label}) =>
+      `<label><input type="checkbox" data-sport-pin="${e(id)}"${state.pins.includes(id) ? ' checked' : ''}> ${e(label)}</label>`).join('')}</div>
+  </details>`;
 }
 
 function matchLabel(game) {
@@ -503,7 +516,7 @@ function odds() {
     <div class="odds-toolbar"><div class="odds-toolbar-primary"><div class="chips" aria-label="Filter by model call">
       <button type="button" class="chip${state.playsOnly ? '' : ' active'}" data-plays-filter="all" aria-pressed="${!state.playsOnly}">All games</button>
       <button type="button" class="chip${state.playsOnly ? ' active' : ''}" data-plays-filter="plays" aria-pressed="${state.playsOnly}">Plays only</button>
-    </div>${windowMenu}</div>${sportFilters(true)}</div>
+    </div><div class="odds-toolbar-options">${windowMenu}${pinSportsMenu()}</div></div>${sportFilters(true)}</div>
     ${feedStatus(slateSports())}${slate(state.oddsHours)}`;
 }
 
@@ -1458,6 +1471,7 @@ document.addEventListener('click', (event) => {
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if (button.dataset.playsFilter && state.page === 'odds') {
     state.playsOnly = button.dataset.playsFilter === 'plays';
+    saveOddsPreferences(state);
     render();
     $app.querySelector(`[data-plays-filter="${state.playsOnly ? 'plays' : 'all'}"]`)?.focus({preventScroll:true});
     return;
@@ -1497,6 +1511,7 @@ document.addEventListener('click', (event) => {
   if (allSports.includes(sport) || sport === 'all') {
     state.oddsSport = sport;
     if (sport !== 'all') state.sport = sport;
+    saveOddsPreferences(state);
     render();
     refreshOddsPage();
     $app.querySelector(`[data-sport="${CSS.escape(sport)}"]`)?.focus({ preventScroll: true });
@@ -1566,10 +1581,19 @@ document.addEventListener('keydown', (event) => {
   if (event.target.value.trim()) event.target.form.requestSubmit();
 });
 document.addEventListener('change', async (event) => {
+  const pin = event.target.dataset?.sportPin;
+  if (pin && allSports.includes(pin)) {
+    state.pins = event.target.checked ? [...new Set([...state.pins, pin])] : state.pins.filter(id => id !== pin);
+    saveOddsPreferences(state);
+    render();
+    $app.querySelector(`[data-sport-pin="${CSS.escape(pin)}"]`)?.focus({preventScroll:true});
+    return;
+  }
   if (event.target.id === 'odds-time-window') {
     const hours = Number(event.target.value);
     if (hours === 24 || hours === 48) {
       state.oddsHours = hours;
+      saveOddsPreferences(state);
       render();
       $app.querySelector('#odds-time-window')?.focus({ preventScroll: true });
     }
