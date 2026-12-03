@@ -2136,11 +2136,15 @@ const syncComposerViewport = () => {
   if (state.page !== 'research' || document.activeElement?.id !== 'research-question'
     || !keyboardViewport || keyboardViewport.scale !== 1 || window.innerWidth > 560) {
     $app.style.removeProperty('--research-viewport');
+    $app.style.removeProperty('--research-viewport-top');
     return;
   }
+  // iOS can pan the visible viewport while bringing the focused textarea above its keyboard.
+  $app.style.setProperty('--research-viewport-top', `${Math.max(0, keyboardViewport.offsetTop)}px`);
   $app.style.setProperty('--research-viewport', `${Math.round(keyboardViewport.height)}px`);
 };
 keyboardViewport?.addEventListener('resize', syncComposerViewport);
+keyboardViewport?.addEventListener('scroll', syncComposerViewport, {passive: true});
 document.addEventListener('focusin', syncComposerViewport);
 document.addEventListener('focusout', () => requestAnimationFrame(syncComposerViewport));
 

@@ -11,7 +11,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 
 .layout:has(> .content-research) {
   position:fixed;
-  inset:0 0 auto;
+  inset:var(--research-viewport-top, 0px) 0 auto;
   height:var(--research-viewport, 100dvh);
   min-height:0;
   grid-template-rows:minmax(0, 1fr);
