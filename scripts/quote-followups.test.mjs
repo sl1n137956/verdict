@@ -18,6 +18,7 @@ const NOW = Date.parse('2026-12-02T18:00:00.000Z');
 test('quote age names a sportsbook update and a board fetch differently', () => {
   assert.equal(shortBook('DraftKings'), 'DK');
   assert.equal(shortBook('Pinnacle'), 'Pin');
+  assert.equal(shortBook('Betfair Exchange'), 'Betfair Exchange');
   const book = quoteAgeBadge({
     bookName: 'DraftKings',
     bookUpdatedAt: '2026-12-02T17:57:00.000Z',

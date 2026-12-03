@@ -246,7 +246,17 @@ export function summaryLabel(summary) {
   return { record, units, extra, line, tone, aria: line };
 }
 
-export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine }) {
+export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine, periodSummary }) {
+  const metrics = periodSummary ? (() => {
+    const { wins, losses, pending, pushes, roi, staked } = periodSummary;
+    const { units, tone } = summaryLabel(periodSummary);
+    return `<dl class="ledger-metrics" aria-label="Monthly results">
+      <div><dt>Record</dt><dd><span class="model-won">${wins}W</span> · <span class="model-lost">${losses}L</span>${pushes ? ` · ${pushes}P` : ''}</dd></div>
+      <div class="${tone}"><dt>Net units</dt><dd>${staked ? escape(units) : '—'}</dd></div>
+      <div class="${tone}"><dt>ROI</dt><dd>${Number.isFinite(roi) ? (roi * 100).toFixed(1) + '%' : '—'}</dd></div>
+      <div><dt>Open</dt><dd>${pending}</dd></div>
+    </dl>`;
+  })() : '';
   const cells = monthCells(monthKey).map(day => {
     if (!day) return '<div class="ledger-day is-pad"></div>';
     const info = days[day] ?? {};
@@ -257,7 +267,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       const label = summaryLabel(info.summary);
       return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
         <span class="ledger-num">${number}</span>
-        <span class="ledger-record">${escape(label.record)}</span>
+        <span class="ledger-record">${info.summary.wins || info.summary.losses ? `<span class="model-won">${info.summary.wins}</span>–<span class="model-lost">${info.summary.losses}</span>${info.summary.pushes ? `–${info.summary.pushes}` : ''}` : escape(label.record)}</span>
         ${info.summary.staked || info.summary.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
         ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
         ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
@@ -283,6 +293,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       <h3>${escape(monthTitle(monthKey))}</h3>
       <button type="button" class="button compact" data-cal-scope="${scope}" data-cal-nav="next" aria-label="Next month">Next</button>
     </div>
+    ${metrics}
     ${periodLine ? `<p class="ledger-period">This month · ${escape(periodLine)}</p>` : ''}
     <div class="ledger-grid" role="grid" aria-label="${escape(monthTitle(monthKey))}">
       ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(name => `<div class="ledger-dow" role="columnheader">${name}</div>`).join('')}

@@ -1415,7 +1415,7 @@ function modelPlayCard(row) {
   const tone = row.decision === 'Bet' ? 'is-qualified' : 'is-pass';
   const probability = row.probability == null ? '—' : asPercent(row.probability, 1);
   const stars = row.stars == null ? '—' : `${row.stars}/5`;
-  return `<article class="ledger-play">
+  return `<article class="ledger-play ${resultClass}">
     <div class="ledger-play-top"><strong>${e(row.line)}</strong><span class="ledger-verdict ${tone}">${e(row.decision)}</span></div>
     <p>${e(row.model)}${selectedModel === 'all' && row.sport ? ` · ${e(String(row.sport).toUpperCase())}` : ''}${row.away && row.home ? ` · ${e(row.away)} at ${e(row.home)}` : ''}</p>
     <dl>
@@ -1495,7 +1495,7 @@ function modelLedgerHtml() {
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
     days,
-    periodLine: monthPlays.length ? summaryLabel(summarizeModelPlays(monthPlays)).line : '',
+    periodSummary: monthPlays.length ? summarizeModelPlays(monthPlays) : null,
     filters: [
       ['all', `All evaluated · ${counts.all}`, filter === 'all'],
       ['good', `BET · ${counts.good}`, filter === 'good'],

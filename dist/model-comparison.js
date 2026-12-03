@@ -289,8 +289,8 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
       <div><dt>Settled</dt><dd>${settledN}</dd></div>
       <div><dt>Record</dt><dd>${rows.length ? line.record : '—'}</dd></div>
       <div><dt>Open</dt><dd>${summary.pending}</dd></div>
-      <div><dt>Net P&amp;L</dt><dd>${summary.staked ? line.units : '—'}</dd></div>
-      <div><dt>ROI</dt><dd>${roi} <span class="model-sample">${sampleLabel(settledN, 'bet')}</span></dd></div>
+      <div><dt>Net P&amp;L</dt><dd class="${line.tone}">${summary.staked ? line.units : '—'}</dd></div>
+      <div><dt>ROI</dt><dd class="${line.tone}">${roi} <span class="model-sample">${sampleLabel(settledN, 'bet')}</span></dd></div>
       <div class="model-drawdown-row"><div><dt>Worst drawdown</dt><dd>${drawdown === null ? '—' : drawdown.toFixed(2) + 'u'}</dd></div>${renderUnitsChart(rows)}</div></dl>
       <p>${close.count ? `Beat the last pregame quote ${close.beat}/${close.count} · Average move ${(close.average*100).toFixed(1)} pp` : 'No settled bets with a later pregame quote yet.'}</p>
       ${!rows.length ? '<p>No qualifying bets in this sample.</p>' : ''}</article>`;

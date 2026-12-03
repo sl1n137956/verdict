@@ -30,8 +30,7 @@ export function shortBook(name) {
   for (const [pattern, label] of SHORT_BOOKS) {
     if (pattern.test(text)) return label;
   }
-  const word = text.split(/\s+/)[0];
-  return word.length <= 4 ? word : word.slice(0, 3).toUpperCase();
+  return text;
 }
 
 export function formatQuoteAge(ageMs) {
