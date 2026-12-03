@@ -1,3 +1,4 @@
+import { formatQuoteAge } from './quote-age.js';
 import { impliedProbability, formatOdds, americanToDecimal } from './engine.js';
 import { summarizeModelPlays, summaryLabel } from './model-calendar.js';
 import { pacificDayKey } from './model/odds.js';
@@ -303,12 +304,16 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
   const coverage = fresh.missing.length
     ? fresh.missing.map(gap => `${gap.sport.toUpperCase()} ${gap.day} (quoted 0)`).join(', ')
     : 'No missing coverage in this view';
+  const gradingAge = Date.now() - Date.parse(fresh.grading);
+  const gradingDelayed = gradingAge >= 90 * 60_000;
+  const gradingRelative = formatQuoteAge(gradingAge);
   const control = (key, value, text, active) => `<button type="button" class="chip${active ? ' active' : ''}" data-comparison-${key}="${value}" aria-pressed="${active}">${text}</button>`;
   return `<section class="panel model-panel"><h2>Model comparison</h2>
     <p>NBA and NFL moneylines at recorded DraftKings prices. Both models use the same quoted slate and one unit per qualifying bet.</p>
     <div class="model-freshness" aria-label="Ledger freshness and coverage">
       <p><span>Last odds capture</span> <time datetime="${escape(fresh.capture)}">${escape(formatStamp(fresh.capture))}</time></p>
-      <p><span>Last successful grading</span> <time datetime="${escape(fresh.grading)}">${escape(formatStamp(fresh.grading))}</time></p>
+      <p><span>Last successful grading</span>
+        <time datetime="${escape(fresh.grading)}" title="${escape(formatStamp(fresh.grading))}">${gradingRelative ? `${gradingRelative}${gradingDelayed ? ' · delayed' : ''}` : 'Not recorded yet'}</time></p>
       ${mode === 'forward' ? `<p><span>Latest grading check</span> <strong>${fresh.lastRun
         ? `${escape(formatStamp(fresh.lastRun.at))} · ${fresh.lastRun.settled} bets settled${fresh.lastRun.successful === false ? ' · partial or failed' : ''}`
         : 'Run details unavailable'}</strong></p>

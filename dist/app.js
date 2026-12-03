@@ -78,7 +78,7 @@ let modelWork = 0;
 let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
-  model: { month: '', filter: 'all', track: 'all' },
+  model: { month: '', filter: 'good', track: 'all' },
   open: null,
 };
 let propStudy = { pending: false, data: null, error: '' };
