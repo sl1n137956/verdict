@@ -731,27 +731,43 @@ function propGroupByKey(key) {
   return groupPlayerProps(propRows()).find(group => group.key === key) || null;
 }
 
+function propBarPath(x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height);
+  const bottom = y + height;
+  return `M ${x.toFixed(2)} ${bottom.toFixed(2)} V ${(y + r).toFixed(2)} Q ${x.toFixed(2)} ${y.toFixed(2)} ${(x + r).toFixed(2)} ${y.toFixed(2)} H ${(x + width - r).toFixed(2)} Q ${(x + width).toFixed(2)} ${y.toFixed(2)} ${(x + width).toFixed(2)} ${(y + r).toFixed(2)} V ${bottom.toFixed(2)} Z`;
+}
+
 function propSpark(rows, line) {
   const recent = (rows || []).filter(row => Number.isFinite(row?.value)).slice(-10);
   if (!recent.length || !Number.isFinite(Number(line))) return '<p class="prop-spark-empty">No completed games in the ESPN log yet.</p>';
   const values = recent.map(row => Number(row.value));
-  const max = Math.max(Number(line), ...values, 1);
-  const width = 220;
-  const height = 48;
-  const gap = 3;
-  const barWidth = (width - gap * (values.length - 1)) / values.length;
+  const posted = Number(line);
+  const peak = Math.max(posted, ...values, 1);
+  const slots = 10;
+  const width = 228;
+  const height = 78;
+  const padX = 4;
+  const padTop = 8;
+  const baseline = height - 8;
+  const plot = baseline - padTop;
+  const gap = 7;
+  const barWidth = (width - padX * 2 - gap * (slots - 1)) / slots;
+  const start = slots - values.length;
   const bars = values.map((value, index) => {
-    const barHeight = Math.max(2, (value / max) * (height - 2));
-    const x = index * (barWidth + gap);
-    const y = height - barHeight;
-    const fill = value > Number(line) ? '#3dbe9a' : '#6d7c93';
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, barWidth).toFixed(1)}" height="${barHeight.toFixed(1)}" rx="1.5" fill="${fill}"></rect>`;
+    const barHeight = Math.max(3, (value / peak) * plot);
+    const x = padX + (start + index) * (barWidth + gap);
+    const y = baseline - barHeight;
+    const fill = value > posted ? '#3dbe9a' : '#6d7c93';
+    return `<path d="${propBarPath(x, y, barWidth, barHeight, 3)}" fill="${fill}"></path>`;
   }).join('');
-  const yLine = Math.min(height - 1, Math.max(1, height - (Number(line) / max) * (height - 2)));
+  const yLine = Math.min(baseline - 1, Math.max(padTop, baseline - (posted / peak) * plot));
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-  return `<figure class="prop-spark-wrap"><svg class="prop-spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="Last ${values.length} games against the posted line">
-      ${bars}<line x1="0" y1="${yLine.toFixed(1)}" x2="${width}" y2="${yLine.toFixed(1)}" stroke="#d7e3f4" stroke-width="1"></line>
-    </svg><figcaption>Avg ${average.toFixed(1)}</figcaption></figure>`;
+  const hits = values.filter(value => value > posted).length;
+  const scale = peak >= 10 ? String(Math.round(peak)) : peak.toFixed(1);
+  return `<figure class="prop-spark-wrap"><div class="prop-spark-plot"><div class="prop-spark-axis" aria-hidden="true"><span>${scale}</span><span>0</span></div><svg class="prop-spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="Last ${values.length} games, ${hits} over the line">
+      <line x1="${padX}" y1="${baseline}" x2="${width - padX}" y2="${baseline}" stroke="#2c4668" stroke-width="1"></line>
+      ${bars}<line x1="${padX}" y1="${yLine.toFixed(1)}" x2="${width - padX}" y2="${yLine.toFixed(1)}" stroke="#d7e3f4" stroke-width="1"></line>
+    </svg></div><figcaption>Avg ${average.toFixed(1)} · ${hits}/${values.length} over the line</figcaption></figure>`;
 }
 
 function propLogRows(group) {
@@ -767,13 +783,18 @@ function propSheetLines(group, payload) {
     const rows = payload ? parsePropLog(payload, line.stat, { opponent: line.opponent }) : [];
     const read = state.propResearch.get(line.key)?.read || ratePropPick(line, null);
     const side = read.side === 'under' ? 'Under' : 'Over';
-    const price = side === 'Under' ? line.under : line.over;
     const stars = Number.isInteger(read.stars) && read.stars > 0 ? `${read.stars}/5` : '';
     const chance = Number.isFinite(read.pSide) ? `${Math.round(read.pSide * 1000) / 10}%` : '';
+    const overPrice = Number.isFinite(Number(line.over)) ? (line.over > 0 ? `+${line.over}` : String(line.over)) : '–';
+    const underPrice = Number.isFinite(Number(line.under)) ? (line.under > 0 ? `+${line.under}` : String(line.under)) : '–';
+    const quiet = value => `<b>${e(value)}</b>`;
     return `<article class="prop-line">
-      <div class="prop-line-head"><h3>${e(line.statLabel || line.stat)} ${e(line.line)}</h3>
-        <p>${e(side)} <span class="prop-odds">${e(Number.isFinite(Number(price)) ? (price > 0 ? `+${price}` : String(price)) : '–')}</span>${stars ? ` · ${e(stars)}` : ''}${chance ? ` · ${e(chance)}` : ''}</p></div>
       ${propSpark(rows, line.line)}
+      <div class="prop-line-copy"><h3>${e(line.statLabel || line.stat)}</h3><p class="prop-line-number">${e(line.line)}</p><p class="prop-line-meta">${e([side, stars, chance].filter(Boolean).join(' · '))}</p></div>
+      <div class="prop-side-pills" aria-label="DraftKings main line">
+        <span class="prop-pill${side === 'Over' ? ' is-lean' : ''}">Over ${quiet(overPrice)}</span>
+        <span class="prop-pill${side === 'Under' ? ' is-lean' : ''}">Under ${quiet(underPrice)}</span>
+      </div>
     </article>`;
   }).join('');
 }
@@ -1120,8 +1141,7 @@ function updateChatReply(turn) {
   const active = document.activeElement;
   let focusedControl;
   if (reply.contains?.(active)) {
-    if (active.matches('[data-chat-more]')) focusedControl = '[data-chat-more]';
-    else if (active.matches('summary')) {
+    if (active.matches('summary')) {
       const panel = active.closest?.('[data-matchup-panel], [data-matchup-extra]');
       const card = panel?.closest('[data-matchup-index]');
       if (panel?.dataset.matchupExtra) focusedControl = `[data-matchup-extra="${CSS.escape(panel.dataset.matchupExtra)}"] > summary`;
@@ -2167,17 +2187,6 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.chatMore != null) {
-    const reply = button.closest('[id^="chat-reply-"]');
-    const turn = state.chat.find(item => reply?.id === `chat-reply-${item.id}`);
-    const open = button.getAttribute('aria-expanded') !== 'true';
-    if (turn) turn.detailsOpen = open;
-    const more = reply?.querySelector('.chat-more');
-    button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Show less' : 'Show more';
-    if (more) more.hidden = !open;
-    return;
-  }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if ((button.dataset.oddsView === 'games' || button.dataset.oddsView === 'props') && state.page === 'odds') {
     state.oddsView = button.dataset.oddsView;

@@ -243,11 +243,10 @@ function homeRoadLine(entry, context) {
 function formLine(entry, context) {
   const away = teamDetail(context, entry.game, 'away');
   const home = teamDetail(context, entry.game, 'home');
-  const parts = [
-    formClause(away, entry.game.away.name),
-    formClause(home, entry.game.home.name),
-  ].filter(Boolean);
-  return parts.length ? `${parts.join('. ')}.` : '';
+  const records = [formClause(away, entry.game.away.name), formClause(home, entry.game.home.name)].filter(Boolean);
+  const logs = [recentLog(away, entry.game.away.name), recentLog(home, entry.game.home.name)].filter(Boolean);
+  const record = records.length ? `${records.join('. ')}.` : '';
+  return [record, ...logs].filter(Boolean).join(' ');
 }
 
 function injuryLine(context, injuries) {
@@ -267,14 +266,6 @@ function recentLog(team, gameName) {
   });
   const count = recent.length === 1 ? 'game' : String(recent.length);
   return `${name} last ${count}: ${games.join(', ')}.`;
-}
-
-function otherLegLine(entry) {
-  const posted = postedPrice(entry);
-  const chance = modelChance({}, entry);
-  const price = posted ? `${posted.name} ${formatOdds(posted.odds)}` : 'no posted price';
-  const model = chance == null ? '' : `, model ${formatPct(chance * 100)}%`;
-  return `${selectionTitle(entry)} · ${price}${model}.`;
 }
 
 function loggedPropBullets(entry) {
@@ -319,16 +310,12 @@ function propReply(entry, entries, answer, context) {
     const tonight = whenLabel(entry.game);
     if (tonight) bullets.push({ head: 'Tonight', text: tonight });
   }
-  const others = injuries.filter(item => item !== hurt).slice(0, 4);
-  const more = [
-    ...[teamDetail(context, entry.game, 'away'), teamDetail(context, entry.game, 'home')]
-      .map(team => team ? recentLog(team, team.name) : '')
-      .filter(Boolean)
-      .map(line => `Team scores, not a player log: ${line}`),
-    others.length ? `Other injuries: ${others.map(injuryPhrase).join('. ')}.` : '',
-    context?.event?.venue ? `Venue: ${context.event.venue}.` : '',
-    ...(entries.slice(1, 4).map(otherLegLine)),
-  ].map(cleanText).filter(Boolean);
+  const others = injuries.filter(item => item !== hurt).slice(0, 2);
+  if (others.length && bullets.length < 5) {
+    bullets.push({ head: 'Injuries', text: `${others.map(injuryPhrase).join('. ')}.` });
+  }
+  const also = entries.slice(1, 3).map(item => selectionTitle(item)).filter(Boolean);
+  if (also.length && bullets.length < 5) bullets.push({ head: 'Also', text: also.join('. ') + '.' });
   const closeBits = [
     hurt ? `${injuryPhrase(hurt)}.` : '',
     callLine(answer),
@@ -338,7 +325,7 @@ function propReply(entry, entries, answer, context) {
     price: priceClause(entry),
     bullets: bullets.slice(0, 5),
     close: closeBits.join(' '),
-    more,
+    more: [],
   };
 }
 
@@ -351,16 +338,6 @@ function gameReply(entry, entries, answer, context) {
   if (splits) bullets.push({ head: 'Home/Road', text: splits });
   if (context) bullets.push({ head: 'Injuries', text: injuryLine(context, injuries) });
   bullets.push({ head: 'Main risk', text: riskLine(answer, injuries, true) });
-  const away = teamDetail(context, entry.game, 'away');
-  const home = teamDetail(context, entry.game, 'home');
-  const more = [
-    recentLog(away, entry.game.away.name),
-    recentLog(home, entry.game.home.name),
-    injuries.length > 3 ? `Also listed: ${injuries.slice(3).map(injuryPhrase).join('. ')}.` : '',
-    context?.event?.venue ? `Venue: ${context.event.venue}.` : '',
-    ...(context?.notes || []).filter(note => note?.type === 'news' && note.title).slice(0, 2).map(note => note.title),
-    entries.length > 1 ? `Also ranked: ${entries.slice(1, 4).map(otherLegLine).join(' ')}` : '',
-  ].map(cleanText).filter(Boolean);
   const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
   const close = [notable ? `${injuryPhrase(notable)}.` : '', whenLabel(entry.game), callLine(answer)].filter(Boolean).join(' ');
   return {
@@ -368,16 +345,16 @@ function gameReply(entry, entries, answer, context) {
     price: priceClause(entry),
     bullets: bullets.slice(0, 5),
     close,
-    more,
+    more: [],
   };
 }
 
 function fallbackReply(answer) {
   const lead = cleanText(answer?.summary || answer?.title || '') || 'I could not match that to a posted line.';
-  const more = [answer?.note, ...(Array.isArray(answer?.points) ? answer.points : [])]
+  const extra = [answer?.note, ...(Array.isArray(answer?.points) ? answer.points : [])]
     .map(cleanText)
-    .filter(line => line && line !== lead);
-  return { lead, price: '', bullets: [], close: '', more: [...new Set(more)] };
+    .filter(line => line && line !== lead && !shoppingBoilerplate(line));
+  return { lead, price: '', bullets: [], close: [...new Set(extra)].slice(0, 2).join(' '), more: [] };
 }
 
 export function buildConversationalReply({ answer = {}, entry = null, entries = [], context = null } = {}) {
@@ -402,18 +379,14 @@ export function renderStatusBubble(label) {
   return `<div class="chat-reply chat-bubble chat-status" role="status"><p class="chat-reply-text">${escape(text)}</p></div>`;
 }
 
-export function renderConversationalReply(reply, { open = false, id = '0' } = {}) {
-  const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text);
+export function renderConversationalReply(reply) {
+  const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
   const list = bullets.length
     ? `<ul class="chat-reply-points">${bullets.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
     : '';
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
-  const more = (reply?.more || []).filter(Boolean);
-  const extra = more.length
-    ? `<button type="button" class="chat-more-toggle" data-chat-more aria-expanded="${open ? 'true' : 'false'}" aria-controls="chat-more-${escape(id)}">${open ? 'Show less' : 'Show more'}</button><div class="chat-more" id="chat-more-${escape(id)}"${open ? '' : ' hidden'}>${more.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}</div>`
-    : '';
   const price = reply?.price ? ` <span class="chat-reply-price">${escape(reply.price)}</span>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${list}${close}${extra}</div>`;
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${list}${close}</div>`;
 }
 
 const STARTERS = [

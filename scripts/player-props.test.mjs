@@ -524,7 +524,11 @@ test('all props groups one card per player and prop picks keep the strongest lin
   assert.match(app, /Prop Picks/);
   assert.match(app, /All Props/);
   assert.match(app, /data-prop-player/);
+  assert.match(app, /const slots = 10/);
+  assert.match(app, /over the line/);
+  assert.equal(app.includes('stroke-dasharray'), false);
   assert.equal(/Best value/.test(app), false);
+  assert.equal(app.includes('Show more'), false);
 });
 
 test('player props stay off the games model ledger', () => {

@@ -93,10 +93,10 @@ test('game replies are conversational bubbles with real matchup bullets and a sh
   assert.match(html, /<strong>Injuries:<\/strong> Travis Kelce is questionable \(knee\)\./);
   assert.match(html, /<strong>Main risk:<\/strong>/);
   assert.match(html, /class="chat-reply chat-bubble"/);
-  assert.match(html, /Show more/);
-  assert.match(html, /hidden/);
-  assert.match(open, /Show less/);
-  assert.equal(open.includes(' hidden'), false);
+  assert.equal(html.includes('Show more'), false);
+  assert.equal(html.includes('Show less'), false);
+  assert.equal(html.includes('chat-more'), false);
+  assert.equal(open.includes('Show more'), false);
   assert.match(html, /W 27–20 vs Raiders/);
   assert.equal(html.includes('matchup-card'), false);
   assert.equal(html.includes('research-pick'), false);
@@ -168,7 +168,8 @@ test('totals use a thin-lean takeaway and props do not invent player logs', () =
   assert.match(loggedHtml, /<strong>Form:<\/strong> 4 of the last 5 games finished above/);
   assert.match(loggedHtml, /<strong>Matchup:<\/strong>/);
   assert.match(loggedHtml, /<strong>Risk:<\/strong> The game spread is 3\.5/);
-  assert.equal(/posted a better price|after margin is removed|sportsbooks quote/i.test(loggedHtml), false);
+  assert.equal(loggedHtml.includes('Show more'), false);
+  assert.equal(/posted a better price|after margin is removed|sportsbooks quote|break-even|no-vig|\bedge\b/i.test(loggedHtml), false);
 });
 
 test('reply pills sit on the suggestion data and follow the active side', () => {
