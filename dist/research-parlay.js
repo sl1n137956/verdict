@@ -180,7 +180,7 @@ export function researchParlay(question, { games = [], books = [] } = {}, { spor
   }
   const onlyNamedMatchup = required.size === 1 && named.size === 2 && /\b(?:vs|versus|against)\b/.test(query);
   if (onlyNamedMatchup || [...required.values()].some(({ conflicting }) => conflicting) || /\b(?:same game|sgp)\b/.test(query)) {
-    return answer('Separate matchups required', 'This builder uses one selection per matchup. A sportsbook must supply a distinct price for a same-game parlay.');
+    return answer('Separate matchups required', 'This builder uses one selection per matchup. Legs from the same game can affect each other, so multiplying their individual prices can misstate the payout. Use the sportsbook’s separately quoted same-game price.');
   }
   const count = size ?? Math.max(2, required.size);
   if (count < required.size || count > 8) {

@@ -1087,3 +1087,5 @@ table.matchup-books {
 .matchup-price-review { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .6rem; }
 .matchup-price-review small { color:var(--card-muted); }
 .matchup-price-review p { flex-basis:100%; margin:0; color:var(--card-text); }
+
+.matchup-price-limit { margin-block: .4rem; color: var(--accent); font-size: .8rem; overflow-wrap: anywhere; }

@@ -325,3 +325,10 @@
     min-height: 0;
   }
 }
+
+@media (max-width: 560px) {
+  .chat-view:has(#research-question:focus) {
+    height: max(180px, calc(var(--research-viewport, 100dvh) - 128px - env(safe-area-inset-bottom)));
+    min-height: 0;
+  }
+}

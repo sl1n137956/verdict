@@ -276,8 +276,14 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
   const all = selected.flatMap(run => run.picks);
   const fresh = comparisonFreshness(runs, mode);
   const matched = matchedComparison(all);
+  const now = Date.now();
+  const recentStart = now - 30 * 86_400_000;
   const cards = models.map(model => {
     const rows = all.filter(pick => pick.model === model && (show === 'all' || pick.decision === 'Bet'));
+    const recent = mode === 'forward' ? summarizeModelPlays(rows.filter(pick => {
+      const kickoff = Date.parse(pick.startsAt);
+      return kickoff >= recentStart && kickoff <= now;
+    })) : null;
     const close = closeLine(rows);
     const { drawdown } = auditPerformance(rows);
     const summary = summarizeModelPlays(rows);
@@ -292,6 +298,8 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
       <div><dt>Net P&amp;L</dt><dd class="${line.tone}">${summary.staked ? line.units : '—'}</dd></div>
       <div><dt>ROI</dt><dd class="${line.tone}">${roi} <span class="model-sample">${sampleLabel(settledN, 'bet')}</span></dd></div>
       <div class="model-drawdown-row"><div><dt>Worst drawdown</dt><dd>${drawdown === null ? '—' : drawdown.toFixed(2) + 'u'}</dd></div>${renderUnitsChart(rows)}</div></dl>
+      ${recent ? `<p><strong>Last 30 days</strong> · ${recent.wins + recent.losses + recent.pushes} settled${recent.staked
+        ? ` · ${escape(summaryLabel(recent).line)}` : ' · No graded returns yet'}</p>` : ''}
       <p>${close.count ? `Beat the last pregame quote ${close.beat}/${close.count} · Average move ${(close.average*100).toFixed(1)} pp` : 'No settled bets with a later pregame quote yet.'}</p>
       ${!rows.length ? '<p>No qualifying bets in this sample.</p>' : ''}</article>`;
   }).join('');

@@ -11,6 +11,7 @@ import {
 import {
   compareBooksAnswer, followUpChips, oddsRoom, priceClears, qualifyingPriceReport,
 } from '../dist/follow-ups.js';
+import { slateDecisions } from '../dist/model-board-plays.js';
 import { liveRequestedDay } from '../dist/live-analysis.js';
 
 const NOW = Date.parse('2026-12-02T18:00:00.000Z');
@@ -229,4 +230,21 @@ test('tonight and tomorrow use the viewer time zone, including late evening Paci
   const resolved = resolveQuestionDay('best play tonight', late);
   assert.equal(resolved.timeZone, zone);
   assert.equal(resolved.date, calendarDay(late, zone));
+});
+
+
+test('a moved price below the recorded limit becomes a pass on the slate', () => {
+  const startsAt = new Date(NOW + 3600000).toISOString();
+  const play = { sport: 'nba', gameId: 'g1', startsAt, mk: 'ml', side: 'home',
+    verdict: 'good', odds: -115, playableText: 'Playable down to −125' };
+  const book = { id: 'dk', name: 'DraftKings' };
+  const board = { books: [book], fetchedAt: new Date(NOW).toISOString() };
+  const evaluate = odds => slateDecisions([{
+    sport: 'nba', id: 'g1', startsAt, markets: [{ type: 'moneyline',
+      options: [{ id: 'home', label: 'Home team', odds: { dk: odds } }] }],
+  }], [play], () => board, NOW).get('nba/g1');
+  assert.equal(evaluate(-115).label, 'Bet');
+  assert.equal(evaluate(-130).reason, 'Price no longer qualifies');
+  assert.equal(evaluate(-130).odds, -130);
+  assert.equal(evaluate(-120), undefined);
 });

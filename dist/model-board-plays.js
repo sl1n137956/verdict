@@ -1,3 +1,4 @@
+import { qualifyingPriceReport } from './follow-ups.js';
 import { isPlayableOdds } from './engine.js';
 
 const marketNames = { ml: 'moneyline', sp: 'spread', spread: 'spread', total: 'total' };
@@ -17,10 +18,17 @@ export function slateDecisions(games, evaluations, boardFor, now = Date.now()) {
       if (play.result || play.cooled || Date.parse(play.startsAt) !== Date.parse(game.startsAt)) return [];
       const type = marketNames[play.mk];
       const market = game.markets.find(item => item.type === type && item.options.some(option =>
-        option.id === play.side && option.odds?.[book.id] === play.odds &&
+        option.id === play.side && Number.isFinite(option.odds?.[book.id]) &&
         (type === 'moneyline' || Number.isFinite(play.point) && (option.line ?? item.line) === play.point)));
       if (!market) return [];
       const option = market.options.find(item => item.id === play.side);
+      const price = option.odds[book.id];
+      if (price !== play.odds) {
+        if (play.verdict !== 'good' || !play.playableText) return [];
+        const report = qualifyingPriceReport({ price, playableText: play.playableText, fair: play.fair });
+        if (report.threshold == null || report.qualifies) return [];
+        return [{ ...play, odds: price, type, market, option, book, label: 'Pass', reason: 'Price no longer qualifies' }];
+      }
       const label = play.verdict === 'good' && isPlayableOdds(play.odds) ? 'Bet' : play.verdict === 'watch' ? 'Watch' : 'Pass';
       return [{ ...play, type, market, option, book, label }];
     });

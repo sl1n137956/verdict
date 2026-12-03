@@ -349,7 +349,7 @@ function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded,
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
     ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong> ${e(play.option.label)} · ${e(formatOdds(play.odds))} ${playAge || '<small>DraftKings</small>'}</span>` : ''}
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
-    ${play?.reason ? `<span class="odds-model-reason">${e(play.reason)}</span>` : ''}
+    ${play?.reason || play?.playableText ? `<span class="odds-model-reason">${e([play.reason, play.playableText].filter(Boolean).join(' · '))}</span>` : ''}
     ${move ? `<span class="odds-price-move">DraftKings moved · ${e(move)}</span>` : ''}
     ${records ? `<span class="odds-team-records">${records}</span>` : ''}
     <span class="odds-game-footer"><span>${e(marketLabel)}</span><span>View matchup</span></span>
@@ -368,6 +368,16 @@ function prepareSlate(hours) {
   return { games, calls };
 }
 
+function closestPass(games, calls) {
+  let closest;
+  for (const game of games) {
+    const call = calls.get(slateGameKey(game));
+    if (!call?.reason || !Number.isFinite(call.expectedReturn)) continue;
+    if (!closest || call.expectedReturn > closest.expectedReturn) closest = call;
+  }
+  return closest ? ` Closest evaluated pick: ${e(closest.option.label)} · ${e(closest.reason)}.` : '';
+}
+
 function slate(hours, reuse = false) {
   if (!reuse || !rankedSlate) rankedSlate = prepareSlate(hours);
   const { games, calls } = rankedSlate;
@@ -382,7 +392,7 @@ function slate(hours, reuse = false) {
   const total = matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet').length;
   const visible = state.playsOnly ? matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet') : matches;
   if (!visible.length) return notice(loading ? 'Checking the slate for qualifying plays…'
-    : failed ? 'Odds feeds are unavailable. Try Refresh.' : 'No qualifying plays in this window.');
+    : failed ? 'Odds feeds are unavailable. Try Refresh.' : `No qualifying plays in this window.${closestPass(matches, calls)}`);
   return `<p class="odds-filter-count" role="status">${visible.length} of ${games.length} matchups · ${total} qualifying ${total === 1 ? 'play' : 'plays'}</p>`
     + slateSections(visible, game => oddsGameCard(game, calls.get(slateGameKey(game))));
 }
@@ -484,6 +494,7 @@ function openBoardMatchup(id) {
   const play = slateDecisions([game], teamModels.all.snapshot().evaluations, sport => state.board.get(sport)).get(id);
   const selected = { game, type: play?.type ?? 'moneyline',
     pick: play ? JSON.stringify([play.market.id,play.option.id]) : '', playBook: play?.book, showAllBooks: false };
+  selected.boardScroll = window.scrollY;
   state.matchup = selected;
   renderMatchupDialog();
   void loadMatchupContext(game).then(context => {
@@ -732,7 +743,7 @@ function chatReply(turn) {
   const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
     ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
   const fallbackWarning = answer.lean
-    ? `<p class="verdict-fallback-warning">${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
+    ? `<p class="verdict-fallback-warning"><strong>No qualifying plays.</strong> ${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
     : '';
   if (cards) {
     const wantsBreakdown = /\b(?:breakdown|break down|team form|injur(?:y|ies)|lineups?|news)\b/i.test(turn.question);
@@ -889,7 +900,7 @@ async function recheckResearchPrice(button) {
     if (!state.errors.has(origin.game.sport) && age >= -60_000 && age <= 300_000 && comparePrice(origin, odds)) {
       const check = comparePrice(origin, odds);
       const moved = odds === origin.best.odds ? 'Price unchanged' : `Moved from ${formatOdds(origin.best.odds)}`;
-      let status = check.label + ' · ' + check.reason;
+      let status = check.label === 'Pass' ? 'Price no longer qualifies. ' + check.reason : check.label + ' · ' + check.reason;
       if (check.label !== 'Pass' && !game.inPlay && teamModels[game.sport]) {
         const answer = await teamModels[game.sport].teamPlay({games:[game], boardGames:board.games, books:board.books,
           market:market.type, side:option.id, line:option.line ?? market.line});
@@ -1850,16 +1861,31 @@ document.addEventListener('change', async (event) => {
 });
 $dialog.addEventListener('close', () => {
   const game = state.matchup?.game;
+  const boardScroll = state.matchup?.boardScroll;
   const ledgerWasOpen = Boolean(ledgerView.open);
   ledgerView.open = null;
   state.matchup = null;
   if (ledgerWasOpen && state.page === 'models') render();
   if (game && state.page === 'odds') {
+    if (Number.isFinite(boardScroll)) window.scrollTo({top: boardScroll, behavior: 'instant'});
     const fixture = slateFixtures([game.sport]).find(fixture => fixture.id === game.id || sameScheduledMatchup(fixture, game));
     if (fixture) $app.querySelector(`[data-game="${CSS.escape(slateGameKey(fixture))}"]`)?.focus({ preventScroll: true });
   }
   if (game && state.page === 'research') $app.querySelector('#research-question')?.focus({ preventScroll: true });
 });
+const keyboardViewport = window.visualViewport;
+const syncComposerViewport = () => {
+  if (state.page !== 'research' || document.activeElement?.id !== 'research-question'
+    || !keyboardViewport || keyboardViewport.scale !== 1 || window.innerWidth > 560) {
+    $app.style.removeProperty('--research-viewport');
+    return;
+  }
+  $app.style.setProperty('--research-viewport', `${Math.round(keyboardViewport.height)}px`);
+};
+keyboardViewport?.addEventListener('resize', syncComposerViewport);
+document.addEventListener('focusin', syncComposerViewport);
+document.addEventListener('focusout', () => requestAnimationFrame(syncComposerViewport));
+
 window.addEventListener('popstate', () => {
   const requested = location.hash.slice(1);
   state.page = Object.hasOwn(pageLabels, requested) ? requested : 'odds';

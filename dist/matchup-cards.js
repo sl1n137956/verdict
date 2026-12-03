@@ -308,7 +308,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       <div class="matchup-price-stack"><strong class="matchup-price">${escape(formatOdds(best.odds))}</strong>
       ${quoteAgeHtml(quoteAgeForGame(game, best.book))}
       ${entry.fairLabel ? `<small class="matchup-fair">${escape(entry.fairLabel)}</small>` : ''}</div>
-    </div>${preferEdge?.(game.sport) ? (modelGap !== null ? `<p class="verdict-strength"><strong>Model edge ${points.format(modelGap*100)} pp</strong></p>` : '') : strengthMarkup(entry, gapPercentagePoints)}`;
+    </div>${entry.playableText ? `<p class="matchup-price-limit">${escape(entry.playableText)}</p>` : ''}${preferEdge?.(game.sport) ? (modelGap !== null ? `<p class="verdict-strength"><strong>Model edge ${points.format(modelGap*100)} pp</strong></p>` : '') : strengthMarkup(entry, gapPercentagePoints)}`;
   const breakEvenLabel = Number.isFinite(breakEven) && settlement !== 'push'
     ? `<span>Break-even <strong>${percentage(breakEven)}</strong></span>` : '';
   const quick = disclose
@@ -318,7 +318,6 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const latest = readPrice?.(entry);
   const quoteReview = `<div class="matchup-price-review">
     ${quoteTimestamp ? `<small>Original quote · ${escape(quoteTimestamp)}</small>` : ''}
-    ${entry.playableText ? `<small>${escape(entry.playableText)}</small>` : ''}
     ${readPrice ? `<button type="button" class="button compact subtle" data-quote-recheck="${escape(JSON.stringify([game.id, market.id, option.id]))}"${latest?.pending ? ' disabled' : ''}>${latest?.pending ? 'Checking price…' : 'Recheck price'}</button>` : ''}
     ${latest?.text ? `<p role="status">${escape(latest.text)}</p>` : ''}
   </div>`;
