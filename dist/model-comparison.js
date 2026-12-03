@@ -1,4 +1,4 @@
-import { impliedProbability, formatOdds } from './engine.js';
+import { impliedProbability, formatOdds, americanToDecimal } from './engine.js';
 import { summarizeModelPlays, summaryLabel } from './model-calendar.js';
 
 const models = ['Earlier Elo', 'Current Verdict'];
@@ -67,6 +67,59 @@ export function renderStarPerformance(picks) {
   </section>`;
 }
 
+export function comparisonRows(runs, mode, show, sport) {
+  return runs.filter(run => run.mode === mode && (sport === 'all' || run.sport === sport))
+    .flatMap(run => run.picks).filter(pick => show === 'all' || pick.decision === 'Bet');
+}
+
+export function auditPerformance(rows) {
+  const settled = rows.filter(row => ['Won','Lost','Push'].includes(row.result) && Number.isFinite(americanToDecimal(row.odds)))
+    .sort((a,b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+  let net = 0;
+  let peak = 0;
+  let drawdown = 0;
+  for (const row of settled) {
+    net += row.result === 'Won' ? americanToDecimal(row.odds) - 1 : row.result === 'Lost' ? -1 : 0;
+    peak = Math.max(peak, net);
+    drawdown = Math.max(drawdown, peak - net);
+  }
+  return { net, drawdown: settled.length ? drawdown : null };
+}
+
+function calibrationTable(rows) {
+  const bins = new Map();
+  const matches = new Set();
+  for (const row of rows) {
+    if (!['Won','Lost'].includes(row.result) || !Number.isFinite(row.probability) || row.probability < 0 || row.probability > 1) continue;
+    const id = [row.model,row.sport,row.gameId,row.startsAt].join('|');
+    if (matches.has(id)) continue;
+    matches.add(id);
+    const bucket = Math.min(95, Math.floor(row.probability * 20) * 5);
+    const key = row.model + '|' + bucket;
+    const item = bins.get(key) ?? {model:row.model,bucket,size:0,wins:0,sum:0};
+    item.size++;
+    item.wins += Number(row.result === 'Won');
+    item.sum += row.probability;
+    bins.set(key,item);
+  }
+  if (!bins.size) return '<p>Calibration needs settled games with a recorded model probability.</p>';
+  const pct = value => (value * 100).toFixed(1) + '%';
+  return `<div class="model-table"><table><thead><tr><th>Model</th><th>Confidence</th><th>Sample</th><th>Average forecast</th><th>Actual win rate</th></tr></thead><tbody>
+    ${[...bins.values()].sort((a,b)=>a.model.localeCompare(b.model)||a.bucket-b.bucket).map(item => `<tr>
+    <td>${escape(item.model)}</td><td>${item.bucket}–${item.bucket+5}%</td><td>${item.size}${item.size<30 ? ' · Small sample' : ''}</td>
+    <td>${pct(item.sum/item.size)}</td><td>${pct(item.wins/item.size)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+export function comparisonCsv(rows) {
+  const columns = ['model','sport','away','home','startsAt','side','odds','decision','recordedAt','probability','pinnacle','closingOdds','result','settledAt'];
+  const cell = value => {
+    const text = typeof value === 'string' && /^[\s]*[=+@-]/.test(value) ? "'" + value : String(value ?? '');
+    return '"' + text.replaceAll('"','""') + '"';
+  };
+  return [columns.join(','), ...rows.map(row => columns.map(key => cell(row[key])).join(','))].join('\r\n');
+}
+
 export function renderComparison(runs, mode, show, sport, notice) {
   const selected = runs.filter(run => run.mode === mode && (sport === 'all' || sport === run.sport));
   const all = selected.flatMap(run => run.picks);
@@ -77,6 +130,7 @@ export function renderComparison(runs, mode, show, sport, notice) {
   const cards = models.map(model => {
     const rows = all.filter(pick => pick.model === model && (show === 'all' || pick.decision === 'Bet'));
     const close = closeLine(rows);
+    const { drawdown } = auditPerformance(rows);
     const summary = summarizeModelPlays(rows);
     const line = summaryLabel(summary);
     return `<article class="panel model-panel"><h3>${model}</h3>
@@ -85,7 +139,7 @@ export function renderComparison(runs, mode, show, sport, notice) {
       <div><dt>Record</dt><dd>${rows.length ? line.record : '—'}</dd></div>
       <div><dt>Open</dt><dd>${summary.pending}</dd></div>
       <div><dt>Net P&amp;L</dt><dd>${summary.staked ? line.units : '—'}</dd></div>
-      <div><dt>ROI</dt><dd>${summary.roi === null ? '—' : (summary.roi * 100).toFixed(1) + '%'}</dd></div></dl>
+      <div><dt>ROI</dt><dd>${summary.roi === null ? '—' : (summary.roi * 100).toFixed(1) + '%'}</dd></div><div><dt>Worst drawdown</dt><dd>${drawdown === null ? '—' : drawdown.toFixed(2) + 'u'}</dd></div></dl>
       <p>${close.count ? `Beat the last pregame quote ${close.beat}/${close.count} · Average move ${(close.average*100).toFixed(1)} pp` : 'No settled bets with a later pregame quote yet.'}</p>
       ${!rows.length ? '<p>No qualifying bets in this sample.</p>' : ''}</article>`;
   }).join('');
@@ -99,7 +153,11 @@ export function renderComparison(runs, mode, show, sport, notice) {
     ${missing ? `<p>${missing} captured ${missing === 1 ? 'slate had' : 'slates had'} no usable pregame moneylines.</p>` : ''}
     <div class="model-grid">${cards}</div>
     <p><strong>Against Pinnacle no-vig</strong> · ${benchmark.sample ? `${benchmark.sample} matched games · Brier score (lower is better): Elo ${benchmark.scores[0].toFixed(3)}, Verdict ${benchmark.scores[1].toFixed(3)}, Pinnacle ${benchmark.scores[2].toFixed(3)}.` : 'Waiting for settled games with both model estimates and Pinnacle prices.'}</p>
+    <details class="model-audit"><summary>Probability calibration</summary>
+      <p>One forecast per model and game. Small samples can swing sharply.</p>
+      ${calibrationTable(comparisonRows(runs, mode, show, sport))}</details>
     <div class="model-comparison-actions">
+      <button type="button" class="button subtle compact" data-action="export-comparison"${!comparisonRows(runs,mode,show,sport).length ? ' disabled' : ''}>Export CSV</button>
       <button type="button" class="button compact" data-action="import-comparison">Import results</button>
       <a class="button subtle compact" href="https://github.com/sl1n137956/verdict/blob/main/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Ledger on GitHub</a>
       <input type="file" id="model-comparison-file" accept="application/json,.json" hidden>

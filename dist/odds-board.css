@@ -420,3 +420,13 @@ dialog.matchup-dialog {
 }
 .odds-pin-options input { accent-color:var(--acc-hi); }
 .sport-pin-mark { color:#f3c36c; font-size:.72rem; }
+
+.odds-search-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .8rem; margin-top:.65rem; }
+.odds-search-tools label:first-child { flex:1 1 11rem; max-width:24rem; }
+.odds-search-tools input {
+  width:100%; min-height:36px; padding:.35rem .65rem; border:1px solid var(--line2);
+  border-radius:.55rem; background:var(--inset); color:var(--txt); font:inherit;
+}
+.odds-filter-count, .odds-price-move { color:var(--mut); font-size:.76rem; }
+.odds-filter-count { margin:.45rem 0 0; }
+.odds-price-move { color:var(--acc-hi); }
