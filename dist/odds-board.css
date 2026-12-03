@@ -442,3 +442,7 @@ dialog.matchup-dialog {
 .odds-filter-count, .odds-price-move { color:var(--mut); font-size:.76rem; }
 .odds-filter-count { margin:.45rem 0 0; }
 .odds-price-move { color:var(--acc-hi); }
+
+.odds-search-tools + #odds-matchups > .notice {
+  margin-block-start: .75rem;
+}
