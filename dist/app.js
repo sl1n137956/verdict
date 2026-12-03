@@ -1483,6 +1483,8 @@ function showAbout() {
 }
 
 document.addEventListener('click', (event) => {
+  const pinMenu = $app.querySelector('.odds-pins[open]');
+  if (pinMenu && !pinMenu.contains(event.target)) pinMenu.open = false;
   if (event.target === $dialog) {
     $dialog.close();
     return;
