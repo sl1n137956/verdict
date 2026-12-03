@@ -206,7 +206,7 @@ async function fetchLedger(token) {
     try {
       const upstream = await fetch(url, {
         headers: { accept, authorization: 'Bearer ' + token, 'user-agent': 'Verdict-Model-Ledger' },
-        redirect: 'error', signal: AbortSignal.timeout(3500),
+        redirect: 'follow', signal: AbortSignal.timeout(8000),
       });
       if (!upstream.ok) {
         console.warn('Private ledger upstream HTTP status', source, upstream.status);
@@ -217,8 +217,8 @@ async function fetchLedger(token) {
       if (body.length > 8_000_000 || !Array.isArray(JSON.parse(body)?.runs)) throw new Error('format');
       syncedLedger = { body, expiresAt: Date.now() + 90_000 };
       return body;
-    } catch {
-      console.warn('Private ledger upstream request failed', source);
+    } catch (err) {
+      console.warn('Private ledger upstream request failed', source, err?.name, err?.message);
     }
   }
   return null;
