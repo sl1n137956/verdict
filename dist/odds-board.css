@@ -443,6 +443,39 @@ dialog.matchup-dialog {
 .odds-filter-count { margin:.45rem 0 0; }
 .odds-price-move { color:var(--acc-hi); }
 
-.odds-search-tools + #odds-matchups > .notice {
+.odds-search-tools + #odds-matchups > .notice,
+.odds-search-tools + #prop-board > .notice {
   margin-block-start: .75rem;
+}
+
+#prop-board, .prop-board { min-width: 0; max-width: 100%; }
+.prop-board .matchup-card-stack {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.matchup-player-id { display: grid; gap: .12rem; min-width: 0; }
+.matchup-player-id strong {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  letter-spacing: -.02em;
+}
+.matchup-player-id small { color: var(--card-muted); font-size: .78rem; overflow-wrap: anywhere; }
+.matchup-price.is-quiet {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--mut);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.prop-log { display: grid; gap: .28rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.prop-log li {
+  display: flex; flex-wrap: wrap; gap: .2rem .55rem; align-items: baseline;
+  min-width: 0; color: var(--card-text); font-size: .8rem;
+}
+.prop-log time, .prop-log span { color: var(--card-muted); }
+.prop-log strong { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .prop-board .matchup-card-stack { grid-template-columns: minmax(0, 1fr); }
 }

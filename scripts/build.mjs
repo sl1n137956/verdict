@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -7,6 +8,31 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+
+function stripModule(code) {
+  return code
+    .replace(/^\s*import\s.+;$/gm, '')
+    .replace(/^\s*export\s*\{[^}]*\}\s*;?\s*$/gm, '')
+    .replace(/^export (?=(?:async )?function |const |class )/gm, '');
+}
+
+function inlineGraph(entryFile, returnName) {
+  const seen = new Set();
+  const chunks = [];
+  const visit = (file) => {
+    const abs = resolve(file);
+    if (seen.has(abs)) return;
+    seen.add(abs);
+    const code = readFileSync(abs, 'utf8');
+    for (const spec of code.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+      const rel = spec[1].endsWith('.js') ? spec[1] : `${spec[1]}.js`;
+      visit(resolve(dirname(abs), rel));
+    }
+    chunks.push(stripModule(code));
+  };
+  visit(entryFile);
+  return `const ${returnName} = (() => {\n${chunks.join('\n')}\nreturn ${returnName};\n})();\n`;
+}
 const clientRoot = join(projectRoot, 'dist');
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -69,6 +95,7 @@ async function build(outputRoot, pages = false) {
     + scopedSource('fetchPolymarket', predictionSource)
     + scopedSource('handleMatchupContext', matchupSource)
     + scopedSource('attachEspnScoreboard', espnSource)
+    + inlineGraph(join(clientRoot, 'player-props.js'), 'playerProps')
     + source;
   if (pages) {
     await cp(clientRoot, outputRoot, { recursive: true });

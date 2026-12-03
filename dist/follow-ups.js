@@ -25,6 +25,31 @@ export function followUpChips(entry) {
   ];
 }
 
+const PROP_ASK = {
+  points: 'points', rebounds: 'rebounds', assists: 'assists', threes: 'made threes',
+  pra: 'pra', points_rebounds: 'points rebounds', points_assists: 'points assists',
+  rebounds_assists: 'rebounds assists', rushing_yards: 'rushing yards',
+  receiving_yards: 'receiving yards', passing_yards: 'passing yards', receptions: 'receptions',
+  carries: 'carries', completions: 'completions', shots_on_goal: 'shots on goal',
+  saves: 'saves', goals: 'goals', steals: 'steals', blocks: 'blocks', turnovers: 'turnovers',
+};
+
+/** Research shortcuts for a player prop. Word order matches a prop lookup, not a game total. */
+export function propResearchChips(entry) {
+  const player = entry?.playerName;
+  const stat = PROP_ASK[entry?.market?.stat] || String(entry?.statLabel || '').toLowerCase();
+  const side = entry?.side === 'under' ? 'under' : 'over';
+  const line = entry?.market?.line;
+  if (!player || !stat || !Number.isFinite(Number(line))) return [];
+  const prop = `${player} ${side} ${line} ${stat}`;
+  return [
+    { label: 'Recent form', ask: `${prop}. Recent game log and form.` },
+    { label: 'Minutes and role', ask: `${prop}. Minutes, role, and usage.` },
+    { label: 'Injury check', ask: `${prop}. Injury and lineup context.` },
+    { label: 'Matchup', ask: `${prop}. Matchup context.` },
+  ];
+}
+
 export function parseChipQuestion(question) {
   const query = String(question ?? '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
   if (/^check the moneyline\b/.test(query)) return 'moneyline';

@@ -26,11 +26,28 @@ const PLAYER_TEAM = {
 };
 
 const PROP_STATS = [
-  ['threes', /\b(?:threes|three pointers|made threes|3s)\b/],
-  ['rebounds', /\brebounds?\b|\brebs?\b/],
-  ['assists', /\bassists?\b|\basts?\b/],
-  ['points', /\bpoints?\b|\bpts\b/],
+  ['pra', 'pra|points?\\s*\\+\\s*rebounds?\\s*\\+\\s*assists?'],
+  ['points_rebounds', 'points?\\s*\\+\\s*rebounds?'],
+  ['points_assists', 'points?\\s*\\+\\s*assists?'],
+  ['rebounds_assists', 'rebounds?\\s*\\+\\s*assists?|assists?\\s*\\+\\s*rebounds?'],
+  ['rushing_yards', 'rush(?:ing)?\\s+yards?|rush(?:ing)?\\s+yds'],
+  ['receiving_yards', 'receiv(?:ing)?\\s+yards?|rec(?:eiving)?\\s+yds'],
+  ['passing_yards', 'pass(?:ing)?\\s+yards?|pass(?:ing)?\\s+yds'],
+  ['receptions', 'receptions?'],
+  ['carries', 'carries|rush(?:ing)? attempts'],
+  ['completions', 'completions|pass completions'],
+  ['shots_on_goal', 'shots?\\s+on\\s+goal|sog'],
+  ['steals', 'steals'],
+  ['blocks', 'blocks'],
+  ['turnovers', 'turnovers'],
+  ['threes', 'threes|three pointers|made threes|3s'],
+  ['rebounds', 'rebounds?|rebs?'],
+  ['assists', 'assists?|asts?'],
+  ['saves', 'saves'],
+  ['goals', 'goals'],
+  ['points', 'points?|pts'],
 ];
+const PROP_STAT_SOURCE = PROP_STATS.map(([, source]) => source).join('|');
 
 export function normalizeAsk(value) {
   return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -89,15 +106,56 @@ export function parseAsk(question) {
   return { kind: 'lookup', ...line, sport };
 }
 
+function propStatKey(text) {
+  return PROP_STATS.find(([, source]) => new RegExp(`^(?:${source})$`, 'i').test(text))?.[0] || '';
+}
+
+function cleanPropPlayer(value) {
+  const player = String(value || '').replace(/^(?:player|prop)\s+/, '').trim();
+  if (!player || /^(?:the|a|an|best|over|under|show|me|any|today|tonight)$/.test(player)) return '';
+  if (/^(?:best|top|any|the|a|my)\b/.test(player)) return '';
+  return player;
+}
+
+function propLookupText(query) {
+  return String(query || '')
+    .replace(/^(?:please\s+)?(?:research|break down|look at|check)\s+/, '')
+    .replace(/\.\s+.*$/, '')
+    .trim();
+}
+
+function propFromParts(playerText, side, lineText, statText) {
+  const stat = propStatKey(statText);
+  const line = Number(lineText);
+  if (!stat || !Number.isFinite(line)) return null;
+  if (stat === 'points' && line >= 80) return null;
+  const player = cleanPropPlayer(playerText);
+  if (!player) return null;
+  return { player, propSide: side, line, stat, market: 'prop' };
+}
+
 function parseProp(query) {
-  const stat = PROP_STATS.find(([, pattern]) => pattern.test(query));
-  if (!stat) return null;
-  const match = query.match(new RegExp(`^(.+?)\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\s+(?:${stat[0]}|points?|pts|rebounds?|rebs?|assists?|asts?|threes|three pointers|made threes|3s)\\b`));
-  if (!match) return null;
-  if (stat[0] === 'points' && Number(match[3]) >= 80) return null;
-  const player = match[1].replace(/^(?:player|prop)\s+/, '').trim();
-  if (!player || /^(?:the|a|best|over|under)$/.test(player)) return null;
-  return { player, propSide: match[2], line: Number(match[3]), stat: stat[0], market: 'prop' };
+  const text = propLookupText(query);
+  const sided = text.match(new RegExp(`^(.+?)\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\s+(${PROP_STAT_SOURCE})\\b`));
+  if (sided) return propFromParts(sided[1], sided[2], sided[3], sided[4]);
+  const flipped = text.match(new RegExp(`^(.+?)\\s+(${PROP_STAT_SOURCE})\\s+(over|under)\\s+(\\d+(?:\\.\\d+)?)\\b`));
+  if (flipped) return propFromParts(flipped[1], flipped[3], flipped[4], flipped[2]);
+  const named = text.match(new RegExp(`^(.+?)\\s+(${PROP_STAT_SOURCE})\\b`));
+  if (!named) return null;
+  const stat = propStatKey(named[2]);
+  const player = cleanPropPlayer(named[1]);
+  if (!stat || !player) return null;
+  return { player, propSide: null, line: null, stat, market: 'prop' };
+}
+
+function samePropPlayer(player, needle) {
+  const left = normalizeAsk(player);
+  const right = normalizeAsk(needle);
+  if (!left || !right) return false;
+  if (left === right || left.endsWith(` ${right}`) || left.startsWith(`${right} `)) return true;
+  if (right.endsWith(` ${left}`) || right.startsWith(`${left} `)) return true;
+  const last = left.split(' ').at(-1) || '';
+  return last.length > 2 && (last === right || right.endsWith(` ${last}`));
 }
 
 function parseLine(query) {
@@ -359,15 +417,21 @@ function propAnswer(intent, games, books) {
   const needle = normalizeAsk(intent.player);
   let exact = null;
   let near = null;
+  let playerHit = null;
   for (const game of games || []) {
     for (const market of game.markets || []) {
       if (market.type !== 'player-prop') continue;
-      const player = normalizeAsk(market.player);
-      if (!player || (player !== needle && !player.endsWith(` ${needle}`) && !needle.endsWith(player))) continue;
+      if (!samePropPlayer(market.player, needle)) continue;
+      playerHit = playerHit || { game, market };
       if (intent.stat && market.stat && market.stat !== intent.stat) continue;
+      const flagged = market.alt || market.yes || market.milestone || market.main === false;
+      if (!intent.propSide || intent.line == null) {
+        if (!flagged) exact = { game, market, option: null };
+        continue;
+      }
       const option = (market.options || []).find(item => item.id === intent.propSide && Number(item.line) === intent.line);
       if (option) exact = { game, market, option };
-      else if (!near) {
+      else if (!near && !flagged) {
         const sameSide = (market.options || []).filter(item => item.id === intent.propSide);
         const closest = sameSide.slice().sort((a, b) => Math.abs(Number(a.line) - intent.line) - Math.abs(Number(b.line) - intent.line))[0];
         if (closest) near = { game, market, option: closest };
@@ -376,12 +440,21 @@ function propAnswer(intent, games, books) {
   }
   const found = exact || near;
   if (!found) {
+    const who = playerHit?.market?.player || intent.player;
+    const statLabel = String(intent.stat || 'prop').replaceAll('_', ' ');
+    if (playerHit && intent.stat) {
+      return {
+        title: 'No live main line',
+        summary: `No live main line is posted for ${who} ${statLabel} yet.`,
+        related: [],
+      };
+    }
     const teamName = PLAYER_TEAM[needle];
     const game = teamName ? (games || []).find(item => [item.away?.name, item.home?.name].some(name => normalizeAsk(name).includes(teamName))) : null;
     if (!game) {
       return {
-        title: 'Prop not posted',
-        summary: `${intent.player} ${intent.propSide} ${intent.line} ${intent.stat} is not on the live board.`,
+        title: 'No live main line',
+        summary: `No live main line is posted for ${intent.player}${intent.stat ? ` ${String(intent.stat).replaceAll('_', ' ')}` : ''} yet. Their team is not on today's slate, or DraftKings has not posted a two-way main line.`,
         related: [],
       };
     }
@@ -390,7 +463,7 @@ function propAnswer(intent, games, books) {
     const posted = choosePosted(game, 'ml', teamSideName, null) || choosePosted(game, 'spread', teamSideName, null);
     const play = posted ? grade(game, books, posted.market.type === 'moneyline' ? 'ml' : posted.market.type, posted.option.id, optionLine(posted.option), { learn: {} }) : null;
     const card = posted && play ? cardFrom(play, game, posted, books) : null;
-    const summary = `${intent.player} ${intent.propSide} ${intent.line} ${intent.stat} isn’t posted.${card ? ` The closest live line is ${posted.option.label}.` : ` ${side} is on the board.`}`;
+    const summary = `No live main line is posted for ${intent.player} ${String(intent.stat || '').replaceAll('_', ' ')} yet.${card ? ` ${side} is on the board at ${posted.option.label}.` : ''}`;
     return {
       title: 'Prop not posted',
       summary,
@@ -407,17 +480,29 @@ function propAnswer(intent, games, books) {
   const under = (found.market.options || []).find(item => item.id === 'under');
   const overPrice = draftKings(over, books)?.odds ?? liveBestPrice(over, books)?.odds;
   const underPrice = draftKings(under, books)?.odds ?? liveBestPrice(under, books)?.odds;
+  const line = Number(found.option?.line ?? found.market.line);
   const alt = propIsAlt(found.game, found.market);
   const yes = found.market.yes ? 1 : 0;
   const decision = decideProp({
-    overPrice, underPrice, line: Number(found.option.line), kind: intent.stat === 'points' ? 'pts' : intent.stat,
+    overPrice, underPrice, line, kind: found.market.kind || (intent.stat === 'points' ? 'pts' : intent.stat),
     sport: found.game.sport, feat: null, alt, yes, milestone: found.market.milestone, main: found.market.main,
   }, { paused: true });
-  const fair = decision.fairSide ?? (intent.propSide === 'over' ? decision.fairOver : 1 - (decision.fairOver || 0));
-  const edge = Number.isFinite(fair) && Number.isFinite(dec(postedPrice(found.option, books)?.odds))
-    ? fair - (1 / dec(postedPrice(found.option, books).odds)) : null;
+  const side = intent.propSide || decision.side || 'over';
+  const option = found.option || (found.market.options || []).find(item => item.id === side) || found.market.options?.[0];
+  if (!option) {
+    return {
+      title: 'No live main line',
+      summary: `No live main line is posted for ${found.market.player} ${found.market.statLabel || intent.stat} yet.`,
+      related: [],
+    };
+  }
+  const chosen = { ...found, option };
+  const fair = decision.fairSide ?? (side === 'over' ? decision.fairOver : 1 - (decision.fairOver || 0));
+  const posted = postedPrice(option, books);
+  const edge = Number.isFinite(fair) && Number.isFinite(dec(posted?.odds))
+    ? fair - (1 / dec(posted.odds)) : null;
   const play = {
-    est: intent.propSide === 'over' ? decision.pOver : (decision.pSide && decision.side === 'under' ? decision.pSide : (decision.pOver != null ? 1 - decision.pOver : null)),
+    est: side === 'over' ? decision.pOver : (1 - (decision.pOver ?? 0.5)),
     nv: Number.isFinite(fair) ? fair : null,
     edge,
     reason: decision.reason,
@@ -425,11 +510,22 @@ function propAnswer(intent, games, books) {
     verdict: decision.verdict === 'good' ? 'good' : 'watch',
     playableText: '',
   };
-  const card = cardFrom(play, found.game, found, books);
-  const moved = !exact;
-  const lead = card ? describeMatchup(card) : `${found.market.player} ${found.option.label} in ${found.game.away?.name} at ${found.game.home?.name}.`;
+  const card = cardFrom(play, chosen.game, chosen, books, {
+    playerProp: true,
+    pickKey: `${chosen.game.id}:${chosen.market.id}:${option.id}`,
+    playerName: chosen.market.player,
+    teamName: chosen.market.team,
+    teamCode: chosen.market.teamCode,
+    position: chosen.market.position,
+    opponent: chosen.market.opponent,
+    statLabel: chosen.market.statLabel,
+    side,
+    playerCase: { support: [], risks: [], log: [] },
+  });
+  const moved = Boolean(intent.propSide && intent.line != null && !exact);
+  const lead = card ? describeMatchup(card) : `${chosen.market.player} ${option.label} in ${chosen.game.away?.name} at ${chosen.game.home?.name}.`;
   const summary = [
-    moved ? `${intent.player} ${intent.propSide} ${intent.line} isn’t posted. The closest live line is ${found.option.label}.` : '',
+    moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. The live main line is ${option.label}.` : '',
     lead,
     decision.reason,
   ].filter(Boolean).join(' ');
@@ -440,7 +536,7 @@ function propAnswer(intent, games, books) {
     modelProbability: play.est,
     lean: true,
     badge: 'Lean',
-    note: `${moved ? summary + ' ' : ''}${LEAN_NOTE} Props stay in shadow.`,
+    note: `${moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. ` : ''}${LEAN_NOTE} Props stay in shadow.`,
     stars: play.stars,
     related: card ? [card] : [],
     points: [lead, decision.reason].filter(Boolean),

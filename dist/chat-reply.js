@@ -276,17 +276,46 @@ function otherLegLine(entry) {
   return `${selectionTitle(entry)} · ${price}${model}.`;
 }
 
+function loggedPropBullets(entry) {
+  const notes = entry?.playerCase;
+  const log = Array.isArray(notes?.log) ? notes.log.filter(row => Number.isFinite(Number(row.value))) : [];
+  const support = Array.isArray(notes?.support) ? notes.support.map(cleanText).filter(Boolean) : [];
+  const risks = Array.isArray(notes?.risks) ? notes.risks.map(cleanText).filter(line => line && !shoppingBoilerplate(line)) : [];
+  if (!log.length && !support.length && !risks.length) return null;
+  const player = entry.playerName || entry.market?.player || 'This player';
+  const stat = entry.statLabel || entry.market?.stat || 'stat';
+  const line = entry.option?.line ?? entry.market?.line;
+  const side = entry.option?.id === 'under' ? 'Under' : 'Over';
+  const team = entry.teamName || entry.market?.team || '';
+  const volume = support.filter(sentence => /minutes|attempts|carries|listed as|usage/i.test(sentence));
+  const form = support.filter(sentence => /finished above|recent marks|of the last/i.test(sentence));
+  const site = support.filter(sentence => /\b(?:home|away) against\b/i.test(sentence));
+  const bullets = [{ head: 'Player', text: `${player} ${side} ${line ?? ''} ${stat}${team ? ` for ${team}` : ''}.`.replace(/\s+/g, ' ').trim() }];
+  if (volume.length) bullets.push({ head: 'Volume / Role', text: volume.join(' ') });
+  if (form.length) bullets.push({ head: 'Form', text: form.join(' ') });
+  else if (log.length && Number.isFinite(Number(line))) {
+    const hits = log.filter(row => Number(row.value) > Number(line)).length;
+    bullets.push({ head: 'Form', text: `${hits} of the last ${log.length} ESPN games finished above ${line}. Marks: ${log.map(row => row.value).join(', ')}.` });
+  }
+  bullets.push({ head: 'Matchup', text: [matchupLine(entry), ...site].filter(Boolean).join(' ') });
+  bullets.push({ head: 'Risk', text: risks[0] || 'No extra risk is listed in the ESPN game log.' });
+  return bullets.slice(0, 5);
+}
+
 function propReply(entry, entries, answer, context) {
   const injuries = injuryItems(context);
   const player = entry.market?.player || '';
   const hurt = playerInjury(injuries, player);
+  const logged = loggedPropBullets(entry);
   const volume = starterLine(context, player);
-  const bullets = [];
-  if (volume) bullets.push({ head: 'Volume / Role', text: volume });
-  bullets.push({ head: 'Matchup', text: matchupLine(entry) });
-  bullets.push({ head: 'Main risk', text: hurt ? `${injuryPhrase(hurt)}, which can swing the prop.` : riskLine(answer, []) });
-  const tonight = whenLabel(entry.game);
-  if (tonight) bullets.push({ head: 'Tonight', text: tonight });
+  const bullets = logged || [];
+  if (!logged) {
+    if (volume) bullets.push({ head: 'Volume / Role', text: volume });
+    bullets.push({ head: 'Matchup', text: matchupLine(entry) });
+    bullets.push({ head: 'Main risk', text: hurt ? `${injuryPhrase(hurt)}, which can swing the prop.` : riskLine(answer, []) });
+    const tonight = whenLabel(entry.game);
+    if (tonight) bullets.push({ head: 'Tonight', text: tonight });
+  }
   const others = injuries.filter(item => item !== hurt).slice(0, 4);
   const more = [
     ...[teamDetail(context, entry.game, 'away'), teamDetail(context, entry.game, 'home')]

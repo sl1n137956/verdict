@@ -133,6 +133,42 @@ test('totals use a thin-lean takeaway and props do not invent player logs', () =
   assert.equal(playerHtml.includes('Recent form'), false);
   assert.equal(/\d+% of snaps|snap share \d|4 of last 5/i.test(playerHtml), false);
   assert.equal(/no-vig|sportsbooks/i.test(playerHtml), false);
+
+  const loggedEntry = {
+    ...prop,
+    playerName: 'Patrick Mahomes',
+    statLabel: 'Passing yards',
+    teamName: 'Kansas City Chiefs',
+    playerCase: {
+      support: [
+        'Patrick Mahomes is listed as Quarterback for Kansas City Chiefs.',
+        'Averaged 34.2 minutes over the last 5 games.',
+        '4 of the last 5 games finished above 275.5 passing yards. Recent marks: 312, 298, 240, 301, 280.',
+        'Away against Buffalo Bills.',
+      ],
+      risks: ['The game spread is 3.5 points toward Buffalo Bills. A margin that large can cut minutes if the game gets away.'],
+      log: [
+        { opponent: 'Raiders', value: 312, minutes: 35 },
+        { opponent: 'Chargers', value: 298, minutes: 34 },
+        { opponent: 'Broncos', value: 240, minutes: 33 },
+        { opponent: 'Texans', value: 301, minutes: 34 },
+        { opponent: 'Bengals', value: 280, minutes: 35 },
+      ],
+    },
+  };
+  const logged = buildConversationalReply({
+    answer: { lean: true, modelProbability: 0.58 },
+    entry: loggedEntry,
+    entries: [loggedEntry],
+    context: { matched: true, detailsAvailable: true, teams: [], notes: [] },
+  });
+  const loggedHtml = renderConversationalReply(logged);
+  assert.match(loggedHtml, /<strong>Player:<\/strong> Patrick Mahomes Over 1\.5 Passing yards/);
+  assert.match(loggedHtml, /<strong>Volume \/ Role:<\/strong> .*34\.2 minutes/);
+  assert.match(loggedHtml, /<strong>Form:<\/strong> 4 of the last 5 games finished above/);
+  assert.match(loggedHtml, /<strong>Matchup:<\/strong>/);
+  assert.match(loggedHtml, /<strong>Risk:<\/strong> The game spread is 3\.5/);
+  assert.equal(/posted a better price|after margin is removed|sportsbooks quote/i.test(loggedHtml), false);
 });
 
 test('reply pills sit on the suggestion data and follow the active side', () => {
