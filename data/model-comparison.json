@@ -1021,7 +1021,9 @@
           "startsAt": "2026-12-04T00:30:00.000Z",
           "gameId": "nba:miamiheat-washingtonwizards:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": 0.2137712883861451
+          "pinnacle": 0.2137712883861451,
+          "closingOdds": 348,
+          "closingAt": "2026-12-03T23:07:33.504Z"
         },
         {
           "model": "Current Verdict",
@@ -1038,7 +1040,9 @@
           "gameId": "nba:miamiheat-washingtonwizards:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": 0.2137712883861451,
-          "stars": 3
+          "stars": 3,
+          "closingOdds": 348,
+          "closingAt": "2026-12-03T23:07:33.504Z"
         },
         {
           "model": "Earlier Elo",
@@ -1054,7 +1058,9 @@
           "startsAt": "2026-12-04T00:30:00.000Z",
           "gameId": "nba:miamiheat-washingtonwizards:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": 0.7862287116138549
+          "pinnacle": 0.7862287116138549,
+          "closingOdds": -449,
+          "closingAt": "2026-12-03T23:07:33.504Z"
         },
         {
           "model": "Current Verdict",
@@ -1069,7 +1075,9 @@
           "startsAt": "2026-12-04T00:30:00.000Z",
           "gameId": "nba:miamiheat-washingtonwizards:2026-12-04",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": 0.7862287116138549
+          "pinnacle": 0.7862287116138549,
+          "closingOdds": -449,
+          "closingAt": "2026-12-03T23:07:33.504Z"
         },
         {
           "model": "Earlier Elo",
@@ -1275,10 +1283,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-03T22:37:39.839Z",
-  "lastGradingAt": "2026-12-03T22:37:40.020Z",
+  "lastCaptureAt": "2026-12-03T23:07:39.365Z",
+  "lastGradingAt": "2026-12-03T23:07:39.411Z",
   "lastGradingRun": {
-    "at": "2026-12-03T22:37:40.020Z",
+    "at": "2026-12-03T23:07:39.411Z",
     "successful": true,
     "settled": 0
   }
