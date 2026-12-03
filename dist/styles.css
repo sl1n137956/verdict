@@ -367,3 +367,16 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
   .ledger-day.is-empty .ledger-extra { font-size: .52rem; }
   .ledger-metrics { gap: 6px; }
 }
+
+.ledger-day-heading, .ledger-day-return { display:contents; }
+@media (min-width: 980px) {
+  .ledger-day[data-cal-day] { min-height:84px; padding:8px 10px; gap:4px; }
+  .ledger-day-heading, .ledger-day-return {
+    display:flex; width:100%; justify-content:space-between; align-items:baseline; gap:4px; flex-wrap:wrap;
+  }
+  .ledger-day-return { margin-top:auto; }
+  .ledger-day-return:empty { display:none; }
+  .ledger-day[data-cal-day] .ledger-num, .ledger-day[data-cal-day] .ledger-record,
+  .ledger-day[data-cal-day] .ledger-units { font-size:.9rem; }
+  .ledger-day[data-cal-day] .ledger-extra { font-size:.75rem; }
+}

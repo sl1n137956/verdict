@@ -266,11 +266,15 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
     if (info.summary?.count) {
       const label = summaryLabel(info.summary);
       return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
-        <span class="ledger-num">${number}</span>
-        <span class="ledger-record">${info.summary.wins || info.summary.losses ? `<span class="model-won">${info.summary.wins}</span>–<span class="model-lost">${info.summary.losses}</span>${info.summary.pushes ? `–${info.summary.pushes}` : ''}` : escape(label.record)}</span>
-        ${info.summary.staked || info.summary.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
+        <span class="ledger-day-heading">
+          <span class="ledger-num">${number}</span>
+          <span class="ledger-record">${info.summary.wins || info.summary.losses ? `<span class="model-won">${info.summary.wins}</span>–<span class="model-lost">${info.summary.losses}</span>${info.summary.pushes ? `–${info.summary.pushes}` : ''}` : escape(label.record)}</span>
+        </span>
+        <span class="ledger-day-return">
+          ${info.summary.staked || info.summary.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
+          ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
+        </span>
         ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
-        ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
       </button>`;
     }
     if (info.noBets) {
