@@ -9,7 +9,7 @@ import {
 } from './chat-reply.js';
 import { gamesForQuestion, resolveQuestionDay } from './local-day.js';
 import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
-import { formatOdds } from './engine.js';
+import { americanToDecimal, formatOdds, isPlayableOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
@@ -153,6 +153,8 @@ function refreshView(sport) {
     const refresh = $app.querySelector('.chat-refresh');
     if (note) note.textContent = chatNote();
     if (refresh) refresh.disabled = Boolean(state.researchRequest);
+    const opener = $app.querySelector('#chat-opener');
+    if (opener && !state.researchRequest) opener.textContent = slateOpener();
     return;
   }
   if (state.page === 'odds') rankedSlate = null;
@@ -714,15 +716,68 @@ async function refreshMatchupContext(turn, game) {
   if (!turn.researchStage) updateChatReply(turn);
 }
 
+const practiceStake = 10;
+const practiceStorageKey = 'verdict.chat.practice.v1';
+const practiceSlip = (() => {
+  try {
+    const rows = JSON.parse(localStorage.getItem(practiceStorageKey) ?? '[]');
+    return new Map(Array.isArray(rows) ? rows.slice(-50) : []);
+  } catch { return new Map(); }
+})();
+const practiceMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+function practiceCards(turn, entries) {
+  return entries.filter(entry => Number.isFinite(americanToDecimal(entry.best?.odds))).map(entry => {
+    const { game, market, option, best } = entry;
+    const key = priceCheckKey(entry);
+    const saved = practiceSlip.has(key);
+    const eligible = entries.length === 1 && !game.inPlay && Date.parse(game.startsAt) > Date.now()
+      && isPlayableOdds(best.odds) && !turn.answer?.followUp;
+    return `<article class="chat-practice">
+      <details><summary><strong>${e(option.label)}</strong> <span>${e(formatOdds(best.odds))}</span></summary>
+      <p>${e(game.away.name)} at ${e(game.home.name)} · ${e(market.label)} · ${e(best.book.name)}</p></details>
+      ${eligible ? `<p>${practiceMoney.format(practiceStake)} practice stake · ${practiceMoney.format(practiceStake * americanToDecimal(best.odds))} total return if it wins</p>
+      <button type="button" class="button compact" data-practice-key="${e(key)}"${saved ? ' disabled' : ''}>${saved ? 'Added to practice slip' : 'Hold to add to practice slip'}</button>` : ''}
+    </article>`;
+  }).join('');
+}
+
+async function enhanceChatReply(turn, entry, history) {
+  if (!entry) return;
+  try {
+    hostedChatAvailable ??= fetch('/api/verdict-chat', {signal: AbortSignal.timeout(1000)})
+      .then(response => response.ok).catch(() => false);
+    if (!await hostedChatAvailable) return;
+    const entries = matchupEntries(turn.answer.related);
+    const context = turn.matchupContexts?.get(matchupContextKey(entry.game));
+    const reply = buildConversationalReply({ answer: turn.answer, entry, entries, context });
+    if (reply.bullets.length < 3) return;
+    const response = await fetch('/api/verdict-chat', {
+      method: 'POST', headers: {'content-type':'application/json'}, signal: AbortSignal.timeout(3300),
+      body: JSON.stringify({ question: turn.question, history, verdict: reply.lead, quote: reply.price, facts: reply.bullets }),
+    });
+    if (!response.ok) return;
+    const { order } = await response.json();
+    if (!Array.isArray(order)) return;
+    const indexes = [...new Set(order)].filter(index => Number.isInteger(index) && reply.bullets[index]);
+    if (indexes.length >= 3) turn.hostedReply = { ...reply, bullets: [...indexes, ...reply.bullets.keys()].filter((index, i, all) => all.indexOf(index) === i).map(index => reply.bullets[index]) };
+  } catch { /* Keep the locally generated reply when the provider is unavailable. */ }
+}
+
+let hostedChatAvailable;
+
 function chatReply(turn) {
   const { answer } = turn;
-  if (turn.researchStage || !answer) return renderStatusBubble(turn.researchStage || 'Checking live prices…');
+  const progress = (turn.progress ?? []).map(renderStatusBubble).join('');
+  if (turn.researchStage || !answer) return progress || renderStatusBubble('Checking live prices…');
   const entries = matchupEntries(answer.related ?? []);
   const entry = entries[0] || null;
   const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
-  const reply = buildConversationalReply({ answer, entry, entries, context });
+  const reply = { ...(turn.hostedReply ?? buildConversationalReply({ answer, entry, entries, context })) };
+  const marketChance = entry && entries.length === 1 ? liveConsensus(entry.market, entry.option.id, turn.books ?? [], entry.game) : null;
+  if (Number.isFinite(marketChance)) reply.price += ` Market consensus ${asPercent(marketChance, 1)}.`;
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
-  return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}`;
+  return `${progress}${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}${practiceCards(turn, entries)}`;
 }
 
 function chatTurn(turn) {
@@ -738,20 +793,28 @@ function chatNote() {
   return available ? `Live prices in ${available} ${available === 1 ? 'sport' : 'sports'}` : 'Sportsbook odds';
 }
 
+function slateOpener() {
+  const now = Date.now();
+  const nextGame = researchData(allSports).games.find(game => !game.inPlay && Date.parse(game.startsAt) > now);
+  return nextGame ? `${nextGame.away.name} at ${nextGame.home.name} is on the board. Ask about the matchup, a player prop, or tonight’s slate.`
+    : 'Ask about today’s slate, a matchup, or a player prop.';
+}
+
 function research() {
   return `<section class="panel chat-view" aria-labelledby="chat-title">
     <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Verdict conversation">
       ${state.chat.length ? '' : `<div class="chat-empty">
-        <p class="chat-reply">What are we looking at today?</p>
+        <p class="chat-reply" id="chat-opener">${e(slateOpener())}</p>
       </div>`}
       <div class="chat-log" id="chat-log" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">${state.chat.map(chatTurn).join('')}</div>
     </div>
     <div class="chat-dock">
+      <button type="button" class="button compact chat-jump" data-action="chat-jump" aria-label="Scroll to latest message" hidden>↓</button>
       <div class="chat-suggestions" id="chat-suggestions" role="group" aria-label="Reply suggestions">${renderReplyPills(currentReplyPills())}</div>
     <form class="chat-composer" id="research-form">
       <label class="chat-sr-only" for="research-question">Message Verdict</label>
       <div class="chat-input-row">
-        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Ask for a play, or type a bet…">${e(state.draft)}</textarea>
+        <textarea id="research-question" name="question" rows="1" required maxlength="300" enterkeyhint="send" placeholder="Ask anything…">${e(state.draft)}</textarea>
         <button class="button primary chat-send" type="submit" aria-label="Send message" title="Send message" ${state.draft.trim() ? '' : 'disabled'}>${icon('send')}</button>
       </div>
     </form>
@@ -762,7 +825,51 @@ function research() {
 function scrollChat() {
   const thread = $app.querySelector('#chat-thread');
   if (thread) thread.scrollTop = thread.scrollHeight;
+  updateChatJump(thread);
 }
+
+function updateChatJump(thread) {
+  const button = $app.querySelector('.chat-jump');
+  if (thread && button) button.hidden = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+}
+
+document.addEventListener('scroll', event => {
+  if (event.target.id === 'chat-thread') updateChatJump(event.target);
+}, { capture: true, passive: true });
+
+let practiceHold;
+function cancelPracticeHold() {
+  clearTimeout(practiceHold);
+  practiceHold = null;
+}
+function addPracticePick(button) {
+  const turn = state.chat.find(item => button.closest('[id^="chat-reply-"]')?.id === `chat-reply-${item.id}`);
+  const entry = matchupEntries(turn?.answer?.related).find(item => priceCheckKey(item) === button.dataset.practiceKey);
+  if (!entry || entry.game.inPlay || !(Date.parse(entry.game.startsAt) > Date.now())
+    || !isPlayableOdds(entry.best.odds) || button.disabled) return;
+  const { game, market, option, best } = entry;
+  practiceSlip.set(button.dataset.practiceKey, { matchup: `${game.away.name} at ${game.home.name}`,
+    startsAt:game.startsAt, market:market.label, pick:option.label, odds:best.odds, book:best.book.name, stake:practiceStake });
+  if (practiceSlip.size > 50) practiceSlip.delete(practiceSlip.keys().next().value);
+  try { localStorage.setItem(practiceStorageKey, JSON.stringify([...practiceSlip])); } catch { /* Keep the slip in this session. */ }
+  button.textContent = 'Added to practice slip';
+  button.disabled = true;
+}
+document.addEventListener('pointerdown', event => {
+  const button = event.target.closest?.('[data-practice-key]');
+  if (!button || event.button !== 0) return;
+  cancelPracticeHold();
+  practiceHold = setTimeout(() => {
+    if (button.isConnected) addPracticePick(button);
+  }, 650);
+});
+for (const name of ['pointerup', 'pointercancel', 'scroll', 'contextmenu']) {
+  document.addEventListener(name, cancelPracticeHold, {capture:true, passive:true});
+}
+document.addEventListener('pointerout', event => {
+  const button = event.target.closest?.('[data-practice-key]');
+  if (button && !button.contains(event.relatedTarget)) cancelPracticeHold();
+});
 
 function resizeComposer(input) {
   if (!input?.style || CSS.supports?.('field-sizing', 'content')) return;
@@ -800,6 +907,7 @@ function updateChatReply(turn) {
   if (focusedControl) reply.querySelector(focusedControl)?.focus({ preventScroll: true });
   updateReplyPills();
   if (nearBottom && !panels.some(details => details.open)) scrollChat();
+  else updateChatJump(thread);
 }
 
 function rememberChatDisclosure(turn, details) {
@@ -1369,6 +1477,8 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
   const priority = [...new Set([...interpretation.sports, ...researchScope(query), state.sport])];
   const turn = { id: ++state.nextMessageId, question: clean, answer: null, snapshot: null, priority, researchStage: 'Checking live odds…', followUp };
   const offline = answerWithoutOdds(query, prior?.answer, interpretation);
+  turn.progress = offline ? [] : ['Checking the current lines…'];
+  const history = state.chat.slice(-3).map(item => ({ question: item.question, answer: (item.answer?.summary || '').slice(0, 250) }));
   const forecast = !offline && !interpretation.ambiguity?.length && isForecastQuestion(query);
   const pending = !offline && !interpretation.ambiguity?.length ? refreshResearchSources(priority) : null;
   if (pending || prior?.ready || forecast) {
@@ -1415,8 +1525,10 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
       .map(({ game }) => [matchupContextKey(game), game])).values()];
     if (games.length) {
       turn.researchStage = 'Checking team form and injuries…';
+      turn.progress.push(turn.researchStage);
       updateChatReply(turn);
       await Promise.allSettled(games.slice(0, 8).map(game => refreshMatchupContext(turn, game)));
+      await enhanceChatReply(turn, matchupEntries(turn.answer?.related)[0], history);
     }
   } catch (error) {
     console.warn('Verdict research failed', error.message);
@@ -1820,6 +1932,8 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.action === 'chat-jump') { scrollChat(); return; }
+  if (button.dataset.practiceKey) { if (event.detail === 0) addPracticePick(button); return; }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
 if (button.dataset.playsFilter && state.page === 'odds') {
     state.playsOnly = button.dataset.playsFilter === 'plays';

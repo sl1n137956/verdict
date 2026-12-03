@@ -541,7 +541,7 @@ test('the odds board shows game lines and chat still searches player props', () 
   assert.match(worker, /playerProps\.loadPlayerProps/);
   assert.match(worker, /playerProps\.loadPlayerGameLog/);
   const chat = readFileSync(new URL('../dist/chat-reply.js', import.meta.url), 'utf8');
-  assert.equal(chat.includes('Show more'), false);
+  assert.match(chat, /const fold = id != null/);
   assert.match(chat, /Best player prop/);
 });
 

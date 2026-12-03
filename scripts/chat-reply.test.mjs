@@ -93,10 +93,11 @@ test('game replies are conversational bubbles with real matchup bullets and a sh
   assert.match(html, /<strong>Injuries:<\/strong> Travis Kelce is questionable \(knee\)\./);
   assert.match(html, /<strong>Main risk:<\/strong>/);
   assert.match(html, /class="chat-reply chat-bubble"/);
-  assert.equal(html.includes('Show more'), false);
-  assert.equal(html.includes('Show less'), false);
+  assert.match(html, /data-chat-details="4"/);
+  assert.match(html, /Show more/);
+  assert.match(html, /Show less/);
   assert.equal(html.includes('chat-more'), false);
-  assert.equal(open.includes('Show more'), false);
+  assert.match(open, /data-chat-details="4" open/);
   assert.match(html, /W 27–20 vs Raiders/);
   assert.equal(html.includes('matchup-card'), false);
   assert.equal(html.includes('research-pick'), false);

@@ -379,14 +379,17 @@ export function renderStatusBubble(label) {
   return `<div class="chat-reply chat-bubble chat-status" role="status"><p class="chat-reply-text">${escape(text)}</p></div>`;
 }
 
-export function renderConversationalReply(reply) {
+export function renderConversationalReply(reply, { id, open = false } = {}) {
   const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
-  const list = bullets.length
-    ? `<ul class="chat-reply-points">${bullets.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
+  const bulletList = rows => rows.length
+    ? `<ul class="chat-reply-points">${rows.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
     : '';
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
   const price = reply?.price ? ` <span class="chat-reply-price">${escape(reply.price)}</span>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${list}${close}</div>`;
+  const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
+  const extra = fold ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
+    <summary><span>Show more</span><span>Show less</span></summary>${bulletList(bullets.slice(3))}${close}</details>` : '';
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${bulletList(fold ? bullets.slice(0, 3) : bullets)}${fold ? extra : close}</div>`;
 }
 
 const STARTERS = [
@@ -439,7 +442,7 @@ export function replySuggestions({ empty = false, entry = null } = {}) {
 export function parseReplyFollowUp(question) {
   const query = String(question ?? '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
   if (/^is .+ still live\b/.test(query)) return 'live';
-  if (/^risk vs reward\b/.test(query)) return 'risk';
+  if (/^(?:risk vs reward\b|explain(?: that| it| why)?[.!?]*$|why[.!?]*$)/.test(query)) return 'risk';
   if (/^injuries\b/.test(query) || /^check injuries\b/.test(query)) return 'injuries';
   if (/^all ideas\b/.test(query)) return 'ideas';
   return null;
