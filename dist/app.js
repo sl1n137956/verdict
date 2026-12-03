@@ -148,6 +148,8 @@ function refreshView(sport) {
   if (state.page === 'odds') rankedSlate = null;
   if (focus?.id === 'odds-team-search' && state.page === 'odds') {
     clearTimeout(refreshOddsMatches.timer);
+    const status = $app.querySelector('.feed-status');
+    if (status) status.outerHTML = feedStatus(slateSports());
     refreshOddsMatches.timer = setTimeout(refreshOddsMatches, 95);
     return;
   }
@@ -229,16 +231,23 @@ async function pumpModelQueue() {
 }
 
 function feedStatus(sports) {
-  const latest = [...sports.map(sport => state.board.get(sport)?.fetchedAt), state.directPredictions?.fetchedAt]
-    .filter(Boolean).sort().at(-1);
-  const timestamp = new Date(latest ?? NaN);
-  const valid = Number.isFinite(timestamp.valueOf());
-  const delayed = valid && Date.now() - timestamp.valueOf() > 5 * 60_000;
+  const latest = sports.reduce((time, sport) => {
+    const fetched = Date.parse(state.board.get(sport)?.fetchedAt);
+    return Number.isFinite(fetched) ? Math.max(time, fetched) : time;
+  }, -Infinity);
+  const valid = Number.isFinite(latest);
+  const delayed = valid && Date.now() - latest > 5 * 60_000;
+  const failed = new Set(sports.filter(sport => state.errors.has(sport)));
   const pending = oddsRefreshPending();
-  const label = valid ? delayed ? 'Delayed odds' : 'Odds feeds' : pending ? 'Loading odds' : 'Odds unavailable';
-  const update = valid ? `${dateLabel.format(timestamp)}, ${timeLabel.format(timestamp)} ET` : '';
-  return `<div class="feed-status"><span class="status ${valid && !delayed ? 'is-live' : ''}">${label}</span>
-    ${update ? `<time datetime="${e(timestamp.toISOString())}">${e(update)}</time>` : ''}
+  let label = valid ? delayed ? 'Odds delayed' : 'Odds feeds' : pending ? 'Loading odds' : 'Odds unavailable';
+  if (failed.size === sports.length && failed.size) label = valid ? 'Showing saved odds' : 'Odds unavailable';
+  else if (failed.size) label = 'Some odds feeds unavailable';
+
+  const unavailable = SPORTS.filter(sport => failed.has(sport.id)).map(sport => sport.label).join(', ');
+  const update = valid ? `${dateLabel.format(latest)}, ${timeLabel.format(latest)} ET` : '';
+  return `<div class="feed-status"><span class="status ${valid && !delayed && !failed.size ? 'is-live' : ''}">${label}</span>
+    ${update ? `<time datetime="${new Date(latest).toISOString()}">Latest board fetch ${e(update)}</time>` : ''}
+    ${unavailable ? `<span>Couldn’t refresh ${e(unavailable)}</span>` : ''}
     <button class="button subtle compact" data-action="about">Sources</button></div>`;
 }
 
@@ -311,7 +320,7 @@ function oddsGameCard(game, play) {
   const count = game.bookIds?.length ?? 0;
   const coverage = draw ? `Draw ${draw} · ` : '';
   const marketLabel = coverage + (signal.source === 'Sportsbook consensus' || (!signal.source && count)
-    ? `${count} ${count === 1 ? 'book' : 'books'}` : signal.source || 'Odds not posted');
+    ? `${count} ${count === 1 ? 'book' : 'books'}` : signal.source || (state.errors.has(game.sport) ? 'Odds feed unavailable' : 'Odds not posted'));
   const records = ['away', 'home'].flatMap(side => {
     const team = fresh ? lookup.context?.teams?.find(item => item.requestedSide === side) : null;
     const record = game[side].record ?? team?.records?.find(item => item.label === 'Overall')?.summary;

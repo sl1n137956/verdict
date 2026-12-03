@@ -16,6 +16,8 @@ const SHORT_BOOKS = [
   [/bet\s*rivers/i, 'BR'],
   [/cloudbet/i, 'Cloud'],
   [/bet\s*online/i, 'BOL'],
+  [/^bet105$/i, 'bet105'],
+  [/^betopenly$/i, 'BetOpenly'],
 ];
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
