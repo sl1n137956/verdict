@@ -5,7 +5,7 @@ import { readComparison, comparisonRows, comparisonCsv, renderComparison, render
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
 import { gamesForQuestion, resolveQuestionDay } from './local-day.js';
-import { quoteAgeForBookName, quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
+import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
@@ -302,14 +302,13 @@ function oddsGameCard(game, play) {
   const partsFor = side => {
     const book = signal.prices[side];
     if (!book) return [];
-    const age = quoteAgeHtml(quoteAgeForBookName(game, book.book, books));
-    return [{ text: formatOdds(book.odds), label: `${book.book} ${formatOdds(book.odds)}`, age }];
+    return [{ text: formatOdds(book.odds), label: `${book.book} ${formatOdds(book.odds)}` }];
   };
   const rows = ['away', 'home'].map(side => {
     const team = game[side];
     const parts = partsFor(side);
     const description = parts.map(({ label }) => label).join(' / ');
-    const prices = parts.map((part) => `<span class="odds-price-wrap"><span class="odds-team-price${parts.length === 2 ? ' is-paired' : ''}">${e(part.text)}</span>${part.age}</span>`).join('');
+    const prices = parts.map((part) => `<span class="odds-price-wrap"><span class="odds-team-price${parts.length === 2 ? ' is-paired' : ''}">${e(part.text)}</span></span>`).join('');
     return `<span class="odds-game-team">${teamMark(team)}<strong>${e(team.name)}</strong>
       ${parts.length ? `<span class="odds-price-group" title="${e(description)}" aria-label="${e(description)}">${prices}</span>` : ''}</span>`;
   }).join('');
@@ -341,13 +340,10 @@ function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded,
   const move = pricesMoved(game, state.oddsMoves, play?.type === 'moneyline' ? play.side : undefined);
   const time = Date.parse(game.startsAt);
   const start = Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '';
-  const draftKings = (state.board.get(game.sport)?.books || []).find((book) => book.id === 'draftkings' || /draft\s*kings/i.test(book.name))
-    || { id: 'draftkings', name: 'DraftKings' };
-  const playAge = play ? quoteAgeHtml(quoteAgeForGame(game, draftKings)) : '';
   return `<button type="button" class="odds-game-card" data-game="${e(slateGameKey(game))}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
-    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong> ${e(play.option.label)} · ${e(formatOdds(play.odds))} ${playAge || '<small>DraftKings</small>'}</span>` : ''}
+    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong> ${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>DraftKings</small></span>` : ''}
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
     ${play?.reason || play?.playableText ? `<span class="odds-model-reason">${e([play.reason, play.playableText].filter(Boolean).join(' · '))}</span>` : ''}
     ${move ? `<span class="odds-price-move">DraftKings moved · ${e(move)}</span>` : ''}
