@@ -44,7 +44,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scroll-padding: 15px;
+  scroll-padding: 18px 15px 28px;
 }
 
 .chat-thread:focus-visible { outline-offset: -4px; }
@@ -53,7 +53,7 @@
 .chat-log {
   width: min(100%, 800px);
   margin-inline: auto;
-  padding: 20px clamp(14px, 3vw, 31px);
+  padding: 20px clamp(14px, 3vw, 31px) 28px;
 }
 
 .chat-empty,
@@ -69,27 +69,49 @@
 .chat-log:not(:empty) { gap: 20px; }
 .chat-log:empty { padding: 0; }
 
-.chat-suggestions {
+.chat-dock {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px clamp(12px, 2.4vw, 23px) 12px;
+  overflow: hidden;
+  border-top: 1px solid rgba(125,211,252,.14);
+  background: #101c30;
 }
 
-.chat-suggestions .prompt {
-  width: auto;
+.chat-suggestions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 800px;
+  width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 1px 1px 2px;
+}
+
+.chat-suggestions::-webkit-scrollbar { display: none; }
+
+.chat-pill {
+  flex: none;
+  max-width: none;
   min-height: 34px;
-  max-width: 100%;
-  padding: 7px 14px;
+  padding: 7px 12px;
+  border: 1px solid rgba(141,201,255,.32);
   border-radius: 999px;
-  white-space: normal;
-  text-align: left;
-  background: rgba(59,130,246,.12);
-  border-color: rgba(59,130,246,.3);
-  color: var(--acc-hi);
+  background: rgba(37,99,235,.16);
+  color: #d7e8ff;
+  font: 600 .82rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  white-space: nowrap;
   box-shadow: 0 1px 0 rgba(255,255,255,.05) inset;
 }
 
-.chat-suggestions .prompt:hover { background: var(--accent-soft); }
+.chat-pill:hover { background: rgba(59,130,246,.28); color: #fff; }
 
 .chat-turn {
   display: flex;
@@ -120,17 +142,45 @@
 }
 
 .chat-incoming {
-  width: fit-content;
+  width: min(100%, 640px);
   min-width: 0;
-  max-width: min(93%, 690px);
+  max-width: min(100%, 640px);
+}
+
+.chat-incoming .chat-reply {
+  width: 100%;
 }
 
 .chat-reply {
   max-width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(141,201,255,.22);
   border-radius: 18px 18px 18px 6px;
-  background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(12,21,38,.35));
+  background: linear-gradient(180deg, #1a447f, #14325f);
+  color: #f4f8ff;
 }
+
+.chat-reply-lead { margin: 0; }
+.chat-reply-lead strong { font-weight: 750; letter-spacing: -.01em; }
+.chat-reply-price { color: rgba(226,236,252,.78); font-weight: 500; }
+.chat-reply-close { margin: 10px 0 0; color: rgba(244,248,255,.92); }
+.chat-incoming .chat-reply.chat-status { width: fit-content; color: #d7e6ff; }
+
+.chat-more-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #9ec9ff;
+  font: 700 .82rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.chat-more-toggle:hover { color: #fff; }
+.chat-more { display: grid; gap: 6px; margin-top: 4px; color: rgba(244,248,255,.9); font-size: .92rem; }
+.chat-more[hidden] { display: none; }
+.chat-more p { margin: 0; }
 
 .chat-reply-text { white-space: pre-wrap; }
 .chat-key-point { margin-top: 6px; color: var(--accent); }
@@ -170,9 +220,11 @@
 .chat-reply-points {
   display: grid;
   gap: 7px;
-  margin: 9px 0 0;
-  padding-left: 20px;
+  margin: 10px 0 0;
+  padding-left: 18px;
 }
+
+.chat-reply-points strong { font-weight: 750; }
 
 .chat-reply-points li::marker { color: var(--accent); }
 
@@ -235,8 +287,8 @@
 }
 
 .chat-composer {
-  padding: 8px clamp(12px, 2.4vw, 23px) 12px;
-  background: var(--surface);
+  padding: 0;
+  background: transparent;
 }
 
 .chat-input-row {
@@ -313,10 +365,12 @@
     min-height: 325px;
     border-radius: 20px;
   }
-  .chat-empty, .chat-log { padding: 16px 12px; }
+  .chat-empty, .chat-log { padding: 16px 12px 22px; }
   .chat-log:not(:empty) { gap: 17px; }
-  .chat-composer { padding: 7px 8px 9px; }
+  .chat-dock { padding: 8px 8px max(9px, env(safe-area-inset-bottom)); }
+  .chat-composer { padding: 0; }
   .chat-outgoing, .chat-reply { padding: 9px 12px; }
+  .chat-view { overflow: hidden; }
 }
 
 @media (max-width: 560px) and (max-height: 520px) {

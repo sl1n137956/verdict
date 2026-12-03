@@ -1,0 +1,448 @@
+/** Conversational Verdict chat bubbles and the reply pills above the composer. */
+
+import { formatOdds } from './engine.js';
+
+const SHOPPING = /no-?vig|vigorish|\bvig\b|de-?vig|devig|overround|break-?even|comparable books|other books|sportsbooks?|compare books|qualifying price|playable down to|cents of room|\bbet line\b|book comparison|market estimate|margin is removed|book shopping|what price would qualify/i;
+
+const MULTI_WORD_NICKS = ['trail blazers', 'red sox', 'white sox', 'blue jays', 'maple leafs', 'blue jackets', 'golden knights', 'red wings', 'red bulls'];
+
+const kickoffClock = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short',
+});
+
+const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+
+export function shoppingBoilerplate(text) {
+  return SHOPPING.test(String(text ?? ''));
+}
+
+function cleanText(text) {
+  const sentences = String(text ?? '').split(/(?<=[.!?])\s+/).map(part => part.trim()).filter(Boolean);
+  const kept = sentences.filter(sentence => sentence && !shoppingBoilerplate(sentence));
+  return kept.join(' ').trim();
+}
+
+export function shortTeam(name) {
+  const text = String(name ?? '').trim();
+  const lower = text.toLowerCase();
+  const multi = MULTI_WORD_NICKS.find(suffix => lower.endsWith(suffix));
+  if (multi) {
+    const nick = text.slice(text.length - multi.length);
+    return nick.replace(/\b[a-z]/g, letter => letter.toUpperCase());
+  }
+  return text.split(/\s+/).filter(Boolean).at(-1) || text;
+}
+
+function formatPct(percent) {
+  const rounded = Math.round(percent * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function isLean(answer) {
+  return answer?.lean !== false;
+}
+
+function modelChance(answer, entry) {
+  const reason = `${entry?.reason || ''} ${answer?.reason || ''}`;
+  if (/requested draftkings side/i.test(reason)) return null;
+  const value = Number(entry?.modelProbability ?? answer?.modelProbability);
+  return Number.isFinite(value) && value > 0.02 && value < 0.98 ? value : null;
+}
+
+function draftKingsOdds(entry) {
+  const odds = entry?.option?.odds || {};
+  const direct = Number(odds.draftkings ?? odds.dk);
+  if (Number.isFinite(direct) && Math.abs(direct) >= 100) return direct;
+  const book = entry?.best?.book;
+  const posted = Number(entry?.best?.odds);
+  if (book && (book.id === 'draftkings' || book.id === 'dk' || /draft\s*kings/i.test(book.name || ''))
+    && Number.isFinite(posted) && Math.abs(posted) >= 100) return posted;
+  return null;
+}
+
+function postedPrice(entry) {
+  const draftKings = draftKingsOdds(entry);
+  if (draftKings != null) return { name: 'DraftKings', odds: draftKings };
+  const book = entry?.best?.book;
+  const odds = Number(entry?.best?.odds);
+  if (book?.name && Number.isFinite(odds) && Math.abs(odds) >= 100) return { name: book.name, odds };
+  return null;
+}
+
+function priceClause(entry) {
+  const posted = postedPrice(entry);
+  if (!posted) return '';
+  const label = formatOdds(posted.odds);
+  if (label === '–') return '';
+  const type = entry?.market?.type;
+  if (posted.name === 'DraftKings' && (type === 'total' || type === 'player-prop')) return `DraftKings has it at ${label}.`;
+  return `${posted.name} has ${label}.`;
+}
+
+export function selectionTitle(entry) {
+  const game = entry?.game;
+  const market = entry?.market;
+  const option = entry?.option;
+  const type = market?.type;
+  if (type === 'player-prop') {
+    const player = String(market?.player || '').trim();
+    const side = option?.id === 'under' ? 'Under' : 'Over';
+    const line = option?.line ?? market?.line;
+    const stat = market?.stat ? ` ${market.stat}` : '';
+    const named = player ? `${player} ${side} ${line ?? ''}${stat}` : (option?.label || 'This prop');
+    return named.replace(/\s+/g, ' ').trim();
+  }
+  if (type === 'total') {
+    const side = option?.id === 'under' ? 'Under' : 'Over';
+    const line = option?.line ?? market?.line;
+    return Number.isFinite(Number(line)) ? `${side} ${Number(line)}` : (option?.label || 'The total');
+  }
+  const team = option?.id === 'home' ? game?.home?.name : option?.id === 'away' ? game?.away?.name : '';
+  const short = shortTeam(team || option?.label || '');
+  if (type === 'spread') {
+    const raw = Number(option?.line ?? (option?.id === 'home' ? -Number(market?.line) : market?.line));
+    if (Number.isFinite(raw)) return `${short} ${raw > 0 ? `+${raw}` : raw}`;
+    return short;
+  }
+  return short ? `${short} ML` : (option?.label || 'This side');
+}
+
+function takeaway(title, probability, lean) {
+  const name = String(title || 'This side').replace(/[.]+$/, '');
+  if (!Number.isFinite(probability)) return lean ? `${name} is a lean.` : `${name} is the play.`;
+  const pct = probability * 100;
+  if (!lean) return `${name} is the play at ${formatPct(pct)}%.`;
+  if (pct < 55.2) return `${name} is a thin lean, around ${Math.round(pct)}%.`;
+  if (pct < 60) return `${name} is a modest lean at ${formatPct(pct)}%.`;
+  return `${name} is a lean at ${formatPct(pct)}%.`;
+}
+
+function teamDetail(context, game, side) {
+  const teams = context?.teams || [];
+  return teams.find(team => (team.requestedSide ?? team.side) === side)
+    || teams.find(team => team.name && team.name === game?.[side]?.name)
+    || null;
+}
+
+function recordSummary(team, label) {
+  const summary = team?.records?.find(record => record.label === label)?.summary;
+  return typeof summary === 'string' && /^\d{1,3}-\d{1,3}(?:-\d{1,3})?$/.test(summary) ? summary : '';
+}
+
+function scoredRecent(team) {
+  return (team?.recent || []).filter(game =>
+    ['W', 'L', 'T'].includes(game?.result)
+    && Number.isFinite(Number(game.scoreFor))
+    && Number.isFinite(Number(game.scoreAgainst)));
+}
+
+function formClause(team, gameName) {
+  const recent = scoredRecent(team);
+  if (!recent.length) return '';
+  const wins = recent.filter(game => game.result === 'W').length;
+  const losses = recent.filter(game => game.result === 'L').length;
+  const ties = recent.filter(game => game.result === 'T').length;
+  const record = ties ? `${wins}–${losses}–${ties}` : `${wins}–${losses}`;
+  const name = shortTeam(team?.shortName || team?.name || gameName);
+  if (recent.length === 1) {
+    const verb = recent[0].result === 'W' ? 'won' : recent[0].result === 'L' ? 'lost' : 'tied';
+    return `${name} ${verb} their last game`;
+  }
+  return `${name} went ${record} in the last ${recent.length}`;
+}
+
+function injuryItems(context) {
+  return (context?.notes || []).filter(note => note?.type === 'injury' && note.title).map(note => {
+    const pieces = String(note.title).split(' · ');
+    const status = pieces.length > 1 ? pieces.at(-1).trim() : '';
+    const player = (pieces.length > 1 ? pieces.slice(0, -1).join(' · ') : note.title).trim();
+    return {
+      player,
+      status,
+      team: note.team || '',
+      detail: note.detail || '',
+    };
+  }).filter(item => item.player);
+}
+
+function injuryPhrase(item) {
+  const status = item.status ? item.status.toLowerCase() : 'listed';
+  const detail = item.detail ? ` (${item.detail})` : '';
+  return `${item.player} is ${status}${detail}`;
+}
+
+function whenLabel(game) {
+  const date = new Date(game?.startsAt ?? NaN);
+  if (!Number.isFinite(date.valueOf())) return '';
+  if (game?.inPlay) return 'This game is live.';
+  const sport = game?.sport;
+  const word = sport === 'nfl' || sport === 'ncaaf' ? 'Kickoff'
+    : sport === 'mlb' ? 'First pitch'
+      : sport === 'nhl' ? 'Puck drop'
+        : 'Tip-off';
+  return `${word} is ${kickoffClock.format(date)}.`;
+}
+
+function callLine(answer) {
+  return isLean(answer) ? 'The spot is a lean, not a strict play.' : 'The spot is playable.';
+}
+
+function riskLine(answer, injuries, alreadyListed = false) {
+  const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
+  if (notable && !alreadyListed) return `${injuryPhrase(notable)}, which can swing this side.`;
+  if (isLean(answer)) return 'It did not clear the strict Bet bar, so the call stays a lean.';
+  return 'It cleared the strict Bet bar on the posted line.';
+}
+
+function starterLine(context, player) {
+  const needle = String(player || '').trim().toLowerCase();
+  if (needle.length < 3) return '';
+  for (const note of context?.notes || []) {
+    if (note?.type !== 'lineup' || !note.detail) continue;
+    const names = note.detail.split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
+    const listed = names.some(name => name === needle || name.endsWith(` ${needle}`) || needle.endsWith(name));
+    if (listed) {
+      const team = note.team ? `${note.team} ` : '';
+      return `ESPN lists ${player} among the ${team}starters.`;
+    }
+  }
+  return '';
+}
+
+function playerInjury(injuries, player) {
+  const needle = String(player || '').trim().toLowerCase();
+  if (!needle) return null;
+  return injuries.find(item => item.player.toLowerCase() === needle || item.player.toLowerCase().endsWith(` ${needle}`)) || null;
+}
+
+function matchupLine(entry) {
+  const away = entry.game.away.name;
+  const home = entry.game.home.name;
+  const type = entry.market?.type;
+  const market = type === 'moneyline' ? 'moneyline'
+    : type === 'spread' ? 'spread'
+      : type === 'total' ? 'total'
+        : type === 'player-prop' ? `${entry.market.player || 'player'} prop`
+          : 'line';
+  return `${away} at ${home}, ${market}.`;
+}
+
+function homeRoadLine(entry, context) {
+  const away = teamDetail(context, entry.game, 'away');
+  const home = teamDetail(context, entry.game, 'home');
+  const awayRoad = recordSummary(away, 'Away');
+  const homeHome = recordSummary(home, 'Home');
+  const parts = [];
+  if (awayRoad) parts.push(`${shortTeam(away?.name || entry.game.away.name)} are ${awayRoad} on the road`);
+  if (homeHome) parts.push(`${shortTeam(home?.name || entry.game.home.name)} are ${homeHome} at home`);
+  return parts.length ? `${parts.join('. ')}.` : '';
+}
+
+function formLine(entry, context) {
+  const away = teamDetail(context, entry.game, 'away');
+  const home = teamDetail(context, entry.game, 'home');
+  const parts = [
+    formClause(away, entry.game.away.name),
+    formClause(home, entry.game.home.name),
+  ].filter(Boolean);
+  return parts.length ? `${parts.join('. ')}.` : '';
+}
+
+function injuryLine(context, injuries) {
+  if (!context || context.matched === false) return 'ESPN injury reports are not available for this matchup.';
+  if (context.detailsAvailable === false && !injuries.length) return 'ESPN injury reports are not available for this matchup.';
+  if (!injuries.length) return 'ESPN lists no current injuries for these teams.';
+  return `${injuries.slice(0, 3).map(injuryPhrase).join('. ')}.`;
+}
+
+function recentLog(team, gameName) {
+  const recent = scoredRecent(team);
+  if (!recent.length) return '';
+  const name = shortTeam(team?.name || gameName);
+  const games = recent.slice(0, 5).map(game => {
+    const place = game.side === 'away' ? 'at' : 'vs';
+    return `${game.result} ${game.scoreFor}–${game.scoreAgainst} ${place} ${game.opponent}`;
+  });
+  const count = recent.length === 1 ? 'game' : String(recent.length);
+  return `${name} last ${count}: ${games.join(', ')}.`;
+}
+
+function otherLegLine(entry) {
+  const posted = postedPrice(entry);
+  const chance = modelChance({}, entry);
+  const price = posted ? `${posted.name} ${formatOdds(posted.odds)}` : 'no posted price';
+  const model = chance == null ? '' : `, model ${formatPct(chance * 100)}%`;
+  return `${selectionTitle(entry)} · ${price}${model}.`;
+}
+
+function propReply(entry, entries, answer, context) {
+  const injuries = injuryItems(context);
+  const player = entry.market?.player || '';
+  const hurt = playerInjury(injuries, player);
+  const volume = starterLine(context, player);
+  const bullets = [];
+  if (volume) bullets.push({ head: 'Volume / Role', text: volume });
+  bullets.push({ head: 'Matchup', text: matchupLine(entry) });
+  bullets.push({ head: 'Main risk', text: hurt ? `${injuryPhrase(hurt)}, which can swing the prop.` : riskLine(answer, []) });
+  const tonight = whenLabel(entry.game);
+  if (tonight) bullets.push({ head: 'Tonight', text: tonight });
+  const others = injuries.filter(item => item !== hurt).slice(0, 4);
+  const more = [
+    ...[teamDetail(context, entry.game, 'away'), teamDetail(context, entry.game, 'home')]
+      .map(team => team ? recentLog(team, team.name) : '')
+      .filter(Boolean)
+      .map(line => `Team scores, not a player log: ${line}`),
+    others.length ? `Other injuries: ${others.map(injuryPhrase).join('. ')}.` : '',
+    context?.event?.venue ? `Venue: ${context.event.venue}.` : '',
+    ...(entries.slice(1, 4).map(otherLegLine)),
+  ].map(cleanText).filter(Boolean);
+  const closeBits = [
+    hurt ? `${injuryPhrase(hurt)}.` : '',
+    callLine(answer),
+  ].filter(Boolean);
+  return {
+    lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
+    price: priceClause(entry),
+    bullets: bullets.slice(0, 5),
+    close: closeBits.join(' '),
+    more,
+  };
+}
+
+function gameReply(entry, entries, answer, context) {
+  const injuries = context ? injuryItems(context) : [];
+  const bullets = [{ head: 'Matchup', text: matchupLine(entry) }];
+  const form = context ? formLine(entry, context) : '';
+  const splits = context ? homeRoadLine(entry, context) : '';
+  if (form) bullets.push({ head: 'Form', text: form });
+  if (splits) bullets.push({ head: 'Home/Road', text: splits });
+  if (context) bullets.push({ head: 'Injuries', text: injuryLine(context, injuries) });
+  bullets.push({ head: 'Main risk', text: riskLine(answer, injuries, true) });
+  const away = teamDetail(context, entry.game, 'away');
+  const home = teamDetail(context, entry.game, 'home');
+  const more = [
+    recentLog(away, entry.game.away.name),
+    recentLog(home, entry.game.home.name),
+    injuries.length > 3 ? `Also listed: ${injuries.slice(3).map(injuryPhrase).join('. ')}.` : '',
+    context?.event?.venue ? `Venue: ${context.event.venue}.` : '',
+    ...(context?.notes || []).filter(note => note?.type === 'news' && note.title).slice(0, 2).map(note => note.title),
+    entries.length > 1 ? `Also ranked: ${entries.slice(1, 4).map(otherLegLine).join(' ')}` : '',
+  ].map(cleanText).filter(Boolean);
+  const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
+  const close = [notable ? `${injuryPhrase(notable)}.` : '', whenLabel(entry.game), callLine(answer)].filter(Boolean).join(' ');
+  return {
+    lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
+    price: priceClause(entry),
+    bullets: bullets.slice(0, 5),
+    close,
+    more,
+  };
+}
+
+function fallbackReply(answer) {
+  const lead = cleanText(answer?.summary || answer?.title || '') || 'I could not match that to a posted line.';
+  const more = [answer?.note, ...(Array.isArray(answer?.points) ? answer.points : [])]
+    .map(cleanText)
+    .filter(line => line && line !== lead);
+  return { lead, price: '', bullets: [], close: '', more: [...new Set(more)] };
+}
+
+export function buildConversationalReply({ answer = {}, entry = null, entries = [], context = null } = {}) {
+  const list = (entries?.length ? entries : entry ? [entry] : []).filter(item => item?.game && item?.market && item?.option);
+  const primary = list[0] || null;
+  if (!primary?.game?.away?.name || !primary?.game?.home?.name) return fallbackReply(answer);
+  if (answer?.ticket && list.length > 1) {
+    const reply = gameReply(primary, list, answer, context);
+    return {
+      ...reply,
+      lead: takeaway(`${list.length}-leg parlay`, null, isLean(answer)),
+      price: '',
+      close: 'Every leg has to hit. ' + callLine(answer),
+    };
+  }
+  if (primary.market?.type === 'player-prop') return propReply(primary, list, answer, context);
+  return gameReply(primary, list, answer, context);
+}
+
+export function renderStatusBubble(label) {
+  const text = String(label || 'Checking live prices…').replace(/\s+/g, ' ').trim() || 'Checking live prices…';
+  return `<div class="chat-reply chat-bubble chat-status" role="status"><p class="chat-reply-text">${escape(text)}</p></div>`;
+}
+
+export function renderConversationalReply(reply, { open = false, id = '0' } = {}) {
+  const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text);
+  const list = bullets.length
+    ? `<ul class="chat-reply-points">${bullets.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
+    : '';
+  const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
+  const more = (reply?.more || []).filter(Boolean);
+  const extra = more.length
+    ? `<button type="button" class="chat-more-toggle" data-chat-more aria-expanded="${open ? 'true' : 'false'}" aria-controls="chat-more-${escape(id)}">${open ? 'Show less' : 'Show more'}</button><div class="chat-more" id="chat-more-${escape(id)}"${open ? '' : ' hidden'}>${more.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}</div>`
+    : '';
+  const price = reply?.price ? ` <span class="chat-reply-price">${escape(reply.price)}</span>` : '';
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${list}${close}${extra}</div>`;
+}
+
+const STARTERS = [
+  ['Play of the day', 'Play of the day'],
+  ['Best underdog', 'Best underdog'],
+  ['Best spread', 'Best spread'],
+  ['Best value', 'Best value'],
+  ['Best play tonight', 'Best play tonight'],
+];
+
+function followFields(entry, kind) {
+  if (!kind || !entry?.game?.id || !entry?.market?.id || !entry?.option?.id) return {};
+  return {
+    kind,
+    gameId: entry.game.id,
+    marketId: entry.market.id,
+    optionId: entry.option.id,
+    side: entry.option.id,
+  };
+}
+
+export function replySuggestions({ empty = false, entry = null } = {}) {
+  if (empty || !entry?.game?.away?.name || !entry?.market?.id || !entry?.option?.id) {
+    return STARTERS.map(([label, ask]) => ({ label, ask }));
+  }
+  const title = selectionTitle(entry);
+  const other = entry.market.type === 'spread'
+    ? { label: 'Check the moneyline', ask: 'Check the moneyline', ...followFields(entry, 'moneyline') }
+    : { label: 'Check the spread', ask: 'Check the spread', ...followFields(entry, 'spread') };
+  return [
+    { label: `Is ${title} still live`, ask: `Is ${title} still live`, ...followFields(entry, 'live') },
+    other,
+    { label: 'Risk vs reward', ask: 'Risk vs reward', ...followFields(entry, 'risk') },
+    { label: 'Best play tonight', ask: 'Best play tonight' },
+    { label: 'All ideas', ask: 'All ideas' },
+  ];
+}
+
+export function parseReplyFollowUp(question) {
+  const query = String(question ?? '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
+  if (/^is .+ still live\b/.test(query)) return 'live';
+  if (/^risk vs reward\b/.test(query)) return 'risk';
+  if (/^injuries\b/.test(query) || /^check injuries\b/.test(query)) return 'injuries';
+  if (/^all ideas\b/.test(query)) return 'ideas';
+  return null;
+}
+
+function renderPill(pill) {
+  const attrs = [
+    `type="button"`,
+    `class="chat-pill"`,
+    `data-ask="${escape(pill.ask)}"`,
+    pill.kind ? `data-follow-kind="${escape(pill.kind)}"` : '',
+    pill.gameId ? `data-follow-game="${escape(pill.gameId)}"` : '',
+    pill.marketId ? `data-follow-market="${escape(pill.marketId)}"` : '',
+    pill.optionId ? `data-follow-option="${escape(pill.optionId)}"` : '',
+    pill.side ? `data-follow-side="${escape(pill.side)}"` : '',
+  ].filter(Boolean);
+  return `<button ${attrs.join(' ')}>${escape(pill.label)}</button>`;
+}
+
+export function renderReplyPills(pills = []) {
+  return pills.map(renderPill).join('');
+}

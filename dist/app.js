@@ -1,9 +1,12 @@
 import { matchesTeamSearch, updateQuoteMoves, pricesMoved } from './odds-board-tools.js';
 import { loadOddsPreferences, saveOddsPreferences, orderPinnedSports } from './odds-preferences.js';
 import { slateDecisions } from './model-board-plays.js';
-import { readComparison, comparisonRows, comparisonCsv, renderComparison, renderStarPerformance, preferEdgeToStars } from './model-comparison.js';
+import { readComparison, comparisonRows, comparisonCsv, renderComparison, renderStarPerformance } from './model-comparison.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
+import {
+  buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, renderStatusBubble, replySuggestions,
+} from './chat-reply.js';
 import { gamesForQuestion, resolveQuestionDay } from './local-day.js';
 import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 import { formatOdds } from './engine.js';
@@ -13,7 +16,7 @@ import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
 import { sameSlateTeam } from './espn-board.js';
-import { matchupContextKey, matchupEntries, renderBoardMatchupCard, renderMatchupCards } from './matchup-cards.js';
+import { matchupContextKey, matchupEntries, renderBoardMatchupCard } from './matchup-cards.js';
 import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
 import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
@@ -592,37 +595,20 @@ function promptButtons(values = prompts()) {
   return values.map((prompt) => `<button class="prompt" data-ask="${e(prompt)}">${e(prompt)}</button>`).join('');
 }
 
-function chatSuggestions() {
-  return [
-    ['Play of the day', 'Play of the day'],
-    ['Best underdog', 'Best underdog'],
-    ['Best spread', 'Best spread'],
-    ['Best value', 'Best value'],
-  ].map(([label, question]) => `<button class="prompt" data-ask="${e(question)}">${e(label)}</button>`).join('');
+function currentReplyPills() {
+  if (!state.chat.length) return replySuggestions({ empty: true });
+  const latest = [...state.chat].reverse().find(turn => turn.answer);
+  const entry = matchupEntries(latest?.answer?.related)[0] || null;
+  return replySuggestions({ entry });
 }
 
-function chatPoints(points) {
-  return points.length
-    ? `<ul class="chat-reply-points">${points.map(point => `<li>${e(point)}</li>`).join('')}</ul>`
-    : '';
-}
-
-const chatSentences = new Intl.Segmenter('en', { granularity: 'sentence' });
-const chatDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-
-function chatOpening(text) {
-  if (text.length <= 245) return [text, ''];
-  let end = 0;
-  for (const { index, segment } of chatSentences.segment(text)) {
-    if (end && index + segment.length > 245) break;
-    end = index + segment.length;
-  }
-  return [text.slice(0, end).trimEnd(), text.slice(end).trimStart()];
-}
-
-function chatTyping(label) {
-  return `<div class="chat-typing" role="status"><span class="chat-sr-only">${e(label)}</span>
-    <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
+function updateReplyPills() {
+  const host = $app.querySelector('#chat-suggestions');
+  if (!host) return;
+  const html = renderReplyPills(currentReplyPills());
+  if (host.dataset.sig === html) return;
+  host.dataset.sig = html;
+  host.innerHTML = html;
 }
 
 function matchupAction() {
@@ -681,82 +667,15 @@ async function refreshMatchupContext(turn, game) {
   if (!turn.researchStage) updateChatReply(turn);
 }
 
-function chatDisclosure(turn, label, content, card = false, index = 0) {
-  if (!content) return '';
-  const classes = card ? 'chat-market-details matchup-section matchup-disclosure' : 'chat-market-details';
-  const open = index ? turn.matchupPanels?.has(index + ':sources') : turn.detailsOpen;
-  return `<details class="${classes}" data-chat-details="${turn.id}"${index ? ` data-chat-index="${index}"` : ''}${open ? ' open' : ''}>
-    <summary>${label}</summary><div class="${card ? 'matchup-deep' : 'chat-market-content'}">${content}</div>
-  </details>`;
-}
-
 function chatReply(turn) {
   const { answer } = turn;
-  if (turn.researchStage || !answer) return chatTyping(turn.researchStage || 'Checking live odds…');
-  const related = (answer.related ?? []).filter(({ best }) => best?.book);
-  const entries = matchupEntries(related);
-  const points = Array.isArray(answer.points) ? answer.points : [];
-  const { ticket, quotedPayout } = answer;
-  const summary = String(answer.summary || answer.title || '');
-  const sources = (answer.sources ?? []).filter(({ url }) => typeof url === 'string' && url.startsWith('https://'));
-  const attribution = sources.length ? `<p class="chat-source">${sources.map(({ url, label }) => `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)}</a>`).join(' · ')}</p>` : '';
-  const updated = new Date(turn.snapshot ?? NaN);
-  const hasSnapshot = (related.length || answer.marketData || answer.title === 'Arbitrage scan') && Number.isFinite(updated.valueOf());
-  const source = hasSnapshot ? `<p class="chat-source">OddsLink · <time datetime="${e(updated.toISOString())}">${e(dateLabel.format(updated))}, ${e(timeLabel.format(updated))} ET</time></p>` : '';
-  const hasMarkets = Boolean(related.length || sources.length || hasSnapshot);
-  const showResult = !ticket && points.length > 0
-    && (related.length > 1 || sources.length > 0 || (related.length === 1 && !summary.includes(formatOdds(related[0].best.odds))));
-  const ticketText = ticket
-    ? `${answer.title} · ${formatOdds(ticket.odds)} theoretical combined odds.${Number.isFinite(ticket.payout) ? ` A ${chatDollars.format(ticket.stake)} practice stake would return ${chatDollars.format(ticket.payout)} if every leg wins.` : ''}`
-    : '';
-  const answerText = showResult ? points[0] : summary;
-  const [opening, continuation] = chatOpening(ticketText || answerText);
-  const context = ticket || showResult ? summary : '';
-  const remainingPoints = showResult && !continuation ? points.slice(1) : points;
-  const credits = attribution + source;
-  const cards = renderMatchupCards(entries, {
-    books: turn.books ?? [], readContext: game => turn.matchupContexts?.get(matchupContextKey(game)),
-    action: matchupAction, preferEdge: sport => preferEdgeToStars(teamModels[sport]?.snapshot().evaluations ?? []), readPrice: entry => turn.priceChecks?.get(priceCheckKey(entry)), panels: turn.matchupPanels, showAll: Boolean(ticket) || Boolean(answer.stack), followUps: true,
-    disclose: (research, index) => {
-      const narrative = index ? '' : [
-        ticket ? '' : `<p>${e(summary)}</p>${chatPoints(points)}`,
-      ].join('');
-      const cited = index ? source : credits;
-      const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
-      const model = !index && Number.isFinite(answer.modelProbability)
-        ? `<section class="research-pick-section research-pick-model"><h3>${answer.lean ? e(answer.badge || (answer.teamPick ? 'Top Lean' : 'Lean')) : e(answer.teamPick ? pickName : (answer.title || 'Model play of the day'))}</h3><p><strong>${e(answer.modelLabel ?? 'Games model')}</strong> · ${asPercent(answer.modelProbability, 1)} win estimate</p>${answer.note ? `<p>${e(answer.note)}</p>` : ''}</section>` : '';
-      const matchup = research.trim()
-        ? `<section class="research-pick-section"><h3>Matchup research</h3><div class="matchup-research-body">${research}</div></section>` : '';
-      const odds = narrative || cited
-        ? `<section class="research-pick-section"><h3>Odds and sources</h3>${narrative}${cited}</section>` : '';
-      return `${model}${matchup}${odds}`;
-    },
-  });
-  const matchupLabel = turn.focusMatchup ? `<p class="model-pick-label">${e(turn.focusMatchup.away.name)} vs ${e(turn.focusMatchup.home.name)}</p>` : '';
+  if (turn.researchStage || !answer) return renderStatusBubble(turn.researchStage || 'Checking live prices…');
+  const entries = matchupEntries(answer.related ?? []);
+  const entry = entries[0] || null;
+  const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
+  const reply = buildConversationalReply({ answer, entry, entries, context });
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
-  const message = `<div class="chat-reply"><p class="chat-reply-text">${e(opening)}</p>${matchupLabel}</div>`;
-  const pickName = answer.teamPick ? 'Verdict pick' : 'Model play of the day';
-  const modelTag = !answer.lean && Number.isFinite(answer.modelProbability)
-    ? `<p class="model-pick-label"><strong>${answer.teamPick ? pickName : e(answer.title || 'Model play of the day')}</strong> <span>${e(answer.modelLabel ?? 'Games model')} · ${asPercent(answer.modelProbability, 1)} win estimate</span></p>` : '';
-  const fallbackWarning = answer.lean
-    ? `<p class="verdict-fallback-warning"><strong>No qualifying plays.</strong> ${e(answer.note || "This play didn't clear the model's strict Bet bar, so it is a lean.")}</p>`
-    : '';
-  if (cards) {
-    const wantsBreakdown = /\b(?:breakdown|break down|team form|injur(?:y|ies)|lineups?|news)\b/i.test(turn.question);
-    const lead = answer.followUp || ticket || quotedPayout || wantsBreakdown ? message : matchupLabel;
-    return `${dayHeader}${lead}${modelTag}${fallbackWarning}${cards}`;
-  }
-
-  const notes = [
-    context ? `<p>${e(context)}</p>` : '',
-    chatPoints(remainingPoints),
-  ].join('');
-  const details = [
-    !showResult && continuation ? `<p class="chat-reply-text">${e(continuation)}</p>` : '',
-    notes, credits,
-  ].join('');
-  const more = chatDisclosure(turn, hasMarkets ? 'Odds and sources' : 'More details', details);
-  return `${dayHeader}${message}${more}`;
+  return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}`;
 }
 
 function chatTurn(turn) {
@@ -777,10 +696,11 @@ function research() {
     <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Verdict conversation">
       ${state.chat.length ? '' : `<div class="chat-empty">
         <p class="chat-reply">What are we looking at today?</p>
-        <div class="chat-suggestions">${chatSuggestions()}</div>
       </div>`}
       <div class="chat-log" id="chat-log" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">${state.chat.map(chatTurn).join('')}</div>
     </div>
+    <div class="chat-dock">
+      <div class="chat-suggestions" id="chat-suggestions" role="group" aria-label="Reply suggestions">${renderReplyPills(currentReplyPills())}</div>
     <form class="chat-composer" id="research-form">
       <label class="chat-sr-only" for="research-question">Message Verdict</label>
       <div class="chat-input-row">
@@ -788,6 +708,7 @@ function research() {
         <button class="button primary chat-send" type="submit" aria-label="Send message" title="Send message" ${state.draft.trim() ? '' : 'disabled'}>${icon('send')}</button>
       </div>
     </form>
+    </div>
   </section>`;
 }
 
@@ -811,7 +732,8 @@ function updateChatReply(turn) {
   const active = document.activeElement;
   let focusedControl;
   if (reply.contains?.(active)) {
-    if (active.matches('summary')) {
+    if (active.matches('[data-chat-more]')) focusedControl = '[data-chat-more]';
+    else if (active.matches('summary')) {
       const panel = active.closest?.('[data-matchup-panel], [data-matchup-extra]');
       const card = panel?.closest('[data-matchup-index]');
       if (panel?.dataset.matchupExtra) focusedControl = `[data-matchup-extra="${CSS.escape(panel.dataset.matchupExtra)}"] > summary`;
@@ -830,6 +752,7 @@ function updateChatReply(turn) {
   for (const details of panels) rememberChatDisclosure(turn, details);
   reply.innerHTML = chatReply(turn);
   if (focusedControl) reply.querySelector(focusedControl)?.focus({ preventScroll: true });
+  updateReplyPills();
   if (nearBottom && !panels.some(details => details.open)) scrollChat();
 }
 
@@ -1014,7 +937,7 @@ function teamCardRequest(question, interpretation) {
 }
 
 function selectionForFollowUp(game, follow) {
-  if (follow.kind === 'books' || follow.kind === 'qualify') {
+  if (follow.kind === 'books' || follow.kind === 'qualify' || follow.kind === 'live' || follow.kind === 'risk' || follow.kind === 'injuries') {
     const market = (game.markets || []).find((item) => item.id === follow.marketId)
       || (game.markets || []).find((item) => (item.options || []).some((option) => option.id === follow.optionId));
     const option = market?.options?.find((item) => item.id === follow.optionId) || market?.options?.[0];
@@ -1038,6 +961,40 @@ function bestSportsbookPrice(option, books) {
   return liveBestPrice(option, books);
 }
 
+async function replyOnSelection(game, found, bookList, follow, board) {
+  const best = bestSportsbookPrice(found.option, bookList);
+  const focus = follow.kind;
+  const posted = best ? { game, market: found.market, option: found.option, best } : null;
+  const line = Number(found.option.line ?? found.market.line);
+  const side = ['home', 'away', 'over', 'under'].includes(found.option.id) ? found.option.id : null;
+  if (found.market.type !== 'player-prop' && teamModels[game.sport]) {
+    const answer = await teamModels[game.sport].teamPlay({
+      games: [game],
+      boardGames: board?.games?.length ? board.games : [game],
+      books: bookList,
+      market: found.market.type,
+      side,
+      line: found.market.type === 'moneyline' || !Number.isFinite(line) ? null : line,
+    });
+    const matched = answer?.related?.[0];
+    const same = matched?.market?.type === found.market.type && matched?.option?.id === found.option.id;
+    if (same) return { ...answer, replyFocus: focus };
+  }
+  const label = found.option.label || 'That line';
+  const bookName = best?.book?.name;
+  const summary = best
+    ? `${label} is still posted at ${bookName} ${formatOdds(best.odds)}.`
+    : `${label} is not posted on the current board.`;
+  return {
+    title: focus === 'injuries' ? 'Injuries' : focus === 'risk' ? 'Risk vs reward' : 'Line check',
+    summary,
+    lean: true,
+    related: posted ? [posted] : [],
+    replyFocus: focus,
+    points: [],
+  };
+}
+
 async function runFollowUp(follow, { games, books, boards }) {
   const game = (games || []).find((item) => item.id === follow.gameId);
   if (!game) {
@@ -1058,6 +1015,9 @@ async function runFollowUp(follow, { games, books, boards }) {
       related: best ? [{ game, market: found.market, option: found.option, best }] : [],
       followUp: 'books',
     };
+  }
+  if (follow.kind === 'live' || follow.kind === 'risk' || follow.kind === 'injuries') {
+    return replyOnSelection(game, found, bookList, follow, board);
   }
   if (follow.kind === 'qualify') {
     const report = sideThreshold(game, bookList, found.market, found.option);
@@ -1104,7 +1064,9 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
   const { books } = loaded;
   turn.books = books;
   const interpretation = interpretResearch(turn.question, { games: loaded.games, books });
-  const question = interpretation.question;
+  const spoken = interpretation.question;
+  const question = parseReplyFollowUp(turn.question) === 'ideas' || parseReplyFollowUp(spoken) === 'ideas'
+    ? 'top 3 plays' : spoken;
   const day = resolveQuestionDay(question);
   const games = day ? gamesForQuestion(loaded.games, question).games : loaded.games;
   const boards = day ? loaded.boards.map((board) => ({
@@ -1121,7 +1083,7 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast) {
       .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
   const previousEntry = previousMatchup(previousAnswer) ?? previousAnswer?.focusMatchupEntry;
-  const chipKind = turn.followUp?.kind || parseChipQuestion(question);
+  const chipKind = turn.followUp?.kind || parseChipQuestion(question) || parseReplyFollowUp(question);
   const chip = turn.followUp?.kind ? turn.followUp : chipKind && previousEntry?.game?.id ? {
     kind: chipKind,
     gameId: previousEntry.game.id,
@@ -1248,6 +1210,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     }
     if (fromComposer || focusComposer) input.focus({ preventScroll: true });
     scrollChat();
+    updateReplyPills();
   } else {
     choosePage('research', { focus: true });
   }
@@ -1257,7 +1220,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     const games = [...new Map(matchupEntries(turn.answer?.related)
       .map(({ game }) => [matchupContextKey(game), game])).values()];
     if (games.length) {
-      turn.researchStage = 'Checking team form, injuries, and matchup news…';
+      turn.researchStage = 'Checking team form and injuries…';
       updateChatReply(turn);
       await Promise.allSettled(games.slice(0, 8).map(game => refreshMatchupContext(turn, game)));
     }
@@ -1674,6 +1637,17 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.chatMore != null) {
+    const reply = button.closest('[id^="chat-reply-"]');
+    const turn = state.chat.find(item => reply?.id === `chat-reply-${item.id}`);
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    if (turn) turn.detailsOpen = open;
+    const more = reply?.querySelector('.chat-more');
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Show less' : 'Show more';
+    if (more) more.hidden = !open;
+    return;
+  }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if (button.dataset.playsFilter && state.page === 'odds') {
     state.playsOnly = button.dataset.playsFilter === 'plays';
