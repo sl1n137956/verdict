@@ -8,6 +8,7 @@ import { starsFromEdge } from './strength.js';
 import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
 import { seedHistoryAsync } from './specialists.js';
 import { answerModelQuestion } from './ask.js';
+import { describeMatchup } from '../matchup-case.js';
 import { boardPickAtLock, cooled, applyLock, lockWindow, qualifiesGame, podUpdate, POD_PRIOR } from './locks.js';
 import { decideProp } from './props.js';
 
@@ -294,6 +295,8 @@ function toRow(play, now) {
     home: play.home?.name, away: play.away?.name,
     reason: play.reason, stars: play.stars, playableText: play.playableText,
     fair: play.nv, sport: play.sport,
+    elo: play.elo || null,
+    modelChances: play.modelChances || null,
   };
 }
 
@@ -374,6 +377,8 @@ function quoteForPlay(play, games, books, lean) {
     stars: starsFromEdge(edge),
     reason: play.reason || '',
     playableText: play.playableText || '',
+    elo: play.elo || null,
+    modelChances: play.modelChances || null,
     ...(lean || {}),
   };
 }
@@ -521,6 +526,7 @@ function toEvaluation(row) {
     recordedAt: new Date(row.at || Date.now()).toISOString(),
     result, mk: row.mk, point: row.pt ?? null, fair: row.nv, edge: row.e, stars: row.stars,
     playableText: row.playableText, ms: row.ms, cooled: cooled(row),
+    elo: row.elo || null, modelChances: row.modelChances || null,
     lock: row.lkd ? { price: row.lpr ?? row.pr, call: row.sv, mins: row.lmn } : null,
     day: pacificDayKey(row.t || row.at),
     label: `${row.away} at ${row.home} · ${row.mk} ${row.sd}`,
@@ -709,16 +715,10 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
         related: [],
       };
     }
-    const best = choice.related[0].best;
-    const breakEven = Number.isFinite(best?.decimal) ? 1 / best.decimal : null;
-    const estimate = Number.isFinite(choice.probability) && Number.isFinite(breakEven)
-      ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
-      : '';
+    const lead = describeMatchup(choice.related[0]) || `${config.label} is reading this from the teams and the games model.`;
     return {
       title: choice.lean ? 'Best available lock' : 'Model play of the day',
-      summary: choice.lean
-        ? choice.note
-        : `${config.label} rates this the strongest DraftKings price versus the no-vig fair line.`,
+      summary: choice.lean ? `${lead} ${choice.note}`.trim() : lead,
       modelLabel: `${config.label} games model`,
       modelProbability: choice.probability,
       lean: choice.lean,
@@ -726,7 +726,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
       note: choice.note,
       stars: choice.stars,
       related: choice.related,
-      points: [choice.playableText, choice.reason, estimate].filter(Boolean),
+      points: [lead, choice.reason].filter(Boolean),
     };
   }
 
@@ -746,14 +746,10 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
         teamPick: true,
       };
     }
-    const best = choice.related[0].best;
-    const breakEven = Number.isFinite(best?.decimal) ? 1 / best.decimal : null;
-    const estimate = Number.isFinite(choice.probability) && Number.isFinite(breakEven)
-      ? `Model win estimate ${(choice.probability * 100).toFixed(1)}%. Break-even at the recorded price is ${(breakEven * 100).toFixed(1)}%.`
-      : '';
+    const lead = describeMatchup(choice.related[0]) || `${config.label} is reading this matchup from the teams and the games model.`;
     return {
       title: choice.lean ? 'Best available lock' : 'Verdict pick',
-      summary: choice.lean ? choice.note : `${config.label} rates this DraftKings price against the no-vig fair line.`,
+      summary: choice.lean ? `${lead} ${choice.note}`.trim() : lead,
       modelLabel: `${config.label} games model`,
       modelProbability: choice.probability,
       lean: choice.lean,
@@ -762,7 +758,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
       stars: choice.stars,
       teamPick: true,
       related: choice.related,
-      points: [choice.playableText, choice.reason, estimate].filter(Boolean),
+      points: [lead, choice.reason].filter(Boolean),
     };
   }
 
