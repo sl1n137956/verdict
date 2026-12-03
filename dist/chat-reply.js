@@ -244,9 +244,7 @@ function formLine(entry, context) {
   const away = teamDetail(context, entry.game, 'away');
   const home = teamDetail(context, entry.game, 'home');
   const records = [formClause(away, entry.game.away.name), formClause(home, entry.game.home.name)].filter(Boolean);
-  const logs = [recentLog(away, entry.game.away.name), recentLog(home, entry.game.home.name)].filter(Boolean);
-  const record = records.length ? `${records.join('. ')}.` : '';
-  return [record, ...logs].filter(Boolean).join(' ');
+  return records.length ? `${records.join('. ')}.` : '';
 }
 
 function injuryLine(context, injuries) {
@@ -345,7 +343,7 @@ function gameReply(entry, entries, answer, context) {
     price: priceClause(entry),
     bullets: bullets.slice(0, 5),
     close,
-    more: [],
+    more: context ? ['away', 'home'].map(side => recentLog(teamDetail(context, entry.game, side), entry.game[side].name)).filter(Boolean) : [],
   };
 }
 
@@ -386,10 +384,11 @@ export function renderConversationalReply(reply, { id, open = false } = {}) {
     : '';
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
   const price = reply?.price ? ` <span class="chat-reply-price">${escape(reply.price)}</span>` : '';
+  const more = (reply?.more ?? []).filter(Boolean);
   const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
-  const extra = fold ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
-    <summary><span>Show more</span><span>Show less</span></summary>${bulletList(bullets.slice(3))}${close}</details>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${bulletList(fold ? bullets.slice(0, 3) : bullets)}${fold ? extra : close}</div>`;
+  const extra = fold || more.length ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
+    <summary><span>Show more</span><span>Show less</span></summary>${fold ? bulletList(bullets.slice(3)) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${bulletList(fold ? bullets.slice(0, 3) : bullets)}${fold ? '' : close}${extra}</div>`;
 }
 
 const STARTERS = [

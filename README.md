@@ -39,4 +39,4 @@ The private GitHub workflow records NBA and NFL DraftKings moneyline decisions e
 
 ### Optional hosted chat
 
-Verdict resolves selections and computes odds and model estimates locally. An optional OpenAI step orders up to five verified facts for the latest question, using up to three recent chat turns. It cannot change a pick, quote, probability, or fact. Set the server-side runtime secret `VERDICT_OPENAI_API_KEY` to enable it. Leave it unset for the built-in chat. Use a dedicated key and enforce a provider usage quota before enabling on a public deployment. Practice picks are saved in the current browser.
+Verdict resolves selections and computes odds and model estimates locally. An optional OpenAI step orders up to five verified facts for the latest question, using up to three recent chat turns. It cannot change a pick, quote, probability, or fact. Set the server-side runtime secret `VERDICT_OPENAI_API_KEY` to enable it. Leave it unset for the built-in chat. Use a dedicated key and enforce a provider usage quota before enabling on a public deployment.

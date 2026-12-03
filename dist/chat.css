@@ -388,8 +388,12 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 .chat-bubble details > summary span + span,
 .chat-bubble details[open] > summary span:first-child { display:none; }
 .chat-bubble details[open] > summary span + span { display:inline; }
-.chat-practice { margin-top:8px; padding:9px 12px; border:1px solid var(--line2); border-radius:12px; background:var(--inset); }
-.chat-practice summary { cursor:pointer; }
-.chat-practice summary span { color:var(--acc-hi); margin-inline-start:.4rem; }
-.chat-practice p { color:var(--muted); margin:.4rem 0; overflow-wrap:anywhere; }
-[data-practice-key] { user-select:none; touch-action:pan-y; }
+.chat-reply-points {
+  list-style: disc;
+  padding-inline-start: 1.15em;
+  gap: .55rem;
+}
+.chat-reply-points li::marker { color: var(--acc-hi); }
+.chat-legs { margin:8px 0 0; padding-inline-start:1.4rem; }
+.chat-legs li { padding:.4rem .5rem; }
+.chat-legs span { display:block; color:var(--muted); font-size:.85rem; }
