@@ -743,7 +743,7 @@ function chatReply(turn) {
     : '';
   if (cards) {
     const wantsBreakdown = /\b(?:breakdown|break down|team form|injur(?:y|ies)|lineups?|news)\b/i.test(turn.question);
-    const lead = answer.followUp || ticket || quotedPayout || wantsBreakdown ? message : matchupLabel;
+    const lead = answer.followUp || quotedPayout || wantsBreakdown ? message : matchupLabel;
     return `${dayHeader}${lead}${modelTag}${fallbackWarning}${cards}`;
   }
 
