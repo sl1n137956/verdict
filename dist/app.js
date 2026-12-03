@@ -1456,7 +1456,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
       resizeComposer(input);
       $app.querySelector('.chat-send').disabled = true;
     }
-    if (fromComposer || focusComposer) input.focus({ preventScroll: true });
+    if (focusComposer) input.focus({ preventScroll: true });
     scrollChat();
     updateReplyPills();
   } else {
@@ -1992,7 +1992,11 @@ document.addEventListener('submit', (event) => {
   }
   if (event.target.id === 'research-form') {
     event.preventDefault();
-    void openResearch(new FormData(event.target).get('question') ?? '', { fromComposer: true });
+    const input = event.target.elements.namedItem('question');
+    const question = input.value.trim();
+    if (!question) return;
+    input.blur();
+    void openResearch(question, { fromComposer: true });
   }
 });
 document.addEventListener('input', (event) => {
