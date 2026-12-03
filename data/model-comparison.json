@@ -18,7 +18,9 @@
           "away": "Denver Nuggets",
           "startsAt": "2026-12-03T00:00:00.000Z",
           "gameId": "nba:denvernuggets-philadelphia76ers:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T02:40:16.342Z"
         },
         {
           "model": "Current Verdict",
@@ -31,7 +33,9 @@
           "away": "Denver Nuggets",
           "startsAt": "2026-12-03T00:00:00.000Z",
           "gameId": "nba:denvernuggets-philadelphia76ers:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "result": "Lost",
+          "settledAt": "2026-12-03T02:40:16.342Z"
         },
         {
           "model": "Earlier Elo",
@@ -44,7 +48,9 @@
           "away": "Denver Nuggets",
           "startsAt": "2026-12-03T00:00:00.000Z",
           "gameId": "nba:denvernuggets-philadelphia76ers:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T02:40:16.342Z"
         },
         {
           "model": "Current Verdict",
@@ -57,7 +63,9 @@
           "away": "Denver Nuggets",
           "startsAt": "2026-12-03T00:00:00.000Z",
           "gameId": "nba:denvernuggets-philadelphia76ers:2026-12-03",
-          "recordedAt": "2026-12-02T19:14:21.103Z"
+          "recordedAt": "2026-12-02T19:14:21.103Z",
+          "result": "Won",
+          "settledAt": "2026-12-03T02:40:16.342Z"
         },
         {
           "model": "Earlier Elo",
@@ -861,7 +869,9 @@
           "away": "Minnesota Timberwolves",
           "startsAt": "2026-12-03T03:30:00.000Z",
           "gameId": "espn:nba:401910084",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -167,
+          "closingAt": "2026-12-03T02:40:07.047Z"
         },
         {
           "model": "Current Verdict",
@@ -874,7 +884,9 @@
           "away": "Minnesota Timberwolves",
           "startsAt": "2026-12-03T03:30:00.000Z",
           "gameId": "espn:nba:401910084",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": -167,
+          "closingAt": "2026-12-03T02:40:07.047Z"
         },
         {
           "model": "Earlier Elo",
@@ -887,7 +899,9 @@
           "away": "Minnesota Timberwolves",
           "startsAt": "2026-12-03T03:30:00.000Z",
           "gameId": "espn:nba:401910084",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 140,
+          "closingAt": "2026-12-03T02:40:07.047Z"
         },
         {
           "model": "Current Verdict",
@@ -900,11 +914,18 @@
           "away": "Minnesota Timberwolves",
           "startsAt": "2026-12-03T03:30:00.000Z",
           "gameId": "espn:nba:401910084",
-          "recordedAt": "2026-12-02T19:44:27.549Z"
+          "recordedAt": "2026-12-02T19:44:27.549Z",
+          "closingOdds": 140,
+          "closingAt": "2026-12-03T02:40:07.047Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-03T01:07:48.336Z",
-  "lastGradingAt": "2026-12-03T01:07:48.357Z"
+  "lastCaptureAt": "2026-12-03T02:40:16.327Z",
+  "lastGradingAt": "2026-12-03T02:40:16.344Z",
+  "lastGradingRun": {
+    "at": "2026-12-03T02:40:16.344Z",
+    "successful": true,
+    "settled": 1
+  }
 }
