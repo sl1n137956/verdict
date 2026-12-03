@@ -31,6 +31,23 @@ const ALIAS = {
   },
 };
 
+/** Current Elo for two teams already in the history table. Missing teams are omitted rather than shown as a default rating. */
+export function matchupStrength(st, sport, game) {
+  if (!st?.R || !game?.home || !game?.away) return null;
+  const home = teamAbbr(sport, game.home);
+  const away = teamAbbr(sport, game.away);
+  if (!home || !away || st.R[home] == null || st.R[away] == null) return null;
+  const homeElo = eloPre(st, home, st.ls?.[home]);
+  const awayElo = eloPre(st, away, st.ls?.[away]);
+  if (!Number.isFinite(homeElo) || !Number.isFinite(awayElo)) return null;
+  const neutral = Boolean(game.neutral);
+  const homeCourt = neutral ? 0 : Number(st.H);
+  return {
+    home, away, homeElo, awayElo, neutral,
+    homeCourt: Number.isFinite(homeCourt) ? homeCourt : 0,
+  };
+}
+
 export function teamAbbr(sport, team) {
   if (!team) return '';
   const raw = String(team.abbr || team.shortName || team.code || '').toUpperCase();

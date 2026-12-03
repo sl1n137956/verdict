@@ -1,5 +1,6 @@
 import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
 import { buildMatchupEvidence } from './matchup-evidence.js';
+import { buildMatchupCase } from './matchup-case.js';
 import { matchupWinSignal } from './live-analysis.js';
 import { starsFromEdge } from './model/strength.js';
 import { followUpChips } from './follow-ups.js';
@@ -83,15 +84,6 @@ function matchupTeams(game, context, scheduleFallback) {
     const stat = context?.teams?.find(detail => (detail.requestedSide ?? detail.side) === side);
     return teamRow(team, stat, scheduleFallback ? team : undefined);
   }).join('')}</div>`;
-}
-
-function marketSplit(evidence) {
-  const outcomes = evidence.outcomes;
-  if (!outcomes.length) return '';
-  const bars = outcomes.map(({ probability, selected }) => `<span class="${selected ? 'is-selected' : ''}" style="--share:${(100 * probability).toFixed(3)}%"></span>`).join('');
-  const labels = outcomes.map(({ label, probability, selected }) => `<span class="${selected ? 'is-selected' : ''}">${escape(label)} <strong>${percentage(probability)}</strong></span>`).join('');
-  return `<div class="matchup-meter"><div class="matchup-meter-track" aria-hidden="true">${bars}</div>
-    <div class="matchup-meter-labels">${labels}</div></div>`;
 }
 
 function factorPanel(kind, label, notes) {
@@ -264,21 +256,45 @@ function playRating(game, context, side, quote) {
     <small>${escape(explanation)}</small></div>`;
 }
 
+function chanceChips(game, chances, source) {
+  const rows = Object.entries(chances || {}).filter(([, value]) => Number.isFinite(value));
+  if (rows.length < 2) return '';
+  const labels = rows.map(([key, value]) => {
+    const name = key === 'draw' ? 'Draw' : key === 'over' ? 'Over' : key === 'under' ? 'Under' : (game[key]?.code || game[key]?.name || key);
+    return `<span>${escape(name)} <strong>${percentage(value)}</strong></span>`;
+  });
+  return `<div class="matchup-win-chips">${labels.join('')}<small>${escape(source)}</small></div>`;
+}
+
 function renderCard(entry, books, context, action, index, panels, { disclose, extraResearch = '', scheduleFallback = false, readPrice, preferEdge, followUps = false } = {}) {
   const { game, option, market, best, gap } = entry;
   const evidence = buildMatchupEvidence(entry, books, { benchmark: Number.isFinite(gap) && gap > 0 ? 'other-books' : 'all' });
   if (!evidence) return '';
-  const { outcomes, marketChance, breakEven, gapPercentagePoints, comparableCount, settlement } = evidence;
+  const { outcomes, marketChance, breakEven, gapPercentagePoints, settlement } = evidence;
   const selectionColor = option.id === 'under' ? 'coral' : 'mint';
   const modelGap = Number.isFinite(entry.modelProbability) && Number.isFinite(breakEven) ? entry.modelProbability - breakEven : null;
   const estimateTitle = settlement === 'push' ? 'No-vig side share' : 'No-vig estimate';
   const winner = market.type === 'moneyline' ? matchupWinSignal(game, books, { context }) : null;
-  const postedModel = Number.isFinite(entry.modelProbability) ? entry.modelProbability : null;
-  const chance = postedModel ?? (outcomes.length ? marketChance : winner?.chances[option.id]);
-  const ringCaption = postedModel != null ? 'Model'
-    : outcomes.length ? 'Market'
-      : winner?.impliedOnly ? 'Implied' : winner?.source === 'ESPN model' ? 'Model' : 'Market';
-  const ringSource = postedModel != null ? 'Verdict model' : outcomes.length ? 'Market estimate' : winner?.source || '';
+  const matchupCase = buildMatchupCase(entry, context);
+  const espnChance = market.type === 'moneyline' && Number.isFinite(context?.prediction?.[option.id]) ? context.prediction[option.id] : null;
+  const postedModel = Number.isFinite(entry.modelChances?.[option.id]) ? entry.modelChances[option.id]
+    : Number.isFinite(entry.modelProbability) ? entry.modelProbability : null;
+  let chance = postedModel;
+  let ringCaption = 'Model';
+  let ringSource = 'Verdict model';
+  if (chance == null && espnChance != null) {
+    chance = espnChance;
+    ringCaption = 'ESPN';
+    ringSource = 'ESPN model';
+  } else if (chance == null && outcomes.length && Number.isFinite(marketChance)) {
+    chance = marketChance;
+    ringCaption = 'Market';
+    ringSource = 'Market estimate';
+  } else if (chance == null && Number.isFinite(winner?.chances?.[option.id])) {
+    chance = winner.chances[option.id];
+    ringCaption = winner.impliedOnly ? 'Implied' : winner.source === 'ESPN model' ? 'ESPN' : 'Market';
+    ringSource = winner.source || '';
+  }
   const share = Number.isFinite(chance) ? Math.min(100, Math.max(0, chance * 100)) : null;
   const delta = Number.isFinite(gapPercentagePoints) ? `${points.format(gapPercentagePoints)} pp` : '—';
   const shownPrice = Number.isInteger(best.odds) && best.odds >= -250 && Math.abs(best.odds) >= 100 && best.odds <= 10_000;
@@ -288,10 +304,9 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
   const statGrid = `<dl class="matchup-stats">${modelGap === null ? '' : `<div><dt>Verdict model</dt><dd>${percentage(entry.modelProbability)}</dd></div><div><dt>Model edge</dt><dd>${points.format(modelGap * 100)} pp${modelGap <= 0 ? ' · Pass' : ''}</dd></div>`}<div><dt>${estimateTitle}</dt><dd>${percentage(marketChance)}</dd></div>
       <div><dt>${settlement === 'push' ? 'Break-even excluding pushes' : 'Break-even'}</dt><dd>${percentage(breakEven)}</dd></div>
       <div><dt>Market gap</dt><dd class="${gapPercentagePoints > 0 ? 'is-positive' : gapPercentagePoints < 0 ? 'is-negative' : ''}">${delta}</dd></div></dl>`;
-  const analysis = `${marketSplit(evidence)}
-    <div class="matchup-evidence">${factorPanel('support', 'Market signals', evidence.supporting)}
-      ${factorPanel('risk', 'Risk checks', evidence.cautions)}</div>
-    ${comparableCount ? `<p class="matchup-insight">${escape(evidence.sourceLabel)}</p>` : ''}`;
+  const analysis = `${chanceChips(game, matchupCase.chances, matchupCase.chanceSource)}
+    <div class="matchup-evidence">${factorPanel('support', 'Matchup factors', matchupCase.factors)}
+      ${factorPanel('risk', 'Risk checks', matchupCase.risks)}</div>`;
   const offers = quoteMarkup(evidence, game);
   const priceSection = offers ? `<section class="research-pick-section"><h3>Sportsbook prices · ${evidence.offers.length}</h3>${offers}</section>` : '';
   const extraOdds = priceSection + alternateList(evidence);
@@ -337,7 +352,7 @@ function renderCard(entry, books, context, action, index, panels, { disclose, ex
       ${quick}
       ${chips}
       <div class="research-pick-more"${expanded ? '' : ' hidden inert'}><div class="research-pick-more-inner">
-        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${quoteReview}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${statGrid}${detail}${additional}</div></div>
+        ${market.type === 'moneyline' ? playRating(game, context, option.id, best) : ''}${quoteReview}${teamSnapshot(game, context, null, option.id === 'away' ? 'away' : 'home')}${floorNote}${detail}${statGrid}${additional}</div></div>
     </section>`;
   }
   return `<section class="matchup-card" data-matchup-index="${index}" aria-label="${label} research">
@@ -410,9 +425,10 @@ function boardForm(entry, context) {
 }
 
 function renderBoardTake(game, { entry, books, context, action, panels, details, ask, winSignal, contracts }) {
-  const evidence = entry ? buildMatchupEvidence(entry, books) : null;
   const signal = winSignal ?? (game ? matchupWinSignal(game, books, { context }) : null);
   const [favorite, chance] = Object.entries(signal?.chances ?? {}).sort((left, right) => right[1] - left[1])[0] ?? [];
+  const modelChance = Number.isFinite(entry?.modelChances?.[entry?.option?.id]) ? entry.modelChances[entry.option.id]
+    : Number.isFinite(entry?.modelProbability) ? entry.modelProbability : null;
   const selectedSide = entry?.market.type === 'moneyline' ? entry.option.id
     : favorite ?? 'home';
   const teamSide = selectedSide === 'draw' ? 'home' : selectedSide;
@@ -429,19 +445,22 @@ function renderBoardTake(game, { entry, books, context, action, panels, details,
       <h3>${escape(selection)}</h3></div><span class="matchup-price-stack"><strong class="matchup-price">${escape(pairedPrice)}</strong>${age}</span></div>`
     : '<p class="matchup-insight">Winner prices have not posted for this matchup.</p>';
   const { support, risks, take } = boardForm(entry, context);
+  const matchupCase = entry?.game ? buildMatchupCase(entry, context) : { factors: [], risks: [], chances: null, chanceSource: '' };
+  const caseFactors = matchupCase.factors.length ? matchupCase.factors : support;
+  const caseRisks = matchupCase.risks.length ? matchupCase.risks : risks;
   const footer = `<div class="matchup-actions">${entry && isPlayableOdds(entry.best.odds) ? action(entry) : ''}${ask ?? ''}</div>`;
   return `<section class="matchup-card verdict-board-take" data-matchup-index="0" aria-label="Matchup breakdown">
     ${game ? `${matchupHead(game)}<div class="matchup-intro">${matchupTeams(game, context, true)}
-      <div class="matchup-ring${Number.isFinite(chance) ? '' : ' is-unpriced'}" role="img" aria-label="${escape(Number.isFinite(chance) ? `${favoriteLabel} ${percentage(chance)} · ${signal.source}` : 'Win estimate unavailable')}"${Number.isFinite(chance) ? ` style="--chance:${(chance * 100).toFixed(2)}%"` : ''}>
-        <div class="matchup-ring-label"><strong>${percentage(chance)}</strong><small>${escape(Number.isFinite(chance) ? signal.impliedOnly ? 'Implied' : favoriteLabel : 'No line')}</small></div></div></div>
+      <div class="matchup-ring${Number.isFinite(modelChance ?? chance) ? '' : ' is-unpriced'}" role="img" aria-label="${escape(Number.isFinite(modelChance) ? `${selection} ${percentage(modelChance)} · Verdict model` : Number.isFinite(chance) ? `${favoriteLabel} ${percentage(chance)} · ${signal.source}` : 'Win estimate unavailable')}"${Number.isFinite(modelChance ?? chance) ? ` style="--chance:${((modelChance ?? chance) * 100).toFixed(2)}%"` : ''}>
+        <div class="matchup-ring-label"><strong>${percentage(modelChance ?? chance)}</strong><small>${escape(Number.isFinite(modelChance) ? 'Model' : Number.isFinite(chance) ? signal.impliedOnly ? 'Implied' : favoriteLabel : 'No line')}</small></div></div></div>
       ${teamSnapshot(game, context, signal, teamSide)}` : ''}
     ${price}${footer}
     ${!entry || entry.market.type === 'moneyline' ? playRating(game, context, selectedSide, quote) : ''}
     <section class="matchup-insight verdict-take"><h4>✦ Verdict read</h4><p>${escape(take)}</p></section>
-    ${evidence?.outcomes.length || support.length || risks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
-      ${evidence ? marketSplit(evidence) : ''}
-      ${factorPanel('support', 'Reasons to consider it', support)}
-      ${factorPanel('risk', 'What could go wrong', risks)}
+    ${caseFactors.length || caseRisks.length ? `<section class="verdict-case"><h4>Matchup case</h4>
+      ${chanceChips(game, matchupCase.chances, matchupCase.chanceSource)}
+      ${factorPanel('support', 'Matchup factors', caseFactors)}
+      ${factorPanel('risk', 'Risk checks', caseRisks)}
     </section>` : ''}
     ${game ? contextSection(context, entry) : ''}
     ${details ? detailPanel('additional', 'Additional odds', details, 0, panels) : ''}

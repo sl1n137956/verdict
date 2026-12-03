@@ -1,4 +1,4 @@
-import { formatOdds, impliedProbability, isPlayableOdds } from './engine.js';
+import { impliedProbability, isPlayableOdds } from './engine.js';
 import { liveBookRequest, liveGamePhase, liveRequestedDay, liveRequestedPhase } from './live-analysis.js';
 import { gameOnLocalDay, viewerTimeZone } from './local-day.js';
 const numbers = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -12,7 +12,6 @@ const popularBooks = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'bet365', 'F
 const normalize = (value) => String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = (value) => normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
 const hasPhrase = (query, phrase) => Boolean(phrase) && ` ${query} `.includes(` ${words(phrase)} `);
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
 
 function requestType(query) {
   if (/\b(?:arbitrage|arb|surebet)\b/.test(query)) return null;
@@ -88,12 +87,11 @@ function eligibleGames(query, games, books, now, focusedGame) {
   return eligible.filter((game) => matchingNames(game) === highest);
 }
 
-function formatQuote({ game, market, option, best, probability, breakEven, gap }, type) {
-  const matchup = [game.away?.shortName ?? game.away?.name, game.home?.shortName ?? game.home?.name].filter(Boolean).join(' vs ');
-  const estimate = type === 'value' ? 'Other books estimate' : 'The market estimates';
-  const difference = type === 'value' ? ` Gap of +${(gap * 100).toFixed(1)} percentage points.` : '';
-  const status = liveGamePhase(game) === 'in-play' ? ' · In play' : '';
-  return `${option.label} · ${matchup} · ${market.label}${status}. ${formatOdds(best.odds)} at ${best.book.name}. ${estimate} ${percent(probability)} after removing margin. Break-even probability is ${percent(breakEven)}.${difference}`;
+function formatQuote({ game, market, option }) {
+  const away = game.away?.name || game.away?.shortName;
+  const home = game.home?.name || game.home?.shortName;
+  const status = liveGamePhase(game) === 'in-play' ? ' This game is in play.' : '';
+  return `${option.label} in ${away} at ${home}. ${market.label}.${status}`;
 }
 
 export function researchPicks(question, { games = [], books = [], now = new Date(), gameId } = {}, { liveBestPrice, liveConsensus }) {
@@ -153,10 +151,12 @@ export function researchPicks(question, { games = [], books = [], now = new Date
   const timing = !useLive ? '' : wantedPhase === 'in-play'
     ? ' These games are in play, and prices can change quickly.'
     : ' Matching pregame fixtures are unavailable, so these quotes are from games in play. Prices can change quickly.';
+  const top = related[0];
+  const opener = top ? `${top.option.label} in ${top.game.away?.name} at ${top.game.home?.name} leads this matchup list.` : '';
   const summaries = {
-    favorite: 'Ranked by sportsbook probabilities after removing the margin. These are market estimates and every outcome can lose.',
-    underdog: 'Ranked by market-estimated chance among eligible plus-price selections below 50%. These are market estimates and every outcome can lose.',
-    value: 'Ranked by the gap between a listed offer’s break-even probability and the no-vig estimate from at least two other books. The gap is a pricing comparison and can change with the quotes.',
+    favorite: 'The order follows which side the matchup favors. Every outcome can lose.',
+    underdog: 'These are the live underdog sides on the board. Every outcome can lose.',
+    value: 'These are the matchup sides that stand out on the current board. Every outcome can lose.',
   };
   const empty = !selected.length
     ? `The latest OddsLink snapshot has no ${useLive ? 'in-play' : 'pregame'} fixtures matching your request.`
@@ -168,7 +168,7 @@ export function researchPicks(question, { games = [], books = [], now = new Date
       : 'No play priced at −150 or better matched the requested market and probability filters.';
   return {
     title,
-    summary: related.length ? summaries[type] + timing + limit : empty,
+    summary: related.length ? `${opener} ${summaries[type]}${timing}${limit}` : empty,
     points: [...related.map((candidate) => formatQuote(candidate, type)),
       ...(missingBooks.length ? [`The snapshot has no quotes from ${missingBooks.join(', ')}.`] : [])],
     related,
