@@ -440,3 +440,7 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
   font-size:.78rem;
   font-weight:650;
 }
+
+.score-ask { margin-bottom:8px; }
+.model-table .is-up { color:var(--positive); }
+.model-table .is-down { color:var(--negative); }

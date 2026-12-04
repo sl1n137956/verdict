@@ -1604,15 +1604,18 @@ function syncLedger(scope) {
   else if (open.day) openModelDay(open.day);
 }
 
-function playVisible(play) {
-  const filter = ledgerView.model.filter;
+function playInTrack(play) {
   const track = ledgerView.model.track;
-  const verdictOk = filter === 'all' || (filter === 'pass' ? play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass' : play.verdict === filter || (filter === 'good' && play.verdict === 'qualified'));
-  const trackOk = track === 'all'
+  return track === 'all'
     || (track === 'main' && play.verdict === 'good' && play.ms !== 'model' && play.ms !== 'coord')
     || (track === 'model' && play.ms === 'model')
     || (track === 'coord' && play.ms === 'coord');
-  return verdictOk && trackOk;
+}
+
+function playVisible(play) {
+  const filter = ledgerView.model.filter;
+  const verdictOk = filter === 'all' || (filter === 'pass' ? play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass' : play.verdict === filter || (filter === 'good' && play.verdict === 'qualified'));
+  return verdictOk && playInTrack(play);
 }
 
 function activeLearning() {
@@ -1666,6 +1669,27 @@ function openMissedDay(day) {
     <p>This day was not saved. Verdict writes model evaluations in this browser when the odds board loads, and it does not run a server schedule. A day the app stayed closed, or never finished loading the board, cannot be reconstructed.</p>`);
 }
 
+function modelMarketResults(plays) {
+  const qualified = plays.filter(play => decisionOf(play) === 'Bet');
+  const rows = [
+    ['Moneyline', ['ml', 'moneyline']],
+    ['Spread', ['sp', 'spread']],
+    ['Total', ['total']],
+  ].map(([label, keys]) => {
+    const summary = summarizeModelPlays(qualified.filter(play => keys.includes(play.mk ?? 'ml')));
+    if (!summary.count) return '';
+    const settled = summary.wins + summary.losses + summary.pushes;
+    const {units, tone} = summaryLabel(summary);
+    return `<tr><th scope="row">${label}</th><td>${settled}</td><td>${summary.pending}</td>
+      <td class="${tone}">${summary.staked ? e(units) : '—'}</td>
+      <td class="${tone}">${Number.isFinite(summary.roi) ? asPercent(summary.roi, 1) : '—'}</td></tr>`;
+  }).join('');
+  return `<section class="panel model-panel"><h2>Results by market</h2>
+    <p>Qualifying bets for this month and track. ROI uses settled picks with recorded odds.</p>
+    ${rows ? `<div class="model-table"><table><thead><tr><th>Market</th><th>Settled</th><th>Open</th><th>Units</th><th>ROI</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>` : '<p>No qualifying bets recorded for these markets.</p>'}</section>`;
+}
+
 function modelLedgerHtml() {
   const snap = activeLearning().snapshot();
   const month = ensureLedgerMonth('model');
@@ -1709,6 +1733,7 @@ function modelLedgerHtml() {
     watch: merged.filter(play => decisionOf(play) === 'Watch').length,
     pass: merged.filter(play => decisionOf(play) === 'Pass').length,
   };
+  const marketPlays = merged.filter(play => ledgerDayKey(play)?.startsWith(month) && playInTrack(play));
   return renderLedgerCalendar({
     scope: 'model',
     layout: ledgerView.model.layout,
@@ -1725,7 +1750,7 @@ function modelLedgerHtml() {
       ['watch', `Watch · ${counts.watch}`, filter === 'watch'],
       ['pass', `Avoid / pass · ${counts.pass}`, filter === 'pass'],
     ],
-  });
+  }) + modelMarketResults(marketPlays);
 }
 
 function handleLedgerClick(button) {
@@ -1846,7 +1871,7 @@ function scoresBody() {
         <a class="score-match" href="${e(game.source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(`${game.away.name} at ${game.home.name} on ESPN`)}">
           <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
           <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
-        </a></article>`).join('')}</section>`).join('')}</section>`).join('')}
+        </a><button type="button" class="button compact subtle score-ask" data-score-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">Ask Verdict</button></article>`).join('')}</section>`).join('')}</section>`).join('')}
     ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No games in progress right now.' : 'No games in this seven-day window.'}</p>`}`;
 }
 
@@ -2002,6 +2027,11 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.scoreAsk) {
+    state.draft = button.dataset.scoreAsk.slice(0, 300);
+    choosePage('research');
+    return;
+  }
   if (button.dataset.scoreSport) {
     scoresView.live = button.dataset.scoreSport === 'live';
     if (!scoresView.live) scoresView.sport = button.dataset.scoreSport;

@@ -136,7 +136,8 @@ function normalizeContextEvent(event, sport, config) {
   const links = contextLinks(event?.links);
   const source = contextGameLink(links, id)
     ?? `${ESPN_WEB}/${config.web}/${sport === 'soccer' ? 'match' : 'game'}/_/gameId/${id}`;
-  const state = competition?.status?.type ?? event?.status?.type;
+  const gameStatus = competition?.status ?? event?.status;
+  const state = gameStatus?.type;
   const status = contextText(state?.description, 60) || null;
   const venue = contextText(competition?.venue?.fullName ?? event?.venue?.fullName, 120) || null;
   const leagueCode = sport === 'soccer'
@@ -158,6 +159,8 @@ function normalizeContextEvent(event, sport, config) {
   return {
     id, startsAt, status, scheduled, winner, completed, scores, regulation, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
     live: state?.state === 'in', scoreDetail: contextText(state?.shortDetail, 60),
+    period: Number.isInteger(gameStatus?.period) ? gameStatus.period : null,
+    clock: contextText(gameStatus?.displayClock, 20),
     moneyline: scheduled ? espnMoneyline(competition.odds, sport) : null,
     summaryPath: leagueCode ? `soccer/${leagueCode}` : config.path,
   };
@@ -308,6 +311,18 @@ export async function loadMatchupSchedule(sport, { now = Date.now(), hours = 48,
   };
 }
 
+function scoreboardStatus(event, sport) {
+  const detail = event.scoreDetail || event.status || '';
+  if (!event.live || (detail && !/^in progress$|^live$/i.test(detail))) return detail;
+  const period = event.period;
+  const quarterSport = ['nba', 'wnba', 'nfl', 'ncaaf'].includes(sport);
+  const periodLabel = !period ? '' : sport === 'ncaab' ? (period <= 2 ? `Half ${period}` : `OT ${period - 2}`)
+    : quarterSport ? (period <= 4 ? `Q${period}` : `OT ${period - 4}`)
+    : sport === 'nhl' ? (period <= 3 ? `P${period}` : 'OT')
+    : sport === 'mlb' ? `Inning ${period}` : '';
+  return [periodLabel, event.clock].filter(Boolean).join(' · ') || 'Live';
+}
+
 export async function loadScoresDay(sport, day, end = day) {
   const config = Object.hasOwn(SUPPORTED_CONTEXT, sport) ? SUPPORTED_CONTEXT[sport] : null;
   const startTime = Date.parse(day);
@@ -333,7 +348,7 @@ export async function loadScoresDay(sport, day, end = day) {
   const games = Array.from(events.values(), event => ({
     ...scheduleGame(event, sport, config),
     phase: event.live ? 'live' : event.completed ? 'final' : event.scheduled ? 'upcoming' : 'other',
-    status: event.scoreDetail || event.status || '',
+    status: scoreboardStatus(event, sport),
     scores: event.scores,
   })).filter(game => game.date >= day && game.date <= end)
     .sort((left, right) => left.startsAt.localeCompare(right.startsAt));

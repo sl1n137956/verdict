@@ -342,6 +342,22 @@ function gameReply(entry, entries, answer, context) {
   if (splits) bullets.push({ head: 'Home/Road', text: splits });
   if (context) bullets.push({ head: 'Injuries', text: injuryLine(context, injuries) });
   bullets.push({ head: 'Main risk', text: riskLine(answer, injuries, true) });
+  if (answer.replyFocus === 'risk') {
+    const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
+    const price = String(entry.playableText || '').match(/[+−-]\d{3,5}/)?.[0];
+    const change = price ? `Recheck at ${price} or better and confirm the model still qualifies it.`
+      : notable && /questionable|doubtful/i.test(notable.status) ? `Reassess when ${notable.player}’s status is confirmed.`
+      : 'Reassess if the price or confirmed lineup changes.';
+    return {
+      lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
+      price: priceClause(entry),
+      bullets: [
+        ...(form ? [{ head:'Recent form', text:form }] : [{ head:'Matchup', text:matchupLine(entry) }]),
+        { head:'Main risk', text:notable ? `${injuryPhrase(notable)}.` : riskLine(answer, []) },
+        { head:'What would change the call', text:change },
+      ],
+    };
+  }
   const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
   const close = [notable ? `${injuryPhrase(notable)}.` : '', whenLabel(entry.game), callLine(answer)].filter(Boolean).join(' ');
   return {
