@@ -54,12 +54,12 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   padding: 0;
   border-radius: 50%;
   border-color: transparent;
-  background: linear-gradient(180deg, var(--brand-purple), var(--brand-purple-hover));
+  background: var(--action-surface);
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(86,101,166,.65);
 }
 .chat-refresh.button:hover {
-  background: linear-gradient(180deg, #4f5f9d, #414f86);
+  background: var(--action-hover);
   color: #fff;
   border-color: transparent;
 }
@@ -164,7 +164,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   align-self: flex-end;
   max-width: min(89%, 535px);
   border-radius: 18px 18px 6px 18px;
-  background: linear-gradient(180deg, var(--brand-purple), var(--brand-purple-hover));
+  background: var(--action-surface);
   color: #fff;
   white-space: pre-wrap;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset;
