@@ -1103,7 +1103,9 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": null,
           "closingOdds": -188,
-          "closingAt": "2026-12-04T00:37:25.339Z"
+          "closingAt": "2026-12-04T00:37:25.339Z",
+          "result": "Won",
+          "settledAt": "2026-12-04T03:37:38.450Z"
         },
         {
           "model": "Current Verdict",
@@ -1122,7 +1124,9 @@
           "pinnacle": null,
           "stars": 3,
           "closingOdds": -188,
-          "closingAt": "2026-12-04T00:37:25.339Z"
+          "closingAt": "2026-12-04T00:37:25.339Z",
+          "result": "Won",
+          "settledAt": "2026-12-04T03:37:38.450Z"
         },
         {
           "model": "Earlier Elo",
@@ -1140,7 +1144,9 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": null,
           "closingOdds": 157,
-          "closingAt": "2026-12-04T00:37:25.339Z"
+          "closingAt": "2026-12-04T00:37:25.339Z",
+          "result": "Lost",
+          "settledAt": "2026-12-04T03:37:38.450Z"
         },
         {
           "model": "Current Verdict",
@@ -1157,7 +1163,9 @@
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": null,
           "closingOdds": 157,
-          "closingAt": "2026-12-04T00:37:25.339Z"
+          "closingAt": "2026-12-04T00:37:25.339Z",
+          "result": "Lost",
+          "settledAt": "2026-12-04T03:37:38.450Z"
         },
         {
           "model": "Earlier Elo",
@@ -1315,10 +1323,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-04T03:07:38.647Z",
-  "lastGradingAt": "2026-12-04T03:07:38.947Z",
+  "lastCaptureAt": "2026-12-04T03:37:38.263Z",
+  "lastGradingAt": "2026-12-04T03:37:38.477Z",
   "lastGradingRun": {
-    "at": "2026-12-04T03:07:38.947Z",
+    "at": "2026-12-04T03:37:38.477Z",
     "successful": true,
     "settled": 1
   }
