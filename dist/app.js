@@ -1870,14 +1870,17 @@ async function refreshScores(force = false) {
     const cached = boards.get(key);
     if (pending.has(key) || (!force && cached && Date.now() - cached.at < 30_000)) return [];
     pending.add(key);
-    return [loadScoresDay(id, day, end).then(games => {
+    return [loadScoresDay(id, day, end).then(({games, unavailableDays}) => {
       if (boards.size >= 48 && !boards.has(key)) {
         const oldest = boards.keys().next().value;
         boards.delete(oldest);
         failures.delete(oldest);
       }
-      boards.set(key, {games, at:Date.now()});
-      failures.delete(key);
+      const freshIds = new Set(games.map(game => game.id));
+      const saved = cached?.games.filter(game => unavailableDays.includes(game.date) && !freshIds.has(game.id)) ?? [];
+      boards.set(key, {games: [...games, ...saved].sort((a,b) => a.startsAt.localeCompare(b.startsAt)), at:Date.now()});
+      if (unavailableDays.length) failures.add(key);
+      else failures.delete(key);
     }, () => {
       failures.add(key);
       if (failures.size > 48) failures.delete(failures.values().next().value);

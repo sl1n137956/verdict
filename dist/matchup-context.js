@@ -316,16 +316,28 @@ export async function loadScoresDay(sport, day, end = day) {
     || !(endTime >= startTime && endTime - startTime <= 6 * 86_400_000)) {
     throw new TypeError('Choose a league and a range of up to seven days.');
   }
-  const compact = value => value.replaceAll('-', '');
-  const window = day === end ? compact(day) : `${compact(day)}-${compact(end)}`;
-  const events = await contextBoard(sport, config, window, 30_000);
-  return events.map(event => ({
+  const today = easternContextDay(Date.now());
+  const days = Array.from({length: (endTime - startTime) / 86_400_000 + 1}, (_, index) =>
+    new Date(startTime + index * 86_400_000).toISOString().slice(0, 10));
+  const results = await Promise.allSettled(days.map(date => {
+    const compact = date.replaceAll('-', '');
+    return contextBoard(sport, config, compact, compact === today ? 30_000 : 300_000);
+  }));
+  const unavailableDays = days.filter((_, index) => results[index].status === 'rejected');
+  if (unavailableDays.length === days.length) throw new Error('ESPN scores unavailable.');
+  const events = new Map();
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    for (const event of result.value) events.set(event.id, event);
+  }
+  const games = Array.from(events.values(), event => ({
     ...scheduleGame(event, sport, config),
     phase: event.live ? 'live' : event.completed ? 'final' : event.scheduled ? 'upcoming' : 'other',
     status: event.scoreDetail || event.status || '',
     scores: event.scores,
   })).filter(game => game.date >= day && game.date <= end)
     .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
+  return { games, unavailableDays };
 }
 
 export async function loadModelScoreboardResults(sport, now = Date.now()) {
