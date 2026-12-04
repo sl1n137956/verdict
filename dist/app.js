@@ -1851,12 +1851,12 @@ function scores() {
       <button type="button" class="chip" aria-pressed="${scoresView.live}" data-score-sport="live">Live</button>
       ${scoreLeagues.map(({id,label}) => `<button type="button" class="chip" data-score-sport="${id}" aria-pressed="${!scoresView.live && scoresView.sport === id}">${e(label)}</button>`).join('')}
     </div>
-    <div class="score-toolbar"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
-      <label><span class="chat-sr-only">Game date</span><input type="date" id="score-day" value="${e(scoresView.day)}"></label>
+    <div class="score-toolbar"><div class="score-date-controls"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
+      <label><span class="chat-sr-only">Game date</span><input type="date" id="score-day" aria-describedby="score-range" value="${e(scoresView.day)}"></label>
       <button type="button" class="button compact" data-score-shift="1" aria-label="Next scores window">›</button>
+      <p class="score-range" id="score-range">${e(scoreRangeLabel())}</p></div>
       <button type="button" class="button compact" data-action="refresh-scores">${icon('refresh')} Refresh</button>
     </div>
-    <p class="score-range" id="score-range">${e(scoreRangeLabel())}</p>
     <div id="score-results">${scoresBody()}</div>
   </section>`;
 }
@@ -1896,10 +1896,12 @@ async function refreshScores(force = false) {
   update();
 }
 
+const scoreRangeDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 function scoreRangeLabel() {
   const {day, live} = scoresView;
-  const start = scoreDayLabel.format(Date.parse(day));
-  return live ? start : `${start} – ${scoreDayLabel.format(Date.parse(shiftScoreDay(day, 6)))}`;
+  const start = scoreRangeDate.format(Date.parse(day));
+  return live ? start : `${start} – ${scoreRangeDate.format(Date.parse(shiftScoreDay(day, 6)))}`;
 }
 
 function updateScoreWindow() {

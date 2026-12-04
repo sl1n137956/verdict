@@ -420,7 +420,10 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
 .score-status.is-live { color:var(--warning); font-weight:700; }
 .score-status.is-live::before { content:'●'; margin-inline-end:4px; }
 
-.score-range { color:var(--txt2); font-size:.85rem; margin-block:10px; }
+.score-date-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 8px; align-items:center; max-width:100%; }
+.score-date-controls input { width:100%; }
+.score-range { grid-column:1 / -1; color:var(--txt2); font-size:.85rem; text-align:center; margin:0; }
+.score-toolbar { align-items:start; }
 .score-date-group + .score-date-group { margin-block-start:12px; }
 .score-date-group h3 {
   padding:8px 0;
