@@ -5,7 +5,7 @@ import { readComparison, comparisonRows, comparisonCsv, renderComparison, render
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
 import {
-  buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, renderStatusBubble, replySuggestions,
+  buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, renderStatusBubble, replySuggestions, verdictHeading,
 } from './chat-reply.js';
 import { gamesForQuestion, resolveQuestionDay } from './local-day.js';
 import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
@@ -86,7 +86,7 @@ let modelWork = 0;
 let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
-  model: { month: '', filter: 'good', track: 'all' },
+  model: { month: '', filter: 'good', track: 'all', layout: 'month' },
   open: null,
 };
 let propStudy = { pending: false, data: null, error: '' };
@@ -645,10 +645,10 @@ function promptButtons(values = prompts()) {
 }
 
 function currentReplyPills() {
-  if (!state.chat.length) return replySuggestions({ empty: true });
+  if (!state.chat.length) return replySuggestions({ empty: true }).slice(0, 3);
   const latest = [...state.chat].reverse().find(turn => turn.answer);
   const entry = matchupEntries(latest?.answer?.related)[0] || null;
-  return replySuggestions({ entry });
+  return replySuggestions({ entry }).slice(0, 3);
 }
 
 function updateReplyPills() {
@@ -754,7 +754,7 @@ function chatReply(turn) {
   const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
   const reply = { ...(turn.hostedReply ?? buildConversationalReply({ answer, entry, entries, context })) };
   const marketChance = entry && entries.length === 1 ? liveConsensus(entry.market, entry.option.id, turn.books ?? [], entry.game) : null;
-  if (Number.isFinite(marketChance)) reply.price += ` Market consensus ${asPercent(marketChance, 1)}.`;
+  if (entry && entries.length === 1) Object.assign(reply, verdictHeading(answer, entry, marketChance));
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
   return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}${answer.ticket ? chatLegs(entries) : ''}`;
 }
@@ -1708,6 +1708,7 @@ function modelLedgerHtml() {
   };
   return renderLedgerCalendar({
     scope: 'model',
+    layout: ledgerView.model.layout,
     title: 'Model Learning calendar',
     note: 'Settled and pending picks come from the synced model ledger and merge with evaluations saved in this browser. Days are Pacific game dates. One unit per priced decision. Watch and pass returns are hypothetical.',
     monthKey: month,
@@ -1727,6 +1728,13 @@ function modelLedgerHtml() {
 function handleLedgerClick(button) {
   const scope = button.dataset.calScope;
   if (scope !== 'model' || !ledgerView.model) return false;
+  if (['month', 'agenda'].includes(button.dataset.calLayout)) {
+    const layout = button.dataset.calLayout;
+    ledgerView.model.layout = layout;
+    render();
+    $app.querySelector(`[data-cal-layout="${layout}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
   if (button.dataset.calNav) {
     ledgerView.model.month = shiftMonth(ensureLedgerMonth('model'), button.dataset.calNav === 'next' ? 1 : -1);
     render();

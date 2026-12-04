@@ -397,3 +397,21 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 .chat-legs { margin:8px 0 0; padding-inline-start:1.4rem; }
 .chat-legs li { padding:.4rem .5rem; }
 .chat-legs span { display:block; color:var(--muted); font-size:.85rem; }
+
+.chat-reply {
+  background:#17263b;
+  border-color:var(--line);
+}
+.chat-reply-price { margin-top:4px; color:var(--txt2); }
+.content-research .chat-refresh.button {
+  width:36px;
+  height:36px;
+  background:var(--inset);
+  color:var(--acc-hi);
+  border:1px solid var(--line);
+  box-shadow:none;
+}
+.content-research .chat-refresh.button:hover { background:var(--card3); }
+@media (max-width:560px) {
+  .chat-dock { gap:5px; }
+}

@@ -377,18 +377,33 @@ export function renderStatusBubble(label) {
   return `<div class="chat-reply chat-bubble chat-status" role="status"><p class="chat-reply-text">${escape(text)}</p></div>`;
 }
 
+export function verdictHeading(answer, entry, marketChance) {
+  const price = postedPrice(entry);
+  const chance = modelChance(answer, entry);
+  return {
+    lead: `${selectionTitle(entry)} · ${isLean(answer) ? 'Lean' : 'Bet'}`,
+    price: [
+      chance !== null ? `Model ${formatPct(chance * 100)}%` : '',
+      Number.isFinite(marketChance) ? `Market ${formatPct(marketChance * 100)}%` : '',
+      price ? `${price.name} ${formatOdds(price.odds)}` : '',
+    ].filter(Boolean).join(' · '),
+  };
+}
+
 export function renderConversationalReply(reply, { id, open = false } = {}) {
   const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
   const bulletList = rows => rows.length
     ? `<ul class="chat-reply-points">${rows.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
     : '';
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
-  const price = reply?.price ? ` <span class="chat-reply-price">${escape(reply.price)}</span>` : '';
+  const price = reply?.price ? `<p class="chat-reply-price">${escape(reply.price)}</p>` : '';
   const more = (reply?.more ?? []).filter(Boolean);
   const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
+  const risk = bullets.find(bullet => /risk/i.test(bullet.head));
+  const visible = fold && risk ? [...bullets.filter(bullet => bullet !== risk).slice(0, 2), risk] : bullets.slice(0, fold ? 3 : 5);
   const extra = fold || more.length ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
-    <summary><span>Show more</span><span>Show less</span></summary>${fold ? bulletList(bullets.slice(3)) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong>${price}</p>${bulletList(fold ? bullets.slice(0, 3) : bullets)}${fold ? '' : close}${extra}</div>`;
+    <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${extra}</div>`;
 }
 
 const STARTERS = [

@@ -246,7 +246,7 @@ export function summaryLabel(summary) {
   return { record, units, extra, line, tone, aria: line };
 }
 
-export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine, periodSummary }) {
+export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine, periodSummary, layout }) {
   const metrics = periodSummary ? (() => {
     const { wins, losses, pending, pushes, roi, staked } = periodSummary;
     const { units, tone } = summaryLabel(periodSummary);
@@ -267,7 +267,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       const label = summaryLabel(info.summary);
       return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
         <span class="ledger-day-heading">
-          <span class="ledger-num">${number}</span>
+          <span class="ledger-num"><span class="ledger-month-number">${number}</span><span class="ledger-agenda-date">${escape(dayTitle(day).replace(/, \d{4}$/, ''))}</span></span>
           <span class="ledger-record">${info.summary.wins || info.summary.losses ? `<span class="model-won">${info.summary.wins}</span>–<span class="model-lost">${info.summary.losses}</span>${info.summary.pushes ? `–${info.summary.pushes}` : ''}` : escape(label.record)}</span>
         </span>
         <span class="ledger-day-return">
@@ -289,9 +289,12 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
   }).join('');
   const filterRow = filters?.length ? `<div class="chips ledger-filters" role="group" aria-label="Which plays to total">${filters.map(([id, text, pressed]) =>
     `<button type="button" class="chip${pressed ? ' active' : ''}" data-cal-scope="${scope}" data-cal-filter="${escape(id)}" aria-pressed="${pressed}">${escape(text)}</button>`).join('')}</div>` : '';
-  return `<section class="panel ledger-cal" aria-label="${escape(title)}">
+  return `<section class="panel ledger-cal" aria-label="${escape(title)}" data-ledger-layout="${layout === 'agenda' ? 'agenda' : 'month'}">
     <div class="ledger-head"><div><h2>${escape(title)}</h2><p>${note}</p></div></div>
     ${filterRow}
+    ${layout ? `<div class="chips ledger-layout-controls" role="group" aria-label="Calendar layout">
+      ${['month', 'agenda'].map(view => `<button type="button" class="chip" data-cal-scope="${scope}" data-cal-layout="${view}" aria-pressed="${layout === view}">${view === 'agenda' ? 'Agenda' : 'Month'}</button>`).join('')}
+    </div>` : ''}
     <div class="ledger-nav">
       <button type="button" class="button compact" data-cal-scope="${scope}" data-cal-nav="prev" aria-label="Previous month">Prev</button>
       <h3>${escape(monthTitle(monthKey))}</h3>
@@ -299,6 +302,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
     </div>
     ${metrics}
     ${periodLine ? `<p class="ledger-period">This month · ${escape(periodLine)}</p>` : ''}
+    ${Object.keys(days).length ? '' : '<p class="ledger-agenda-empty">No recorded days for this month and filter.</p>'}
     <div class="ledger-grid" role="grid" aria-label="${escape(monthTitle(monthKey))}">
       ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(name => `<div class="ledger-dow" role="columnheader">${name}</div>`).join('')}
       ${cells}
