@@ -1484,10 +1484,10 @@
       "picks": []
     }
   ],
-  "lastCaptureAt": "2026-12-04T19:07:39.410Z",
-  "lastGradingAt": "2026-12-04T19:07:39.411Z",
+  "lastCaptureAt": "2026-12-04T19:28:24.816Z",
+  "lastGradingAt": "2026-12-04T19:28:24.818Z",
   "lastGradingRun": {
-    "at": "2026-12-04T19:07:39.411Z",
+    "at": "2026-12-04T19:28:24.818Z",
     "successful": true,
     "settled": 0
   }
