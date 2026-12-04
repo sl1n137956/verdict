@@ -18,7 +18,7 @@
 :root{
   color-scheme:light;
   --font-sans:"Rethink Sans",system-ui,-apple-system,sans-serif;
-  --bg:#e7edfc;--bg2:#dfe7fa;--card:#f2f5ff;--card2:#e9eefc;--card3:#dbe4fa;--inset:#e0e8fb;--nav-surface:#d7e1f8;--brand-purple:#c4cff4;--brand-purple-hover:#374575;
+  --bg:#e7edfc;--bg2:#dfe7fa;--card:#f2f5ff;--card2:#e9eefc;--card3:#dbe4fa;--inset:#e0e8fb;--nav-surface:#d7e1f8;--brand-purple:#c6bce8;--brand-purple-hover:#463967;
   --line:rgba(86,101,166,.18);--line2:rgba(86,101,166,.28);
   --txt:#28334a;--txt2:#3d4a65;--mut:#53607a;--mut2:#596681;
   --acc:#5665a6;--acc-hi:#46558f;--acc-hover:#495892;--acc-dim:rgba(86,101,166,.16);--acc2:#4d5c96;
@@ -31,9 +31,9 @@
   --on-accent:#28345a;--positive:#22704e;--positive-soft:var(--good-bg);
   --negative:#9b3b4e;--negative-soft:var(--avoid-bg);--warning:#805514;--warning-soft:var(--watch-bg);
   --radius:var(--r);--violet:#62528c;--violet-bg:rgba(139,92,246,.14);
-  --action-surface:linear-gradient(135deg,#e0e6fc,var(--brand-purple));
-  --action-hover:linear-gradient(135deg,#d6dffb,#b8c5ed);
-  --sidebar-surface:linear-gradient(154deg,#e1e9fd 0%,#d1dcf9 46%,#b9c8f0 100%);
+  --action-surface:linear-gradient(135deg,#e6dff6,var(--brand-purple));
+  --action-hover:linear-gradient(135deg,#ded5f3,#bfb2e1);
+  --sidebar-surface:linear-gradient(154deg,#eae4f8 0%,#dcd3f2 46%,#c7bbe6 100%);
   font-family:var(--font-sans);
   font-size:16px;color:var(--txt);background:var(--bg)
 }
