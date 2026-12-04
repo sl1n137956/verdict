@@ -1359,7 +1359,9 @@
           "startsAt": "2026-12-05T00:00:00.000Z",
           "gameId": "nba:atlantahawks-philadelphia76ers:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.5103878116343491
+          "pinnacle": 0.5103878116343491,
+          "closingOdds": -110,
+          "closingAt": "2026-12-04T22:37:29.022Z"
         },
         {
           "model": "Current Verdict",
@@ -1374,7 +1376,9 @@
           "startsAt": "2026-12-05T00:00:00.000Z",
           "gameId": "nba:atlantahawks-philadelphia76ers:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.5103878116343491
+          "pinnacle": 0.5103878116343491,
+          "closingOdds": -110,
+          "closingAt": "2026-12-04T22:37:29.022Z"
         },
         {
           "model": "Earlier Elo",
@@ -1390,7 +1394,9 @@
           "startsAt": "2026-12-05T00:00:00.000Z",
           "gameId": "nba:atlantahawks-philadelphia76ers:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.489612188365651
+          "pinnacle": 0.489612188365651,
+          "closingOdds": -108,
+          "closingAt": "2026-12-04T22:37:29.022Z"
         },
         {
           "model": "Current Verdict",
@@ -1407,7 +1413,9 @@
           "gameId": "nba:atlantahawks-philadelphia76ers:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
           "pinnacle": 0.489612188365651,
-          "stars": 3
+          "stars": 3,
+          "closingOdds": -108,
+          "closingAt": "2026-12-04T22:37:29.022Z"
         },
         {
           "model": "Earlier Elo",
@@ -1484,10 +1492,10 @@
       "picks": []
     }
   ],
-  "lastCaptureAt": "2026-12-04T22:07:40.200Z",
-  "lastGradingAt": "2026-12-04T22:07:40.202Z",
+  "lastCaptureAt": "2026-12-04T22:37:39.051Z",
+  "lastGradingAt": "2026-12-04T22:37:39.058Z",
   "lastGradingRun": {
-    "at": "2026-12-04T22:07:40.202Z",
+    "at": "2026-12-04T22:37:39.058Z",
     "successful": true,
     "settled": 0
   }
