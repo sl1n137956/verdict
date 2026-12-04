@@ -421,8 +421,16 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
 .score-status.is-live::before { content:'●'; margin-inline-end:4px; }
 
 .score-date-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 8px; align-items:center; max-width:100%; }
-.score-date-controls input { width:100%; }
-.score-range { grid-column:1 / -1; color:var(--txt2); font-size:.85rem; text-align:center; margin:0; }
+.score-date-picker {
+  position:relative; display:grid; place-items:center; min-height:38px; padding:4px 10px;
+  background:var(--inset); border:1px solid var(--line2); border-radius:8px;
+}
+.score-date-picker:focus-within { outline:2px solid var(--acc-hi); outline-offset:2px; }
+.score-date-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.score-date-picker input::-webkit-calendar-picker-indicator {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; cursor:pointer;
+}
+.score-range { color:var(--txt); font-size:.85rem; text-align:center; white-space:nowrap; pointer-events:none; }
 .score-toolbar { align-items:start; }
 .score-date-group + .score-date-group { margin-block-start:12px; }
 .score-date-group h3 {
