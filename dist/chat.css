@@ -54,7 +54,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   padding: 0;
   border-radius: 50%;
   border-color: transparent;
-  background: linear-gradient(180deg, #5665a6, #46558f);
+  background: linear-gradient(180deg, var(--brand-purple), var(--brand-purple-hover));
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(86,101,166,.65);
 }
@@ -164,7 +164,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   align-self: flex-end;
   max-width: min(89%, 535px);
   border-radius: 18px 18px 6px 18px;
-  background: linear-gradient(180deg, #5665a6, #46558f);
+  background: linear-gradient(180deg, var(--brand-purple), var(--brand-purple-hover));
   color: #fff;
   white-space: pre-wrap;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset;

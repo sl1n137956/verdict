@@ -128,11 +128,11 @@ export function renderModelCalendar(calendar, recordedPicks, label) {
     <section class="model-calendar-results" aria-label="Selected period results">
       <h3>${selectedLabel}</h3>
       <dl><div><dt>Record</dt><dd>${summary.wins}–${summary.losses}</dd></div>
-        <div><dt>Open</dt><dd>${summary.pending}</dd></div>
+        <div><dt>Pending picks</dt><dd>${summary.pending}</dd></div>
         <div><dt>Profit</dt><dd>${summary.priced ? formatUnits(summary.profit) : '—'}</dd></div>
         <div><dt>Loss</dt><dd>${summary.priced ? formatUnits(-summary.loss) : '—'}</dd></div>
         <div><dt>Net P&amp;L</dt><dd class="${netClass(summary.net)}">${summary.priced ? formatUnits(summary.net) : '—'}</dd></div>
-        <div><dt>ROI</dt><dd>${summary.priced ? (summary.net / summary.priced * 100).toFixed(1) + '%' : '—'}</dd></div>
+        <div><dt>Return (ROI)</dt><dd>${summary.priced ? (summary.net / summary.priced * 100).toFixed(1) + '%' : '—'}</dd></div>
       </dl>
       ${rows ? `<div class="model-table" tabindex="0" aria-label="Picks for ${selectedLabel}"><table><thead><tr><th>Pick</th><th>Odds</th><th>Result</th><th>Net</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No forward picks for this period.</p>'}
       <p>One unit per graded pick with recorded odds.${summary.unpriced ? ` ${summary.unpriced} graded without a price.` : ''}</p>
@@ -251,10 +251,10 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
     const { wins, losses, pending, pushes, roi, staked } = periodSummary;
     const { units, tone } = summaryLabel(periodSummary);
     return `<dl class="ledger-metrics" aria-label="Monthly results">
-      <div><dt>Record</dt><dd><span class="model-won">${wins}W</span> · <span class="model-lost">${losses}L</span>${pushes ? ` · ${pushes}P` : ''}</dd></div>
-      <div class="${tone}"><dt>Net units</dt><dd>${staked ? escape(units) : '—'}</dd></div>
-      <div class="${tone}"><dt>ROI</dt><dd>${Number.isFinite(roi) ? (roi * 100).toFixed(1) + '%' : '—'}</dd></div>
-      <div><dt>Open</dt><dd>${pending}</dd></div>
+      <div><dt>Wins / losses</dt><dd><span class="model-won">${wins}W</span> · <span class="model-lost">${losses}L</span>${pushes ? ` · ${pushes}P` : ''}</dd></div>
+      <div class="${tone}"><dt>Profit / loss</dt><dd>${staked ? escape(units) : '—'}</dd></div>
+      <div class="${tone}"><dt>Return (ROI)</dt><dd>${Number.isFinite(roi) ? (roi * 100).toFixed(1) + '%' : '—'}</dd></div>
+      <div><dt>Pending picks</dt><dd>${pending}</dd></div>
     </dl>`;
   })() : '';
   const cells = monthCells(monthKey).map(day => {
@@ -276,6 +276,11 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
         </span>
         ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
       </button>`;
+    }
+    if (info.reviewed) {
+      return `<button type="button" class="ledger-day${today}${open}" data-cal-scope="${scope}" data-cal-day="${day}" aria-label="${escape(dayTitle(day))}: ${info.reviewed} evaluations, no picks in this view">
+        <span class="ledger-num"><span class="ledger-month-number">${number}</span><span class="ledger-agenda-date">${escape(dayTitle(day).replace(/, \d{4}$/, ''))}</span></span>
+        <span class="ledger-extra">${info.noBets ? 'No picks' : `${info.reviewed} reviewed`}</span></button>`;
     }
     if (info.noBets) {
       return `<div class="ledger-day is-empty${today}"><span class="ledger-num">${number}</span><span class="ledger-extra">No qualifying bets</span></div>`;
