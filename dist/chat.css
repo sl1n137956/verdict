@@ -120,6 +120,10 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   padding: 1px 1px 2px;
 }
 
+.chat-suggestions:empty { display: none; }
+.chat-reply-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chat-reply-actions .chat-pill { min-height: 44px; }
+
 .chat-suggestions::-webkit-scrollbar { display: none; }
 
 .chat-pill {

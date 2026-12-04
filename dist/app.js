@@ -649,11 +649,7 @@ function promptButtons(values = prompts()) {
 function currentReplyPills() {
   if (!state.chat.length) return replySuggestions({ empty: true }).slice(0, 3);
   const latest = [...state.chat].reverse().find(turn => turn.answer);
-  if (latest?.answer?.clarifyTeam) {
-    return ['Matchup breakdown', 'Moneyline', 'Spread', 'Game total'].map(label => ({
-      label, ask: contextualResearchQuestion(label, latest.answer),
-    }));
-  }
+  if (latest?.answer?.clarifyTeam) return [];
   const entry = matchupEntries(latest?.answer?.related)[0] || null;
   return replySuggestions({ entry }).slice(0, 3);
 }
@@ -756,6 +752,12 @@ let hostedChatAvailable;
 function chatReply(turn) {
   const { answer } = turn;
   if (turn.researchStage || !answer) return renderStatusBubble(turn.researchStage || 'Checking live prices…');
+  if (answer.clarifyTeam) {
+    const actions = ['Matchup breakdown', 'Moneyline', 'Spread', 'Game total'].map(label => ({
+      label, ask: contextualResearchQuestion(label, answer),
+    }));
+    return renderConversationalReply({ lead: `What would you like to see for ${answer.clarifyTeam}?` }, { actions });
+  }
   const entries = matchupEntries(answer.related ?? []);
   const entry = entries[0] || null;
   const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;

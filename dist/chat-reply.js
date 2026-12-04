@@ -412,7 +412,7 @@ export function verdictHeading(answer, entry, marketChance) {
   };
 }
 
-export function renderConversationalReply(reply, { id, open = false } = {}) {
+export function renderConversationalReply(reply, { id, open = false, actions = [] } = {}) {
   const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
   const bulletList = rows => rows.length
     ? `<ul class="chat-reply-points">${rows.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
@@ -425,7 +425,8 @@ export function renderConversationalReply(reply, { id, open = false } = {}) {
   const visible = fold && risk ? [...bullets.filter(bullet => bullet !== risk).slice(0, 2), risk] : bullets.slice(0, fold ? 3 : 5);
   const extra = fold || more.length ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
     <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${extra}</div>`;
+  const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
+  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${extra}${choices}</div>`;
 }
 
 const STARTERS = [
