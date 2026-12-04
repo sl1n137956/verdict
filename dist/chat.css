@@ -39,7 +39,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: var(--card);
+  background: var(--card2);
   box-shadow: var(--shadow);
 }
 
@@ -403,7 +403,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 .chat-legs span { display:block; color:var(--muted); font-size:.85rem; }
 
 .chat-reply {
-  background:var(--card2);
+  background:var(--card);
   border-color:var(--line);
 }
 .chat-reply-price { margin-top:4px; color:var(--txt2); }
