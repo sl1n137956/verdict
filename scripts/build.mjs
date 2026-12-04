@@ -47,6 +47,7 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
 };
 
 async function collectFiles(directory) {

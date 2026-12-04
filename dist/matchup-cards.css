@@ -21,12 +21,12 @@
 }
 
 .matchup-card {
-  --card-surface: #1a2b44;
-  --card-base: #132033;
-  --card-text: var(--txt, #e8eef8);
-  --card-muted: var(--mut, #97a6bc);
-  --card-line: var(--line, rgba(140,180,255,.10));
-  --card-panel: var(--inset, #0c1526);
+  --card-surface: #3d5058;
+  --card-base: #35464e;
+  --card-text: var(--txt, #f1f6f4);
+  --card-muted: var(--mut, #bdcece);
+  --card-line: var(--line, rgba(168,222,210,.10));
+  --card-panel: var(--inset, #2c3d45);
   --card-accent: var(--acc-hi, #78b3e2);
   --card-support: #60be99;
   --card-risk: #dfb160;
@@ -41,7 +41,7 @@
   padding: var(--card-gutter);
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(180deg, #1a2b44 0%, #132033 100%);
+  background: linear-gradient(180deg, #3d5058 0%, #35464e 100%);
   box-shadow: var(--shadow);
   color: var(--card-text);
   font-size: .875rem;
@@ -99,15 +99,15 @@
   white-space: normal;
 }
 
-.matchup-quick .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(59,130,246,.5); }
+.matchup-quick .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(110,181,166,.5); }
 
 .matchup-quick .button.primary {
   border-color: transparent;
-  background: linear-gradient(180deg, #4784f2, #1d4ed8);
+  background: linear-gradient(180deg, #3b7770, #2c615f);
   color: #fff;
 }
 
-.matchup-quick .button.primary:hover { background: linear-gradient(180deg, #6ea4ff, #2563eb); color: #fff; }
+.matchup-quick .button.primary:hover { background: linear-gradient(180deg, #47847b, #336965); color: #fff; }
 
 .matchup-card > .matchup-disclosure {
   min-width: 0;
@@ -239,7 +239,7 @@
 
 .matchup-team-text > strong {
   margin: 0;
-  font: 650 1.025rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 650 1.025rem/1.2 var(--font-sans);
   letter-spacing: -.026em;
 }
 
@@ -279,7 +279,7 @@
 }
 
 .matchup-ring-label > :is(strong, b) {
-  font: 650 1.35rem/1 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 650 1.35rem/1 var(--font-sans);
   letter-spacing: -.045em;
 }
 
@@ -313,7 +313,7 @@
 
 .matchup-offer h3 {
   margin: .12rem 0 0;
-  font: 650 .98rem/1.25 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 650 .98rem/1.25 var(--font-sans);
   letter-spacing: -.015em;
 }
 
@@ -323,11 +323,11 @@
   flex: none;
   margin-left: 0;
   padding: .28rem .65rem;
-  border: 1px solid rgba(59,130,246,.35);
+  border: 1px solid rgba(110,181,166,.35);
   border-radius: 999px;
   background: var(--acc-dim);
   color: var(--acc-hi);
-  font: 650 1rem/1.15 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 650 1rem/1.15 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -356,7 +356,7 @@
 
 .matchup-stats dd {
   margin: .2rem 0 0;
-  font: 650 .97rem/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 650 .97rem/1.2 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -629,17 +629,17 @@ table.matchup-books {
   text-align: left;
 }
 
-.matchup-actions .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(59,130,246,.5); }
+.matchup-actions .button:hover { background: var(--card3); color: var(--txt); border-color: rgba(110,181,166,.5); }
 
 .matchup-actions .button.primary {
   border-color: transparent;
-  background: linear-gradient(180deg, #4784f2, #1d4ed8);
+  background: linear-gradient(180deg, #3b7770, #2c615f);
   color: #fff;
   font-weight: 650;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(37,99,235,.65);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(110,181,166,.65);
 }
 
-.matchup-actions .button.primary:hover { background: linear-gradient(180deg, #6ea4ff, #2563eb); color: #fff; }
+.matchup-actions .button.primary:hover { background: linear-gradient(180deg, #47847b, #336965); color: #fff; }
 
 @container (max-width: 23rem) {
   .matchup-ring { width: 4.9rem; }
@@ -737,9 +737,9 @@ table.matchup-books {
 .matchup-card.is-pick-compact:not(.is-expanded):hover,
 .matchup-card.is-pick-compact:has(.matchup-card-hit:focus-visible),
 .matchup-card.is-pick-compact:has(.matchup-details-cue:focus-visible) {
-  border-color: rgba(120, 179, 226, .62);
+  border-color: rgba(155,198,192, .62);
   background: linear-gradient(180deg, #1d314d 0%, #15263a 100%);
-  box-shadow: 0 0 0 1px rgba(120, 179, 226, .28), var(--shadow);
+  box-shadow: 0 0 0 1px rgba(155,198,192, .28), var(--shadow);
 }
 
 .matchup-card-hit {
@@ -770,9 +770,9 @@ table.matchup-books {
   align-items: center;
   min-height: 1.35rem;
   padding: .05rem .5rem;
-  border: 1px solid rgba(120, 179, 226, .35);
+  border: 1px solid rgba(155,198,192, .35);
   border-radius: 999px;
-  background: rgba(120, 179, 226, .12);
+  background: rgba(155,198,192, .12);
   letter-spacing: .08em;
 }
 
@@ -851,7 +851,7 @@ table.matchup-books {
 .research-pick-section > h3 {
   margin: 0;
   color: var(--acc-hi);
-  font: 750 .74rem/1.3 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 750 .74rem/1.3 var(--font-sans);
   letter-spacing: .07em;
   text-transform: uppercase;
 }
@@ -945,16 +945,16 @@ table.matchup-books {
   align-items: center;
   min-height: 1.7rem;
   padding: .12rem .7rem;
-  border: 1px solid rgba(120, 179, 226, .35);
+  border: 1px solid rgba(155,198,192, .35);
   border-radius: 999px;
-  background: rgba(120, 179, 226, .12);
+  background: rgba(155,198,192, .12);
   color: var(--acc-hi);
   font-size: .75rem;
   font-weight: 750;
   text-decoration: none;
 }
 .form-source { margin: .1rem 0 0; }
-.form-source a:hover { background: rgba(120, 179, 226, .2); color: #fff; }
+.form-source a:hover { background: rgba(155,198,192, .2); color: #fff; }
 .form-note, .form-empty { margin: 0; color: var(--card-muted); font-size: .78rem; }
 .form-team-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
 .form-team-card {
