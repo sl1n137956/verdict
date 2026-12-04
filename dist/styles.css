@@ -404,7 +404,7 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
   [data-ledger-layout="agenda"] .ledger-day .ledger-extra { font-size:.75rem; }
 }
 
-.scores-view { max-width:860px; }
+.scores-view { container: scores / inline-size; }
 .score-filters { display:flex; flex-wrap:wrap; margin-block:12px; }
 .score-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:12px; }
 .score-toolbar input { background:var(--inset); border:1px solid var(--line2); border-radius:8px; min-height:38px; padding:4px 8px; }
@@ -439,6 +439,12 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
   color:var(--acc-hi);
   font-size:.78rem;
   font-weight:650;
+}
+
+@container scores (min-width: 960px) {
+  .score-group { padding-inline:20px; }
+  .score-date-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px; }
+  .score-date-group h3 { grid-column:1 / -1; }
 }
 
 .score-ask.button { display:grid; place-items:center; width:36px; min-height:44px; padding:0; color:var(--acc-hi); }
