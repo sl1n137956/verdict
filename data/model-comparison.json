@@ -1239,8 +1239,8 @@
           "gameId": "nfl:kansascitychiefs-losangelesrams:2026-12-04",
           "recordedAt": "2026-12-03T05:45:58.479Z",
           "pinnacle": 0.5333781738691777,
-          "closingOdds": -111,
-          "closingAt": "2026-12-04T00:37:31.656Z"
+          "closingOdds": 103,
+          "closingAt": "2026-12-04T01:07:28.356Z"
         },
         {
           "model": "Current Verdict",
@@ -1258,8 +1258,8 @@
           "recordedAt": "2026-12-03T05:45:58.479Z",
           "pinnacle": 0.5333781738691777,
           "stars": 3,
-          "closingOdds": -111,
-          "closingAt": "2026-12-04T00:37:31.656Z"
+          "closingOdds": 103,
+          "closingAt": "2026-12-04T01:07:28.356Z"
         },
         {
           "model": "Earlier Elo",
@@ -1276,8 +1276,8 @@
           "gameId": "nfl:kansascitychiefs-losangelesrams:2026-12-04",
           "recordedAt": "2026-12-03T05:45:58.479Z",
           "pinnacle": 0.4666218261308223,
-          "closingOdds": -106,
-          "closingAt": "2026-12-04T00:37:31.656Z"
+          "closingOdds": -122,
+          "closingAt": "2026-12-04T01:07:28.356Z"
         },
         {
           "model": "Current Verdict",
@@ -1293,16 +1293,16 @@
           "gameId": "nfl:kansascitychiefs-losangelesrams:2026-12-04",
           "recordedAt": "2026-12-03T05:45:58.479Z",
           "pinnacle": 0.4666218261308223,
-          "closingOdds": -106,
-          "closingAt": "2026-12-04T00:37:31.656Z"
+          "closingOdds": -122,
+          "closingAt": "2026-12-04T01:07:28.356Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-04T00:37:39.851Z",
-  "lastGradingAt": "2026-12-04T00:37:39.954Z",
+  "lastCaptureAt": "2026-12-04T01:07:47.406Z",
+  "lastGradingAt": "2026-12-04T01:07:47.507Z",
   "lastGradingRun": {
-    "at": "2026-12-04T00:37:39.954Z",
+    "at": "2026-12-04T01:07:47.507Z",
     "successful": true,
     "settled": 0
   }
