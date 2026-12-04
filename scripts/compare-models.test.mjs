@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { runComparison } from './compare-models.mjs';
+import { finish, runComparison } from './compare-models.mjs';
 
 const clock = () => new Date('2026-12-03T12:00:00.000Z');
 
@@ -78,4 +78,20 @@ test('grading still settles completed games when the live odds snapshot is stale
   assert.equal(file.runs[0].picks[0].settledAt, '2026-12-03T12:00:00.000Z');
   assert.equal(file.lastGradingAt, '2026-12-03T12:00:00.000Z');
   assert.equal(file.lastCaptureAt, undefined);
+});
+
+test('forward ledger grades the recorded spread and total, including pushes', async () => {
+  const base = ledger().runs[0].picks[0];
+  const picks = [
+    { ...base, mk: 'spread', side: 'home', point: -11 },
+    { ...base, mk: 'spread', side: 'away', point: 10 },
+    { ...base, mk: 'total', side: 'over', point: 208.5 },
+    { ...base, mk: 'total', side: 'under', point: 208.5 },
+  ];
+  await finish(picks, async () => [{
+    sport: 'nba', startsAt: base.startsAt, winner: 'away',
+    home: { name: base.away }, away: { name: base.home },
+    scores: { home: 99, away: 110 },
+  }], clock);
+  assert.deepEqual(picks.map(pick => pick.result), ['Push', 'Lost', 'Won', 'Lost']);
 });

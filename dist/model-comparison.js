@@ -112,7 +112,7 @@ function gameIdentity(pick) {
 export function matchedComparison(picks) {
   const buckets = new Map();
   for (const pick of picks || []) {
-    if (!models.includes(pick?.model) || (pick.side !== 'home' && pick.side !== 'away') || !pick.recordedAt) continue;
+    if ((pick?.mk && pick.mk !== 'ml') || !models.includes(pick?.model) || (pick.side !== 'home' && pick.side !== 'away') || !pick.recordedAt) continue;
     const key = `${gameIdentity(pick)}|${pick.recordedAt}`;
     const game = buckets.get(key) ?? { recordedAt: pick.recordedAt, sport: pick.sport, startsAt: pick.startsAt, home: pick.home, away: pick.away, sides: { home: {}, away: {} } };
     game.sides[pick.side][pick.model] = pick;

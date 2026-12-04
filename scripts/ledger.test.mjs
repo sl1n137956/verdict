@@ -94,7 +94,8 @@ test('the model records qualified and pass plays once, then grades them without 
   await model.recordSlate(slate(150, -200));
   await model.recordSlate(slate(180, -110));
   let snap = model.snapshot();
-  assert.equal(snap.evaluations.length, 1);
+  assert.deepEqual(snap.evaluations.map(row => row.side).sort(), ['away', 'home']);
+  assert.ok(snap.picks.length <= 1);
   const play = snap.evaluations[0];
   assert.ok(['good', 'watch', 'avoid', 'none'].includes(play.verdict));
   assert.equal(play.book, 'DraftKings');
@@ -112,8 +113,7 @@ test('the model records qualified and pass plays once, then grades them without 
   }];
   await model.refresh(true);
   snap = model.snapshot();
-  const graded = snap.evaluations[0];
-  assert.equal(graded.result, graded.side === 'away' ? 'Won' : 'Lost');
+  for (const graded of snap.evaluations) assert.equal(graded.result, graded.side === 'away' ? 'Won' : 'Lost');
   assert.equal([...storage.data.keys()].some(key => String(key).includes('workspace')), false);
 
   const day = '2026-12-02';
@@ -128,7 +128,7 @@ test('the model records qualified and pass plays once, then grades them without 
     assert.equal(summary.pending, plays.filter(row => !row.result).length);
     assert.equal(summaryLabel(summary).record, summary.wins + summary.losses ? [summary.wins, summary.losses].join('–') : 'Awaiting results');
   }
-  assert.equal(summarizeModelPlays(all).wins + summarizeModelPlays(all).losses, 1);
+  assert.equal(summarizeModelPlays(all).wins + summarizeModelPlays(all).losses, 2);
 });
 
 test('missed days are the gaps after the app first loaded a board', () => {

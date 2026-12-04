@@ -335,7 +335,11 @@ export function modelNameOf(play) {
 export function originalLine(play) {
   const team = play?.side === 'home' ? play.home : play?.side === 'away' ? play.away : play?.selection;
   const market = play?.mk === 'spread' || play?.mk === 'sp' ? 'Spread' : play?.mk === 'total' ? 'Total' : 'ML';
-  return `${nickname(team)} ${market} ${formatOdds(play?.odds)}`;
+  const point = play?.point;
+  const odds = formatOdds(play?.odds);
+  if (market === 'Total' && Number.isFinite(point)) return `${play.side === 'under' ? 'Under' : 'Over'} ${point} · ${odds}`;
+  if (market === 'Spread' && Number.isFinite(point)) return `${nickname(team)} ${point > 0 ? '+' : ''}${point} · ${odds}`;
+  return `${nickname(team)} ${market} ${odds}`;
 }
 
 export function playUnits(play) {
@@ -462,6 +466,7 @@ export function dayDrillDown(plays, day) {
       probability: Number.isFinite(play.probability) ? play.probability : null,
       stars: Number.isInteger(play.stars) ? play.stars : null,
       decision: decisionOf(play),
+      reason: play.reason,
       model: modelNameOf(play),
       result: ['Won', 'Lost', 'Push'].includes(play.result) ? play.result : 'Pending',
       units,

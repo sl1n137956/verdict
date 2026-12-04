@@ -207,8 +207,8 @@ test('All Sports snapshot includes every sport and a day filter matches that tot
   await nba.recordSlate(board('nba-1', 'nba', 'Dallas Mavericks', 'Boston Celtics'));
   await nhl.recordSlate(board('nhl-1', 'nhl', 'Dallas Stars', 'Boston Bruins'));
   const snap = all.snapshot();
-  assert.equal(snap.evaluations.length, 2);
-  assert.deepEqual(snap.evaluations.map(play => play.sport).sort(), ['nba', 'nhl']);
+  assert.equal(snap.evaluations.length, 4);
+  assert.deepEqual(snap.evaluations.map(play => play.sport).sort(), ['nba', 'nba', 'nhl', 'nhl']);
   const day = snap.evaluations[0].day;
   const sameDay = snap.evaluations.filter(play => play.day === day);
   assert.equal(sameDay.length, snap.evaluations.length);

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { attachEspnScoreboard } from '../dist/espn-board.js';
 import { normalizeOddsBoard } from '../dist/live-odds.js';
 import { loadNbaModelResults, loadNflModelResults, loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
+import { quotesFromGame } from '../dist/model/pipeline.js';
 import { createModelLearning as createVerdict } from '../dist/model/store.js';
 import { americanToDecimal, impliedProbability, isPlayableOdds } from '../dist/engine.js';
 
@@ -59,32 +60,38 @@ function pinnacleChance(market, side, books) {
 async function compare(payload, loadHistory, now) {
   const board = normalizeOddsBoard(payload);
   const games = board.games.filter(game => !game.inPlay && Date.parse(game.startsAt) > now
-    && day.format(new Date(game.startsAt)) === day.format(new Date(now)))
-    .map(game=>({...game,markets:game.markets.filter(market=>market.type==='moneyline'&& market.options.length===2 &&
-      market.options.every(option=>Number.isFinite(americanToDecimal(option.odds.draftkings))))}))
-    .filter(game=>game.markets.length);
+    && day.format(new Date(game.startsAt)) === day.format(new Date(now)));
   if (!games.length) return {sport:board.sport, quoted:0, picks:[]};
   const cache = new Map();
   const model = createVerdict({sport:board.sport,fetchResults:async()=>[],clock:()=>now,
     storage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)}});
   const current = (await model.recordSlate({games,books:board.books})).evaluations;
-  const old = earlierElo(await loadHistory(),games,now,sports[board.sport]);
+  const legacyGames = games.map(game => ({ ...game, markets: game.markets.filter(market => market.type === 'moneyline'
+    && market.options.length === 2 && market.options.every(option => Number.isFinite(americanToDecimal(option.odds.draftkings)))) }))
+    .filter(game => game.markets.length);
+  const old = legacyGames.length ? earlierElo(await loadHistory(), legacyGames, now, sports[board.sport]) : [];
   const picks = [];
   for (const game of games) {
-    const offered = new Map(game.markets.flatMap(market => market.options.map(option => [option.id, option.odds.draftkings])));
-    for (const [side, odds] of offered) {
-      const earlier = old.find(row => row.gameId === game.id && row.side === side);
-      const verdict = current.find(row => row.gameId === game.id && row.side === side);
-      const verdictDecision = verdict?.verdict === 'good' && isPlayableOdds(odds)
+    const moneyline = legacyGames.find(item => item.id === game.id)?.markets[0];
+    const quotes = quotesFromGame(game, board.books);
+    const selections = current.filter(row => String(row.gameId) === String(game.id));
+    for (const [mk, sides] of Object.entries(quotes)) for (const [side, prices] of Object.entries(sides)) {
+      const offer = prices.find(price => price.bk === 'draftkings' || price.bk === 'dk');
+      if (!offer) continue;
+      const { price: odds, point } = offer;
+      const verdict = selections.find(row => row.mk === mk && row.side === side
+        && (mk === 'ml' || row.point === point) && row.odds === odds);
+      const earlier = mk === 'ml' && moneyline && old.find(row => row.gameId === game.id && row.side === side);
+      const base = { side, mk, point, odds, sport:game.sport, home:game.home.name, away:game.away.name,
+        startsAt:game.startsAt, gameId:game.id, recordedAt:board.fetchedAt,
+        pinnacle: mk === 'ml' && moneyline ? pinnacleChance(moneyline, side, board.books) : null };
+      if (mk === 'ml' && moneyline) picks.push({ ...base, model:'Earlier Elo', modelVersion:'elo-original',
+        decision:earlier?.decision ?? 'Unavailable', reason:earlier ? '' : 'Insufficient team history', probability:earlier?.probability });
+      const decision = verdict?.verdict === 'good' && isPlayableOdds(odds)
         ? 'Bet' : verdict?.verdict === 'watch' ? 'Watch' : verdict?.verdict === 'avoid' ? 'Avoid' : 'Pass';
-      for (const [modelName, decision, reason, probability, modelVersion] of [
-        ['Earlier Elo', earlier?.decision ?? 'Unavailable', earlier ? '' : 'Insufficient team history', earlier?.probability, 'elo-original'],
-        ['Current Verdict', verdictDecision, verdict?.reason ?? 'No qualifying recommendation for this side', verdict?.probability, process.env.GITHUB_SHA || 'verdict-v226'],
-      ]) {
-        picks.push({model:modelName,modelVersion,decision,reason,probability,side,odds,sport:game.sport,home:game.home.name,away:game.away.name,
-          startsAt:game.startsAt,gameId:game.id,recordedAt:board.fetchedAt,
-          pinnacle: pinnacleChance(game.markets[0],side,board.books), stars: modelName === 'Current Verdict' ? verdict?.stars : undefined});
-      }
+      picks.push({ ...base, model:'Current Verdict', modelVersion:process.env.GITHUB_SHA || 'verdict-full-market',
+        decision, reason:verdict?.reason ?? 'No model evaluation for the posted line', probability:verdict?.probability,
+        stars:verdict?.stars, ms:verdict?.ms });
     }
   }
   return {sport:board.sport,quoted:games.length,picks};
@@ -109,8 +116,17 @@ export async function finish(rows, loadResults = loadModelScoreboardResults, clo
       const matches = finals.filter(game => sameScheduledMatchup(game, row));
       const game = matches.length === 1 ? matches[0] : null;
       if (!game) continue;
-      if (game.winner) row.result = sameScheduledTeams(game[game.winner], row[row.side], sport) ? 'Won' : 'Lost';
-      else if (Number.isFinite(game.scores?.home) && game.scores.home === game.scores.away) row.result = 'Push';
+      const actualSide = ['home', 'away'].find(side => sameScheduledTeams(game[side], row[row.side], sport));
+      const { home, away } = game.scores ?? {};
+      let delta;
+      if ((!row.mk || row.mk === 'ml') && actualSide) {
+        if (game.winner) delta = actualSide === game.winner ? 1 : -1;
+        else if (Number.isFinite(home) && home === away) delta = 0;
+      } else if (Number.isFinite(home) && Number.isFinite(away) && Number.isFinite(row.point)) {
+        if (row.mk === 'total' && ['over', 'under'].includes(row.side)) delta = (home + away - row.point) * (row.side === 'over' ? 1 : -1);
+        if (row.mk === 'spread' && actualSide) delta = (home - away) * (actualSide === 'home' ? 1 : -1) + row.point;
+      }
+      if (Number.isFinite(delta)) row.result = delta > 0 ? 'Won' : delta < 0 ? 'Lost' : 'Push';
       if (row.result && !row.settledAt) row.settledAt = clock().toISOString();
     }
   }
@@ -166,7 +182,7 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
         try { return await config.results(now); }
         catch { return config.results(now); }
       }, now);
-      const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side].join('|');
+      const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side, pick.mk || 'ml', pick.point ?? ''].join('|');
       const latest = new Map(comparison.picks.map(pick => [identity(pick), pick]));
       if (mode === 'forward') {
         for (const pick of previous.flatMap(run => run.picks)) {
@@ -177,8 +193,17 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
           pick.closingAt = payload.generated_at;
         }
       }
-      const seen = new Set(previous.flatMap(run => run.picks.map(identity)));
-      comparison.picks = comparison.picks.filter(pick => !seen.has(identity(pick)));
+      const seen = new Map(previous.flatMap(run => run.picks.map(pick => [identity(pick), pick])));
+      const wagered = new Set([...seen.values()].filter(pick => pick.model === 'Current Verdict' && pick.decision === 'Bet')
+        .map(pick => [pick.startsAt, pick.home, pick.away].join('|')));
+      comparison.picks = comparison.picks.filter(pick => {
+        const existing = seen.get(identity(pick));
+        if (pick.model === 'Earlier Elo' || pick.decision !== 'Bet') return !existing;
+        const game = [pick.startsAt, pick.home, pick.away].join('|');
+        if (wagered.has(game)) return false;
+        wagered.add(game);
+        return true;
+      });
       if (!previous.length || comparison.picks.length) {
         ledger.runs.push({ key, mode, time: payload.generated_at, ...comparison });
       }

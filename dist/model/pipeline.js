@@ -214,8 +214,11 @@ export function evaluateGame(g, ctx = {}) {
     const modelChances = {};
     for (const row of sides) if (Number.isFinite(row.est)) modelChances[row.side] = row.est;
     for (const row of sides) row.modelChances = { ...modelChances };
-    const pick = chooseSide(sides);
-    if (pick) chosen.push(pick);
+    if (ctx.allSides) chosen.push(...sides);
+    else {
+      const pick = chooseSide(sides);
+      if (pick) chosen.push(pick);
+    }
   }
   return chosen;
 }
@@ -223,7 +226,7 @@ export function evaluateGame(g, ctx = {}) {
 export function evaluateSlate(games, ctx = {}) {
   const settings = { ...SUPER_PICKY, ...(ctx.settings || {}) };
   const learn = ctx.learn || {};
-  let plays = games.flatMap(game => evaluateGame(game, { cal: learn.cal }));
+  let plays = games.flatMap(game => evaluateGame(game, { cal: learn.cal, allSides: true }));
   plays = plays.map(play => applyPriceFloor(play, learn.band));
   plays = evaluateAll(plays, settings, learn);
   plays = applySharpGate(plays);

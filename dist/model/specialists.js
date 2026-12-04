@@ -354,7 +354,7 @@ export function v214Merge(plays, coordByGame, now = Date.now()) {
   }
   for (const [ev, coord] of coordByGame) {
     if (!coord?.pick || sharpGames.has(ev) || coord.suspended) continue;
-    const host = next.find(play => play.ev === ev && play.mk === coord.pick.market && play.side === coord.pick.side && play.base !== 'avoid' && !play.pulled && play.price >= HARD_FLOOR);
+    const host = next.find(play => play.ev === ev && play.mk === coord.pick.market && play.side === coord.pick.side && !play.started && play.base !== 'avoid' && !play.pulled && play.price >= HARD_FLOOR);
     if (!host) continue;
     pool.push({
       kind: 'coord', ev, day: pacificDayKey(host.t || now),
@@ -367,14 +367,15 @@ export function v214Merge(plays, coordByGame, now = Date.now()) {
   const allow = new Set();
   for (const row of ranked) {
     if (seen.has(row.ev)) continue;
-    if ((dayCount.get(row.day) || 0) >= DAILY_CAP) {
+    const replacesPick = next.some(play => play.ev === row.ev && play.verdict === 'good');
+    if (!replacesPick && (dayCount.get(row.day) || 0) >= DAILY_CAP) {
       row.play.verdict = 'watch';
       row.play.reason = 'Daily cap of 8 model game picks reached';
       continue;
     }
     seen.add(row.ev);
     allow.add(row.play.id + row.kind);
-    dayCount.set(row.day, (dayCount.get(row.day) || 0) + (row.play.verdict === 'good' && row.kind === 'model' ? 0 : 1));
+    dayCount.set(row.day, (dayCount.get(row.day) || 0) + (replacesPick ? 0 : 1));
     if (row.kind === 'coord') {
       row.play.verdict = 'good';
       row.play.ms = 'coord';

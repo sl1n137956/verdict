@@ -1657,7 +1657,7 @@ function modelPlayCard(row) {
     <dl>
       <div><dt>DraftKings</dt><dd>${e(row.line)}</dd></div>
       <div><dt>Model probability</dt><dd>${e(probability)} · ${e(stars)}</dd></div>
-      <div><dt>Decision</dt><dd>${e(row.decision)}</dd></div>
+      <div><dt>Decision</dt><dd>${e(row.decision)}${row.reason ? ` · ${e(row.reason)}` : ''}</dd></div>
       <div><dt>Model</dt><dd>${e(row.model)}</dd></div>
       <div><dt>Result</dt><dd class="${resultClass}">${e(row.result)}</dd></div>
       <div><dt>Units</dt><dd class="${resultClass}">${e(row.unitsText)}</dd></div>
