@@ -421,6 +421,7 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
 .score-status.is-live::before { content:'●'; margin-inline-end:4px; }
 
 .score-date-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 8px; align-items:center; max-width:100%; }
+.score-date-controls[hidden] { display:none; }
 .score-date-picker {
   position:relative; display:grid; place-items:center; min-height:38px; padding:4px 10px;
   background:var(--inset); border:1px solid var(--line2); border-radius:8px;

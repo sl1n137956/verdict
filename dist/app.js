@@ -1818,9 +1818,15 @@ const scoreDayLabel = new Intl.DateTimeFormat(undefined, { weekday:'short', mont
 const shiftScoreDay = (day, offset) => new Date(Date.parse(day) + offset * 86_400_000).toISOString().slice(0, 10);
 const scoreKey = (day, end, sport) => `${day}/${end}/${sport}`;
 
+function scoresDates() {
+  if (!scoresView.live) return { day:scoresView.day, end:shiftScoreDay(scoresView.day, 6) };
+  const today = calendarDay(Date.now(), 'America/New_York');
+  return { day:shiftScoreDay(today, -1), end:today };
+}
+
 function scoresBody() {
-  const {sport, live, day, boards, pending, failures} = scoresView;
-  const end = live ? day : shiftScoreDay(day, 6);
+  const {sport, live, boards, pending, failures} = scoresView;
+  const {day, end} = scoresDates();
   const leagues = live ? scoreLeagues : scoreLeagues.filter(item => item.id === sport);
   const groups = leagues.map(league => {
     const data = boards.get(scoreKey(day, end, league.id));
@@ -1835,13 +1841,13 @@ function scoresBody() {
   return `${failed ? '<p class="score-notice" role="status">Some ESPN scores couldn’t refresh.</p>' : ''}
     ${groups.map(({league,games}) => `<section class="panel score-group"><h2>${e(league.label)}</h2>
       ${[...Map.groupBy(games, game => game.date)].map(([date, slate]) => `<section class="score-date-group">
-        <h3><time datetime="${e(date)}">${e(scoreDayLabel.format(Date.parse(date)))}</time></h3>
+        ${live ? '' : `<h3><time datetime="${e(date)}">${e(scoreDayLabel.format(Date.parse(date)))}</time></h3>`}
         ${slate.map(game => `<article class="score-game">
         <a class="score-match" href="${e(game.source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(`${game.away.name} at ${game.home.name} on ESPN`)}">
           <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
           <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
         </a></article>`).join('')}</section>`).join('')}</section>`).join('')}
-    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No live games on this date.' : 'No games in this seven-day window.'}</p>`}`;
+    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No games in progress right now.' : 'No games in this seven-day window.'}</p>`}`;
 }
 
 function scores() {
@@ -1851,7 +1857,7 @@ function scores() {
       <button type="button" class="chip" aria-pressed="${scoresView.live}" data-score-sport="live">Live</button>
       ${scoreLeagues.map(({id,label}) => `<button type="button" class="chip" data-score-sport="${id}" aria-pressed="${!scoresView.live && scoresView.sport === id}">${e(label)}</button>`).join('')}
     </div>
-    <div class="score-toolbar"><div class="score-date-controls"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
+    <div class="score-toolbar"><div class="score-date-controls"${scoresView.live ? ' hidden' : ''}><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
       <label class="score-date-picker"><span class="score-range" id="score-range">${e(scoreRangeLabel())}</span><input type="date" id="score-day" aria-label="Start date" aria-describedby="score-range" value="${e(scoresView.day)}"></label>
       <button type="button" class="button compact" data-score-shift="1" aria-label="Next scores window">›</button>
     </div>
@@ -1862,8 +1868,8 @@ function scores() {
 }
 
 async function refreshScores(force = false) {
-  const {day, live, sport, boards, pending, failures} = scoresView;
-  const end = live ? day : shiftScoreDay(day, 6);
+  const {live, sport, boards, pending, failures} = scoresView;
+  const {day, end} = scoresDates();
   const leagues = live ? scoreLeagues.map(league => league.id) : [sport];
   const requests = leagues.flatMap(id => {
     const key = scoreKey(day, end, id);
@@ -1905,6 +1911,7 @@ function scoreRangeLabel() {
 }
 
 function updateScoreWindow() {
+  $app.querySelector('.score-date-controls').hidden = scoresView.live;
   $app.querySelector('#score-range').textContent = scoreRangeLabel();
   $app.querySelector('#score-results').innerHTML = scoresBody();
   void refreshScores();
@@ -2003,7 +2010,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (button.dataset.scoreShift) {
-    setScoreDate(shiftScoreDay(scoresView.day, Number(button.dataset.scoreShift) * (scoresView.live ? 1 : 7)));
+    setScoreDate(shiftScoreDay(scoresView.day, Number(button.dataset.scoreShift) * 7));
     return;
   }
   if (button.dataset.action === 'refresh-scores') { void refreshScores(true); return; }
