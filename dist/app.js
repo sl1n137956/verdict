@@ -1814,27 +1814,34 @@ const scoresView = {
 };
 const scoreTime = new Intl.DateTimeFormat(undefined, {hour:'numeric', minute:'2-digit', timeZoneName:'short'});
 
+const scoreDayLabel = new Intl.DateTimeFormat(undefined, { weekday:'short', month:'short', day:'numeric', timeZone:'UTC' });
+const shiftScoreDay = (day, offset) => new Date(Date.parse(day) + offset * 86_400_000).toISOString().slice(0, 10);
+const scoreKey = (day, end, sport) => `${day}/${end}/${sport}`;
+
 function scoresBody() {
   const {sport, live, day, boards, pending, failures} = scoresView;
+  const end = live ? day : shiftScoreDay(day, 6);
   const leagues = live ? scoreLeagues : scoreLeagues.filter(item => item.id === sport);
   const groups = leagues.map(league => {
-    const data = boards.get(day + '/' + league.id);
+    const data = boards.get(scoreKey(day, end, league.id));
     const games = (data?.games ?? []).filter(game => !live || game.phase === 'live');
     return {league, games};
   }).filter(group => group.games.length);
-  const failed = leagues.some(league => failures.has(day + '/' + league.id));
-  const loading = leagues.some(league => pending.has(day + '/' + league.id));
+  const failed = leagues.some(league => failures.has(scoreKey(day, end, league.id)));
+  const loading = leagues.some(league => pending.has(scoreKey(day, end, league.id)));
   const team = (game, side) => `<span class="score-team">${teamMark(game[side])}
     <span><strong>${e(game[side].name)}</strong>${game[side].record ? ` <small>${e(game[side].record)}</small>` : ''}</span>
     ${['live','final'].includes(game.phase) && Number.isFinite(game.scores[side]) ? `<b>${game.scores[side]}</b>` : ''}</span>`;
   return `${failed ? '<p class="score-notice" role="status">Some ESPN scores couldn’t refresh.</p>' : ''}
     ${groups.map(({league,games}) => `<section class="panel score-group"><h2>${e(league.label)}</h2>
-      ${games.map(game => `<article class="score-game">
+      ${[...Map.groupBy(games, game => game.date)].map(([date, slate]) => `<section class="score-date-group">
+        <h3><time datetime="${e(date)}">${e(scoreDayLabel.format(Date.parse(date)))}</time></h3>
+        ${slate.map(game => `<article class="score-game">
         <a class="score-match" href="${e(game.source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(`${game.away.name} at ${game.home.name} on ESPN`)}">
           <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
           <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
-        </a></article>`).join('')}</section>`).join('')}
-    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No live games on this date.' : 'No games on this date.'}</p>`}`;
+        </a></article>`).join('')}</section>`).join('')}</section>`).join('')}
+    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No live games on this date.' : 'No games in this seven-day window.'}</p>`}`;
 }
 
 function scores() {
@@ -1844,24 +1851,26 @@ function scores() {
       <button type="button" class="chip" aria-pressed="${scoresView.live}" data-score-sport="live">Live</button>
       ${scoreLeagues.map(({id,label}) => `<button type="button" class="chip" data-score-sport="${id}" aria-pressed="${!scoresView.live && scoresView.sport === id}">${e(label)}</button>`).join('')}
     </div>
-    <div class="score-toolbar"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous day">‹</button>
+    <div class="score-toolbar"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
       <label><span class="chat-sr-only">Game date</span><input type="date" id="score-day" value="${e(scoresView.day)}"></label>
-      <button type="button" class="button compact" data-score-shift="1" aria-label="Next day">›</button>
+      <button type="button" class="button compact" data-score-shift="1" aria-label="Next scores window">›</button>
       <button type="button" class="button compact" data-action="refresh-scores">${icon('refresh')} Refresh</button>
     </div>
+    <p class="score-range" id="score-range">${e(scoreRangeLabel())}</p>
     <div id="score-results">${scoresBody()}</div>
   </section>`;
 }
 
 async function refreshScores(force = false) {
   const {day, live, sport, boards, pending, failures} = scoresView;
+  const end = live ? day : shiftScoreDay(day, 6);
   const leagues = live ? scoreLeagues.map(league => league.id) : [sport];
   const requests = leagues.flatMap(id => {
-    const key = day + '/' + id;
+    const key = scoreKey(day, end, id);
     const cached = boards.get(key);
     if (pending.has(key) || (!force && cached && Date.now() - cached.at < 30_000)) return [];
     pending.add(key);
-    return [loadScoresDay(id, day).then(games => {
+    return [loadScoresDay(id, day, end).then(games => {
       if (boards.size >= 48 && !boards.has(key)) {
         const oldest = boards.keys().next().value;
         boards.delete(oldest);
@@ -1884,12 +1893,23 @@ async function refreshScores(force = false) {
   update();
 }
 
+function scoreRangeLabel() {
+  const {day, live} = scoresView;
+  const start = scoreDayLabel.format(Date.parse(day));
+  return live ? start : `${start} – ${scoreDayLabel.format(Date.parse(shiftScoreDay(day, 6)))}`;
+}
+
+function updateScoreWindow() {
+  $app.querySelector('#score-range').textContent = scoreRangeLabel();
+  $app.querySelector('#score-results').innerHTML = scoresBody();
+  void refreshScores();
+}
+
 function setScoreDate(day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) return;
   scoresView.day = day;
   $app.querySelector('#score-day').value = day;
-  $app.querySelector('#score-results').innerHTML = scoresBody();
-  void refreshScores();
+  updateScoreWindow();
 }
 
 function render() {
@@ -1974,14 +1994,11 @@ document.addEventListener('click', (event) => {
     scoresView.live = button.dataset.scoreSport === 'live';
     if (!scoresView.live) scoresView.sport = button.dataset.scoreSport;
     for (const chip of $app.querySelectorAll('[data-score-sport]')) chip.setAttribute('aria-pressed', String(chip === button));
-    $app.querySelector('#score-results').innerHTML = scoresBody();
-    void refreshScores();
+    updateScoreWindow();
     return;
   }
   if (button.dataset.scoreShift) {
-    const date = new Date(scoresView.day + 'T00:00:00Z');
-    date.setUTCDate(date.getUTCDate() + Number(button.dataset.scoreShift));
-    setScoreDate(date.toISOString().slice(0,10));
+    setScoreDate(shiftScoreDay(scoresView.day, Number(button.dataset.scoreShift) * (scoresView.live ? 1 : 7)));
     return;
   }
   if (button.dataset.action === 'refresh-scores') { void refreshScores(true); return; }

@@ -308,16 +308,24 @@ export async function loadMatchupSchedule(sport, { now = Date.now(), hours = 48,
   };
 }
 
-export async function loadScoresDay(sport, day) {
+export async function loadScoresDay(sport, day, end = day) {
   const config = Object.hasOwn(SUPPORTED_CONTEXT, sport) ? SUPPORTED_CONTEXT[sport] : null;
-  if (!config || !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new TypeError('Choose a league and date.');
-  const events = await contextBoard(sport, config, day.replaceAll('-', ''), 30_000);
+  const startTime = Date.parse(day);
+  const endTime = Date.parse(end);
+  if (!config || ![day, end].every(value => /^\d{4}-\d{2}-\d{2}$/.test(value))
+    || !(endTime >= startTime && endTime - startTime <= 6 * 86_400_000)) {
+    throw new TypeError('Choose a league and a range of up to seven days.');
+  }
+  const compact = value => value.replaceAll('-', '');
+  const window = day === end ? compact(day) : `${compact(day)}-${compact(end)}`;
+  const events = await contextBoard(sport, config, window, 30_000);
   return events.map(event => ({
     ...scheduleGame(event, sport, config),
     phase: event.live ? 'live' : event.completed ? 'final' : event.scheduled ? 'upcoming' : 'other',
     status: event.scoreDetail || event.status || '',
     scores: event.scores,
-  }));
+  })).filter(game => game.date >= day && game.date <= end)
+    .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
 }
 
 export async function loadModelScoreboardResults(sport, now = Date.now()) {

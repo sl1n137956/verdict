@@ -419,3 +419,12 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
 .score-status { text-align:right; font-size:.75rem; border-inline-start:1px solid var(--line); padding-inline-start:8px; }
 .score-status.is-live { color:var(--warning); font-weight:700; }
 .score-status.is-live::before { content:'●'; margin-inline-end:4px; }
+
+.score-range { color:var(--txt2); font-size:.85rem; margin-block:10px; }
+.score-date-group + .score-date-group { margin-block-start:12px; }
+.score-date-group h3 {
+  padding:8px 0;
+  color:var(--acc-hi);
+  font-size:.78rem;
+  font-weight:650;
+}
