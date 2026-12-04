@@ -1165,7 +1165,9 @@
           "startsAt": "2026-12-04T03:00:00.000Z",
           "gameId": "espn:nba:401910089",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": 331,
+          "closingAt": "2026-12-04T01:37:04.159Z"
         },
         {
           "model": "Current Verdict",
@@ -1182,7 +1184,9 @@
           "gameId": "espn:nba:401910089",
           "recordedAt": "2026-12-03T05:46:20.971Z",
           "pinnacle": null,
-          "stars": 3
+          "stars": 3,
+          "closingOdds": 331,
+          "closingAt": "2026-12-04T01:37:04.159Z"
         },
         {
           "model": "Earlier Elo",
@@ -1198,7 +1202,9 @@
           "startsAt": "2026-12-04T03:00:00.000Z",
           "gameId": "espn:nba:401910089",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": -423,
+          "closingAt": "2026-12-04T01:37:04.159Z"
         },
         {
           "model": "Current Verdict",
@@ -1213,7 +1219,9 @@
           "startsAt": "2026-12-04T03:00:00.000Z",
           "gameId": "espn:nba:401910089",
           "recordedAt": "2026-12-03T05:46:20.971Z",
-          "pinnacle": null
+          "pinnacle": null,
+          "closingOdds": -423,
+          "closingAt": "2026-12-04T01:37:04.159Z"
         }
       ]
     },
@@ -1299,10 +1307,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-04T01:07:47.406Z",
-  "lastGradingAt": "2026-12-04T01:07:47.507Z",
+  "lastCaptureAt": "2026-12-04T01:37:38.443Z",
+  "lastGradingAt": "2026-12-04T01:37:38.493Z",
   "lastGradingRun": {
-    "at": "2026-12-04T01:07:47.507Z",
+    "at": "2026-12-04T01:37:38.493Z",
     "successful": true,
     "settled": 0
   }
