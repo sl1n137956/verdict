@@ -104,10 +104,10 @@
 .matchup-quick .button.primary {
   border-color: transparent;
   background: var(--action-surface);
-  color: #fff;
+  color: var(--on-accent);
 }
 
-.matchup-quick .button.primary:hover { background: var(--action-hover); color: #fff; }
+.matchup-quick .button.primary:hover { background: var(--action-hover); color: var(--on-accent); }
 
 .matchup-card > .matchup-disclosure {
   min-width: 0;
@@ -634,12 +634,12 @@ table.matchup-books {
 .matchup-actions .button.primary {
   border-color: transparent;
   background: var(--action-surface);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 650;
   box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(86,101,166,.65);
 }
 
-.matchup-actions .button.primary:hover { background: var(--action-hover); color: #fff; }
+.matchup-actions .button.primary:hover { background: var(--action-hover); color: var(--on-accent); }
 
 @container (max-width: 23rem) {
   .matchup-ring { width: 4.9rem; }
