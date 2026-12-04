@@ -434,11 +434,15 @@ select:focus{outline:none;border-color:rgba(59,130,246,.55);box-shadow:0 0 0 3px
 .score-range { color:var(--txt); font-size:.85rem; text-align:center; white-space:nowrap; pointer-events:none; }
 .score-toolbar { align-items:start; }
 .score-date-group + .score-date-group { margin-block-start:12px; }
+.score-date-group + .score-date-group:has(> h3) {
+  margin-block-start:clamp(24px, 2.2vw, 36px);
+}
 .score-date-group h3 {
-  padding:8px 0;
+  padding:8px 0 12px;
   color:var(--acc-hi);
-  font-size:.78rem;
-  font-weight:650;
+  font-size:clamp(1.125rem, 1.5vw, 1.375rem);
+  font-weight:750;
+  line-height:1.25;
 }
 
 @container scores (min-width: 960px) {
