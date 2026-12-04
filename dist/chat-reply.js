@@ -244,7 +244,13 @@ function formLine(entry, context) {
   const away = teamDetail(context, entry.game, 'away');
   const home = teamDetail(context, entry.game, 'home');
   const records = [formClause(away, entry.game.away.name), formClause(home, entry.game.home.name)].filter(Boolean);
-  return records.length ? `${records.join('. ')}.` : '';
+  const margins = [[away, entry.game.away.name], [home, entry.game.home.name]].flatMap(([team, name]) => {
+    const games = scoredRecent(team);
+    if (games.length < 2) return [];
+    const margin = games.reduce((sum, game) => sum + Number(game.scoreFor) - Number(game.scoreAgainst), 0) / games.length;
+    return [`${shortTeam(name)} ${margin > 0 ? "+" : ""}${margin.toFixed(1)}`];
+  });
+  return records.length ? `${records.join('. ')}.${margins.length ? ` Average margin: ${margins.join(', ')}.` : ''}` : '';
 }
 
 function injuryLine(context, injuries) {

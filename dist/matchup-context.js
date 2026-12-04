@@ -157,6 +157,7 @@ function normalizeContextEvent(event, sport, config) {
     ? competition.competitors.find(team => team.winner === true)?.homeAway : null;
   return {
     id, startsAt, status, scheduled, winner, completed, scores, regulation, venue, source, teams, leagueLabels, leagueCode, leagueTitle,
+    live: state?.state === 'in', scoreDetail: contextText(state?.shortDetail, 60),
     moneyline: scheduled ? espnMoneyline(competition.odds, sport) : null,
     summaryPath: leagueCode ? `soccer/${leagueCode}` : config.path,
   };
@@ -305,6 +306,18 @@ export async function loadMatchupSchedule(sport, { now = Date.now(), hours = 48,
     fetchedAt: metadata.map((entry) => entry?.fetchedAt).filter(Boolean).sort()[0] ?? null,
     status: !boards.length ? 'unavailable' : partial ? 'partial' : 'available',
   };
+}
+
+export async function loadScoresDay(sport, day) {
+  const config = Object.hasOwn(SUPPORTED_CONTEXT, sport) ? SUPPORTED_CONTEXT[sport] : null;
+  if (!config || !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new TypeError('Choose a league and date.');
+  const events = await contextBoard(sport, config, day.replaceAll('-', ''), 30_000);
+  return events.map(event => ({
+    ...scheduleGame(event, sport, config),
+    phase: event.live ? 'live' : event.completed ? 'final' : event.scheduled ? 'upcoming' : 'other',
+    status: event.scoreDetail || event.status || '',
+    scores: event.scores,
+  }));
 }
 
 export async function loadModelScoreboardResults(sport, now = Date.now()) {

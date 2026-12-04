@@ -7,7 +7,7 @@ import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-u
 import {
   buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, renderStatusBubble, replySuggestions, verdictHeading,
 } from './chat-reply.js';
-import { gamesForQuestion, resolveQuestionDay } from './local-day.js';
+import { calendarDay, gamesForQuestion, resolveQuestionDay } from './local-day.js';
 import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
@@ -17,7 +17,7 @@ import { answerForecast, isForecastQuestion } from './research-forecast.js';
 import { interpretResearch } from './research-language.js';
 import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, setPickExpanded } from './matchup-cards.js';
-import { loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
+import { loadScoresDay, loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
 import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
 import { parseAsk } from './model/ask.js';
@@ -56,7 +56,7 @@ const iconPaths = {
 const icon = (key) => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[key] ?? iconPaths.ball}</svg>`;
 const sportsIcons = { all: 'layers', nba: 'basketball', nfl: 'football', mlb: 'baseball', nhl: 'hockey', soccer: 'ball', ncaaf: 'football', ncaab: 'basketball', wnba: 'basketball', mma: 'star', tennis: 'ball' };
 const navigation = [
-  ['odds', 'Odds board', 'odds'], ['research', 'Verdict', 'chat'],
+  ['odds', 'Odds board', 'odds'], ['scores', 'Scores', 'ball'], ['research', 'Verdict', 'chat'],
   ['models', 'Model Learning', 'layers'],
 ];
 const pageLabels = Object.fromEntries(navigation.map(([id, name]) => [id, name]));
@@ -125,6 +125,7 @@ function choosePage(page, options = {}) {
     refreshOddsPage();
   }
   if (page === 'models') refreshModelPage();
+  if (page === 'scores') void refreshScores();
   window.scrollTo(0, 0);
 }
 
@@ -754,7 +755,9 @@ function chatReply(turn) {
   const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
   const reply = { ...(turn.hostedReply ?? buildConversationalReply({ answer, entry, entries, context })) };
   const marketChance = entry && entries.length === 1 ? liveConsensus(entry.market, entry.option.id, turn.books ?? [], entry.game) : null;
-  if (entry && entries.length === 1) Object.assign(reply, verdictHeading(answer, entry, marketChance));
+  if (entry && entries.length === 1) {
+    Object.assign(reply, verdictHeading(answer, entry, marketChance));
+  }
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
   return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}${answer.ticket ? chatLegs(entries) : ''}`;
 }
@@ -1805,6 +1808,90 @@ function modelPage() {
   </div>`;
 }
 
+const scoreLeagues = SPORTS.filter(({id}) => id !== 'mma' && id !== 'tennis');
+const scoresView = {
+  sport:'nba', live:false, day:calendarDay(Date.now(), 'America/New_York'), boards:new Map(), pending:new Set(), failures:new Set(),
+};
+const scoreTime = new Intl.DateTimeFormat(undefined, {hour:'numeric', minute:'2-digit', timeZoneName:'short'});
+
+function scoresBody() {
+  const {sport, live, day, boards, pending, failures} = scoresView;
+  const leagues = live ? scoreLeagues : scoreLeagues.filter(item => item.id === sport);
+  const groups = leagues.map(league => {
+    const data = boards.get(day + '/' + league.id);
+    const games = (data?.games ?? []).filter(game => !live || game.phase === 'live');
+    return {league, games};
+  }).filter(group => group.games.length);
+  const failed = leagues.some(league => failures.has(day + '/' + league.id));
+  const loading = leagues.some(league => pending.has(day + '/' + league.id));
+  const team = (game, side) => `<span class="score-team">${teamMark(game[side])}
+    <span><strong>${e(game[side].name)}</strong>${game[side].record ? ` <small>${e(game[side].record)}</small>` : ''}</span>
+    ${['live','final'].includes(game.phase) && Number.isFinite(game.scores[side]) ? `<b>${game.scores[side]}</b>` : ''}</span>`;
+  return `${failed ? '<p class="score-notice" role="status">Some ESPN scores couldn’t refresh.</p>' : ''}
+    ${groups.map(({league,games}) => `<section class="panel score-group"><h2>${e(league.label)}</h2>
+      ${games.map(game => `<article class="score-game">
+        <a class="score-match" href="${e(game.source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(`${game.away.name} at ${game.home.name} on ESPN`)}">
+          <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
+          <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
+        </a></article>`).join('')}</section>`).join('')}
+    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No live games on this date.' : 'No games on this date.'}</p>`}`;
+}
+
+function scores() {
+  return `<section class="scores-view">
+    ${pageTitle('Scores', 'ESPN scores and schedules · Dates in Eastern time')}
+    <div class="chips score-filters" aria-label="Score filters">
+      <button type="button" class="chip" aria-pressed="${scoresView.live}" data-score-sport="live">Live</button>
+      ${scoreLeagues.map(({id,label}) => `<button type="button" class="chip" data-score-sport="${id}" aria-pressed="${!scoresView.live && scoresView.sport === id}">${e(label)}</button>`).join('')}
+    </div>
+    <div class="score-toolbar"><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous day">‹</button>
+      <label><span class="chat-sr-only">Game date</span><input type="date" id="score-day" value="${e(scoresView.day)}"></label>
+      <button type="button" class="button compact" data-score-shift="1" aria-label="Next day">›</button>
+      <button type="button" class="button compact" data-action="refresh-scores">${icon('refresh')} Refresh</button>
+    </div>
+    <div id="score-results">${scoresBody()}</div>
+  </section>`;
+}
+
+async function refreshScores(force = false) {
+  const {day, live, sport, boards, pending, failures} = scoresView;
+  const leagues = live ? scoreLeagues.map(league => league.id) : [sport];
+  const requests = leagues.flatMap(id => {
+    const key = day + '/' + id;
+    const cached = boards.get(key);
+    if (pending.has(key) || (!force && cached && Date.now() - cached.at < 30_000)) return [];
+    pending.add(key);
+    return [loadScoresDay(id, day).then(games => {
+      if (boards.size >= 48 && !boards.has(key)) {
+        const oldest = boards.keys().next().value;
+        boards.delete(oldest);
+        failures.delete(oldest);
+      }
+      boards.set(key, {games, at:Date.now()});
+      failures.delete(key);
+    }, () => {
+      failures.add(key);
+      if (failures.size > 48) failures.delete(failures.values().next().value);
+    }).finally(() => pending.delete(key))];
+  });
+  if (!requests.length) return;
+  const update = () => {
+    const pane = $app.querySelector('#score-results');
+    if (pane) pane.innerHTML = scoresBody();
+  };
+  update();
+  await Promise.all(requests);
+  update();
+}
+
+function setScoreDate(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) return;
+  scoresView.day = day;
+  $app.querySelector('#score-day').value = day;
+  $app.querySelector('#score-results').innerHTML = scoresBody();
+  void refreshScores();
+}
+
 function render() {
   const page = state.page;
   const previousThread = $app.querySelector('#chat-thread');
@@ -1814,7 +1901,7 @@ function render() {
     if (turn) rememberChatDisclosure(turn, details);
   }
   const body = ({
-    odds, research, models: modelPage,
+    odds, scores, research, models: modelPage,
   })[page]();
   const chat = page === 'research';
   const heading = chat
@@ -1883,6 +1970,21 @@ document.addEventListener('click', (event) => {
   }
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.scoreSport) {
+    scoresView.live = button.dataset.scoreSport === 'live';
+    if (!scoresView.live) scoresView.sport = button.dataset.scoreSport;
+    for (const chip of $app.querySelectorAll('[data-score-sport]')) chip.setAttribute('aria-pressed', String(chip === button));
+    $app.querySelector('#score-results').innerHTML = scoresBody();
+    void refreshScores();
+    return;
+  }
+  if (button.dataset.scoreShift) {
+    const date = new Date(scoresView.day + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + Number(button.dataset.scoreShift));
+    setScoreDate(date.toISOString().slice(0,10));
+    return;
+  }
+  if (button.dataset.action === 'refresh-scores') { void refreshScores(true); return; }
   if (button.dataset.action === 'chat-jump') { scrollChat(); return; }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
 if (button.dataset.playsFilter && state.page === 'odds') {
@@ -2025,6 +2127,10 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.target.value.trim()) event.target.form.requestSubmit();
 });
+document.addEventListener('change', event => {
+  if (event.target.id === 'score-day') setScoreDate(event.target.value || scoresView.day);
+});
+
 document.addEventListener('change', async (event) => {
   const pin = event.target.dataset?.sportPin;
   if (pin && allSports.includes(pin)) {
@@ -2114,6 +2220,7 @@ window.addEventListener('popstate', () => {
     refreshOddsPage();
   }
   if (state.page === 'models') refreshModelPage();
+  if (state.page === 'scores') void refreshScores();
 });
 setModelPause(interactionBusy);
 window.addEventListener('scroll', noteInteraction, { passive: true, capture: true });
@@ -2127,6 +2234,7 @@ if (state.page === 'research') {
   void refreshResearchSources();
 } else if (state.page === 'odds') refreshOddsPage();
 else if (state.page === 'models') refreshModelPage();
+else if (state.page === 'scores') void refreshScores();
 refreshModelSlates();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshModelSlates();
@@ -2138,5 +2246,6 @@ setInterval(() => {
     refreshOddsPage();
   }
   else if (state.page === 'models') loadModelComparison();
+  else if (state.page === 'scores') void refreshScores();
   refreshModelSlates();
 }, IN_PLAY_REFRESH_MS);
