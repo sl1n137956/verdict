@@ -310,10 +310,10 @@ function readPredictions(fixture, sport, fetchedAt) {
       const label = key === 'h2h' ? (current.options.length === 3 ? 'Three-way match result' : 'Game winner') : current.label;
       markets.push({
         id: `${venueId}:${gameId}:${current.id}`,
-        gameId, sport, league, startsAt, inPlay, fetchedAt, label,
+        gameId, sport, league, startsAt, inPlay, fetchedAt, label, marketId: current.id,
         teams: [away, home], type, venue, venueId, source: venue, provider: 'OddsLink',
         url,
-        outcomes: current.options.map(({ label, price }) => ({ label, ask: askFromOdds(price), price, quotedAt })),
+        outcomes: current.options.map(({ id, label, price }) => ({ id, label, ask: askFromOdds(price), price, quotedAt })),
       });
     }
   }
@@ -462,13 +462,56 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
   };
 }
 
+// Tennis feeds can list the same fixture under full names and initials.
+function mergeTennisFixtures(fixtures) {
+  const nameParts = name => canonical(name).normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}]+/gu) ?? [];
+  const samePlayer = (a, b) => {
+    const [firstA, ...lastA] = nameParts(a);
+    const [firstB, ...lastB] = nameParts(b);
+    return Boolean(firstA && firstB && lastA.length && lastA.join(' ') === lastB.join(' ')
+      && (firstA === firstB || (Math.min(firstA.length, firstB.length) === 1 && firstA[0] === firstB[0])));
+  };
+  const merged = [];
+  for (const row of [...fixtures].sort((a, b) =>
+    (clean(b?.away_team).length + clean(b?.home_team).length) - (clean(a?.away_team).length + clean(a?.home_team).length)
+    || list(b?.bookmakers).length - list(a?.bookmakers).length)) {
+    const kickoff = dateString(row?.commence_time);
+    const match = kickoff && merged.find(first => dateString(first.commence_time) === kickoff
+      && [[first.away_team, first.home_team], [first.home_team, first.away_team]]
+        .some(([away, home]) => samePlayer(row.away_team, away) && samePlayer(row.home_team, home)));
+    if (!match) {
+      if (row) merged.push({ ...row, bookmakers: [...list(row.bookmakers)] });
+      continue;
+    }
+    match.in_play ||= row.in_play === true;
+    const seen = new Set(match.bookmakers.map(book => book?.key));
+    for (const book of list(row.bookmakers)) {
+      if (!book?.key || seen.has(book.key)) continue;
+      const markets = Object.fromEntries(Object.entries(book.markets ?? {}).map(([key, quotes]) => [
+        key, Array.isArray(quotes) ? quotes.map(quote => {
+          const player = [match.away_team, match.home_team].find(name => samePlayer(name, quote?.name));
+          return player ? { ...quote, name: player } : quote;
+        }) : quotes,
+      ]));
+      match.bookmakers.push({ ...book, markets });
+      seen.add(book.key);
+    }
+  }
+  return merged;
+}
+
 export function normalizeOddsBoard(payload, sport = payload?.sport_key) {
   const fetchedAt = dateString(payload?.generated_at);
   if (!sportIds.has(sport) || payload?.sport_key !== sport || !fetchedAt || !Array.isArray(payload.fixtures)) {
     throw new Error('OddsLink returned a snapshot in an unexpected format.');
   }
   const bookMap = new Map();
-  const games = payload.fixtures.map((fixture) => normalizeFixture(fixture, sport, fetchedAt, bookMap))
+  const fixtures = sport === 'tennis' ? mergeTennisFixtures(payload.fixtures) : payload.fixtures;
+  const games = fixtures.map((fixture) => {
+    const game = normalizeFixture(fixture, sport, fetchedAt, bookMap);
+    if (game) game.venueQuotes = readPredictions(fixture, sport, fetchedAt);
+    return game;
+  })
     .filter(Boolean)
     .sort((left, right) => Number(right.inPlay) - Number(left.inPlay) || left.startsAt.localeCompare(right.startsAt));
   const predictions = { source: 'OddsLink', fetchedAt, markets: [] };

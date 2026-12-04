@@ -1,6 +1,7 @@
 /** Conversational Verdict chat bubbles and the reply pills above the composer. */
 
 import { formatOdds, impliedProbability } from './engine.js';
+import { recentTeamCard } from './matchup-cards.js';
 
 const SHOPPING = /no-?vig|vigorish|\bvig\b|de-?vig|devig|overround|break-?even|comparable books|other books|sportsbooks?|compare books|qualifying price|playable down to|cents of room|\bbet line\b|book comparison|market estimate|margin is removed|book shopping|what price would qualify/i;
 
@@ -260,18 +261,6 @@ function injuryLine(context, injuries) {
   return `${injuries.slice(0, 3).map(injuryPhrase).join('. ')}.`;
 }
 
-function recentLog(team, gameName) {
-  const recent = scoredRecent(team);
-  if (!recent.length) return '';
-  const name = shortTeam(team?.name || gameName);
-  const games = recent.slice(0, 5).map(game => {
-    const place = game.side === 'away' ? 'at' : 'vs';
-    return `${game.result} ${game.scoreFor}–${game.scoreAgainst} ${place} ${game.opponent}`;
-  });
-  const count = recent.length === 1 ? 'game' : String(recent.length);
-  return `${name} last ${count}: ${games.join(', ')}.`;
-}
-
 function loggedPropBullets(entry) {
   const notes = entry?.playerCase;
   const log = Array.isArray(notes?.log) ? notes.log.filter(row => Number.isFinite(Number(row.value))) : [];
@@ -364,7 +353,10 @@ function gameReply(entry, entries, answer, context) {
     price: priceClause(entry),
     bullets: bullets.slice(0, 5),
     close,
-    more: context ? ['away', 'home'].map(side => recentLog(teamDetail(context, entry.game, side), entry.game[side].name)).filter(Boolean) : [],
+    recentTeams: context ? ['away', 'home'].flatMap(side => {
+      const recent = scoredRecent(teamDetail(context, entry.game, side)).slice(0, 5);
+      return recent.length ? [{ name: entry.game[side].name, recent }] : [];
+    }) : [],
   };
 }
 
@@ -399,18 +391,28 @@ export function renderStatusBubble(label) {
 }
 
 export function verdictHeading(answer, entry, marketChance) {
-  const price = postedPrice(entry);
   const chance = modelChance(answer, entry);
-  const required = price ? impliedProbability(price.odds) : null;
+  const bovada = Object.entries(entry.option?.odds ?? {}).find(([book, odds]) =>
+    book.toLowerCase() === 'bovada' && Number.isFinite(impliedProbability(odds)));
+  const venues = ['polymarket', 'kalshi'].flatMap(venue => {
+    const quote = (entry.game?.venueQuotes ?? []).find(item =>
+      item.venueId === venue && item.marketId === entry.market?.id);
+    const outcome = quote?.outcomes.find(item => item.id === entry.option?.id);
+    return outcome && Number.isFinite(outcome.ask) ? [{ name: quote.venue, ask: outcome.ask }] : [];
+  });
+  const fallback = !bovada && !venues.length ? postedPrice(entry) : null;
+  const required = bovada ? impliedProbability(bovada[1]) : fallback ? impliedProbability(fallback.odds) : venues[0]?.ask ?? null;
   const market = [
-    price ? `${price.name} has ${formatOdds(price.odds)}.` : '',
-    Number.isFinite(marketChance) ? `The market puts it at ${formatPct(marketChance * 100)}%.` : '',
-  ].filter(Boolean).join(' ');
+    bovada ? `Bovada ${formatOdds(bovada[1])}` : '',
+    ...venues.map(({ name, ask }) => `${name} ${formatPct(ask * 100)}¢`),
+    fallback ? `Bovada, Polymarket and Kalshi quotes unavailable. ${fallback.name} has ${formatOdds(fallback.odds)} for reference.` : '',
+  ].filter(Boolean).join(' · ');
+  const consensus = Number.isFinite(marketChance) ? `Sportsbook consensus ${formatPct(marketChance * 100)}% (after removing the book margin).` : '';
   const tightPrice = isLean(answer) && chance !== null && required !== null && chance <= required;
   return {
     lead: tightPrice ? `${selectionTitle(entry)} is a lean at ${formatPct(chance * 100)}%. The posted price leaves no cushion.`
       : takeaway(selectionTitle(entry), chance, isLean(answer)),
-    market,
+    market: [market, consensus].filter(Boolean).join(' '),
     price: '',
   };
 }
@@ -423,13 +425,15 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
   const price = reply?.price ? `<p class="chat-reply-price">${escape(reply.price)}</p>` : '';
   const more = (reply?.more ?? []).filter(Boolean);
+  const recent = reply?.recentTeams?.length
+    ? `<div class="form-team-grid chat-recent-results">${reply.recentTeams.map(recentTeamCard).join('')}</div>` : '';
   const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
   const risk = bullets.find(bullet => /risk/i.test(bullet.head));
   const visible = fold && risk ? [...bullets.filter(bullet => bullet !== risk).slice(0, 2), risk] : bullets.slice(0, fold ? 3 : 5);
-  const extra = fold || more.length ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
-    <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
+  const extra = fold || more.length || recent ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
+    <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}${recent}</details>` : '';
   const sport = league ? `<p class="chat-reply-league">${escape(league)}</p>` : '';
-  const market = reply?.market ? `<p class="chat-reply-close"><strong>Market:</strong> ${escape(reply.market).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?%)/g, value => `<strong>${value}</strong>`)}</p>` : '';
+  const market = reply?.market ? `<p class="chat-reply-close"><strong>Market:</strong> ${escape(reply.market).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?[%¢])/g, value => `<strong>${value}</strong>`)}</p>` : '';
   const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
   return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${market}${extra}${choices}</div>`;
 }

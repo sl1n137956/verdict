@@ -98,7 +98,8 @@ test('game replies are conversational bubbles with real matchup bullets and a sh
   assert.match(html, /Show less/);
   assert.equal(html.includes('chat-more'), false);
   assert.match(open, /data-chat-details="4" open/);
-  assert.match(html, /W 27–20 vs Raiders/);
+  assert.match(html, /form-result is-win/);
+  assert.match(html, /Raiders<\/span><span class="form-score">27–20/);
   assert.equal(html.includes('matchup-card'), false);
   assert.equal(html.includes('research-pick'), false);
   assert.equal(html.includes('follow-up-chip'), false);

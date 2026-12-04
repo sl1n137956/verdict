@@ -151,7 +151,7 @@ function resultClass(result) {
   return 'is-tie';
 }
 
-function recentTeamCard(team) {
+export function recentTeamCard(team) {
   const wins = team.recent.filter(game => game.result === 'W').length;
   const scored = team.recent.filter(game => Number.isFinite(game.scoreFor) && Number.isFinite(game.scoreAgainst));
   const margin = scored.length ? scored.reduce((sum, game) => sum + game.scoreFor - game.scoreAgainst, 0) / scored.length : null;

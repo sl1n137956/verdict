@@ -427,3 +427,16 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   font-weight: 750;
   letter-spacing: .07em;
 }
+
+.chat-recent-results {
+  --card-line: var(--line);
+  --card-muted: var(--mut);
+  --card-panel: var(--inset);
+  --card-text: var(--txt);
+  margin-block-start: 10px;
+}
+
+.chat-thread { container: verdict-thread / inline-size; }
+@container verdict-thread (min-width: 40rem) {
+  .chat-recent-results.form-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
