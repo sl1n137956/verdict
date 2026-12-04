@@ -650,8 +650,9 @@ function currentReplyPills() {
   if (!state.chat.length) return replySuggestions({ empty: true }).slice(0, 3);
   const latest = [...state.chat].reverse().find(turn => turn.answer);
   if (latest?.answer?.clarifyTeam) return [];
-  const entry = matchupEntries(latest?.answer?.related)[0] || null;
-  return replySuggestions({ entry }).slice(0, 3);
+  const entries = matchupEntries(latest?.answer?.related);
+  if (entries.length === 1) return [];
+  return replySuggestions({ entry: entries[0] }).slice(0, 3);
 }
 
 function updateReplyPills() {
@@ -756,7 +757,7 @@ function chatReply(turn) {
     const actions = ['Matchup breakdown', 'Moneyline', 'Spread', 'Game total'].map(label => ({
       label, ask: contextualResearchQuestion(label, answer),
     }));
-    return renderConversationalReply({ lead: `What would you like to see for ${answer.clarifyTeam}?` }, { actions });
+    return renderConversationalReply({ lead: `What would you like to see for ${answer.clarifyTeam}?` }, { actions, league: answer.clarifySport?.toUpperCase() });
   }
   const entries = matchupEntries(answer.related ?? []);
   const entry = entries[0] || null;
@@ -766,8 +767,10 @@ function chatReply(turn) {
   if (entry && entries.length === 1) {
     Object.assign(reply, verdictHeading(answer, entry, marketChance));
   }
+  const leagues = [...new Set(entries.map(({ game }) => game.sport?.toUpperCase() || game.league).filter(Boolean))];
+  const actions = entry && entries.length === 1 ? replySuggestions({ entry }).slice(0, 3) : [];
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
-  return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id })}${answer.ticket ? chatLegs(entries) : ''}`;
+  return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id, league: leagues.join(' · '), actions })}${answer.ticket ? chatLegs(entries) : ''}`;
 }
 
 function chatTurn(turn) {

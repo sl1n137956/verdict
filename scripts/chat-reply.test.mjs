@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, replySuggestions, shoppingBoilerplate,
+  buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, replySuggestions, shoppingBoilerplate, verdictHeading,
 } from '../dist/chat-reply.js';
 
 const chiefs = {
@@ -227,4 +227,14 @@ test('the Verdict chat template keeps pills above the composer and out of pick c
   assert.equal(reply.includes('renderMatchupCards'), false);
   const css = readFileSync(new URL('../dist/chat.css', import.meta.url), 'utf8');
   assert.equal(css.includes('dashed'), false);
+});
+
+test('matchup bubbles show the league, plain-language price read, and inline actions', () => {
+  const entry = { ...moneyline, modelProbability: .54 };
+  const heading = verdictHeading({ lean: true }, entry, .55);
+  const html = renderConversationalReply(heading, { league: 'NFL', actions: replySuggestions({ entry }).slice(0, 3) });
+  assert.match(html, /class="chat-reply-league">NFL/);
+  assert.match(html, /posted price leaves no cushion/);
+  assert.match(html, /DraftKings has <strong>-125<\/strong>/);
+  assert.match(html, /data-follow-kind="spread"/);
 });

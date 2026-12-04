@@ -419,3 +419,11 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 @media (max-width:560px) {
   .chat-dock { gap:5px; }
 }
+
+.chat-reply-league {
+  margin: 0 0 6px;
+  color: var(--acc-hi);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .07em;
+}

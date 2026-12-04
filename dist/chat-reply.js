@@ -1,6 +1,6 @@
 /** Conversational Verdict chat bubbles and the reply pills above the composer. */
 
-import { formatOdds } from './engine.js';
+import { formatOdds, impliedProbability } from './engine.js';
 
 const SHOPPING = /no-?vig|vigorish|\bvig\b|de-?vig|devig|overround|break-?even|comparable books|other books|sportsbooks?|compare books|qualifying price|playable down to|cents of room|\bbet line\b|book comparison|market estimate|margin is removed|book shopping|what price would qualify/i;
 
@@ -189,11 +189,11 @@ function callLine(answer) {
   return isLean(answer) ? 'The spot is a lean, not a strict play.' : 'The spot is playable.';
 }
 
-function riskLine(answer, injuries, alreadyListed = false) {
+function riskLine(answer, injuries) {
   const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
-  if (notable && !alreadyListed) return `${injuryPhrase(notable)}, which can swing this side.`;
-  if (isLean(answer)) return 'It did not clear the strict Bet bar, so the call stays a lean.';
-  return 'It cleared the strict Bet bar on the posted line.';
+  if (notable) return `${injuryPhrase(notable)}, which can swing this side.`;
+  if (isLean(answer)) return 'The model hasn’t found enough of an advantage to recommend this line.';
+  return 'The edge depends on the posted line. Recheck if the price moves.';
 }
 
 function starterLine(context, player) {
@@ -341,7 +341,7 @@ function gameReply(entry, entries, answer, context) {
   if (form) bullets.push({ head: 'Form', text: form });
   if (splits) bullets.push({ head: 'Home/Road', text: splits });
   if (context) bullets.push({ head: 'Injuries', text: injuryLine(context, injuries) });
-  bullets.push({ head: 'Main risk', text: riskLine(answer, injuries, true) });
+  bullets.push({ head: 'Main risk', text: riskLine(answer, injuries) });
   if (answer.replyFocus === 'risk') {
     const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
     const price = String(entry.playableText || '').match(/[+−-]\d{3,5}/)?.[0];
@@ -358,8 +358,7 @@ function gameReply(entry, entries, answer, context) {
       ],
     };
   }
-  const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
-  const close = [notable ? `${injuryPhrase(notable)}.` : '', whenLabel(entry.game), callLine(answer)].filter(Boolean).join(' ');
+  const close = whenLabel(entry.game);
   return {
     lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
     price: priceClause(entry),
@@ -402,17 +401,21 @@ export function renderStatusBubble(label) {
 export function verdictHeading(answer, entry, marketChance) {
   const price = postedPrice(entry);
   const chance = modelChance(answer, entry);
+  const required = price ? impliedProbability(price.odds) : null;
+  const market = [
+    price ? `${price.name} has ${formatOdds(price.odds)}.` : '',
+    Number.isFinite(marketChance) ? `The market puts it at ${formatPct(marketChance * 100)}%.` : '',
+  ].filter(Boolean).join(' ');
+  const tightPrice = isLean(answer) && chance !== null && required !== null && chance <= required;
   return {
-    lead: `${selectionTitle(entry)} · ${isLean(answer) ? 'Lean' : 'Bet'}`,
-    price: [
-      chance !== null ? `Model ${formatPct(chance * 100)}%` : '',
-      Number.isFinite(marketChance) ? `Market ${formatPct(marketChance * 100)}%` : '',
-      price ? `${price.name} ${formatOdds(price.odds)}` : '',
-    ].filter(Boolean).join(' · '),
+    lead: tightPrice ? `${selectionTitle(entry)} is a lean at ${formatPct(chance * 100)}%. The posted price leaves no cushion.`
+      : takeaway(selectionTitle(entry), chance, isLean(answer)),
+    market,
+    price: '',
   };
 }
 
-export function renderConversationalReply(reply, { id, open = false, actions = [] } = {}) {
+export function renderConversationalReply(reply, { id, open = false, actions = [], league = '' } = {}) {
   const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
   const bulletList = rows => rows.length
     ? `<ul class="chat-reply-points">${rows.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
@@ -425,8 +428,10 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
   const visible = fold && risk ? [...bullets.filter(bullet => bullet !== risk).slice(0, 2), risk] : bullets.slice(0, fold ? 3 : 5);
   const extra = fold || more.length ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
     <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}</details>` : '';
+  const sport = league ? `<p class="chat-reply-league">${escape(league)}</p>` : '';
+  const market = reply?.market ? `<p class="chat-reply-close"><strong>Market:</strong> ${escape(reply.market).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?%)/g, value => `<strong>${value}</strong>`)}</p>` : '';
   const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
-  return `<div class="chat-reply chat-bubble"><p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${extra}${choices}</div>`;
+  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${market}${extra}${choices}</div>`;
 }
 
 const STARTERS = [
