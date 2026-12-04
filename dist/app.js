@@ -763,9 +763,8 @@ function chatReply(turn) {
   const entry = entries[0] || null;
   const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
   const reply = { ...(turn.hostedReply ?? buildConversationalReply({ answer, entry, entries, context })) };
-  const marketChance = entry && entries.length === 1 ? liveConsensus(entry.market, entry.option.id, turn.books ?? [], entry.game) : null;
   if (entry && entries.length === 1) {
-    Object.assign(reply, verdictHeading(answer, entry, marketChance));
+    Object.assign(reply, verdictHeading(answer, entry));
   }
   const leagues = [...new Set(entries.map(({ game }) => game.sport?.toUpperCase() || game.league).filter(Boolean))];
   const actions = entry && entries.length === 1 ? replySuggestions({ entry }).slice(0, 3) : [];

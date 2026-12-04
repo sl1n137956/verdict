@@ -84,7 +84,7 @@
   padding: 18px 16px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  background: linear-gradient(180deg, #3d5058 0%, #35464e 100%);
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
   box-shadow: var(--shadow);
   color: var(--txt);
   text-align: left;
@@ -95,8 +95,8 @@
 .odds-game-card:hover {
   border-color: var(--line2);
   transform: translateY(-1px);
-  background: linear-gradient(180deg, #3d5058 0%, #35464e 100%);
-  box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 16px 36px -14px rgba(0,0,0,.85), 0 0 0 1px rgba(110,181,166,.08);
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 16px 36px -14px rgba(40,51,74,.20), 0 0 0 1px rgba(86,101,166,.08);
 }
 
 .odds-game-card:active { border-color: var(--accent); }
@@ -160,7 +160,7 @@
   padding: 2px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: rgba(110,181,166,.18);
+  background: rgba(86,101,166,.18);
   color: var(--acc-hi);
   font-size: 9px;
   font-weight: 700;
@@ -189,7 +189,7 @@
   min-width: 52px;
   min-height: 28px;
   padding: 4px 8px;
-  border: 1px solid rgba(110,181,166,.28);
+  border: 1px solid rgba(86,101,166,.28);
   border-radius: 999px;
   background: var(--acc-dim);
   color: var(--acc-hi);
@@ -308,7 +308,7 @@ dialog.matchup-dialog {
 
 .matchup-dialog-card .matchup-card-stack { margin-top: 0; }
 
-.matchup-dialog-card .matchup-card { border-color: #416289; }
+.matchup-dialog-card .matchup-card { border-color: #a7b4d2; }
 .matchup-dialog-card > .chat-source { margin: .5rem .3rem 0; }
 
 .matchup-dialog-toolbar {
@@ -380,15 +380,15 @@ dialog.matchup-dialog {
 .verdict-board-take {
   gap: .95rem;
   border-color: var(--line2);
-  background: linear-gradient(180deg, #3d5058 0%, #35464e 100%);
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
 }
 .verdict-board-take .matchup-offer { background: var(--inset); }
 .verdict-board-take .matchup-actions { justify-content: flex-end; }
 .verdict-take {
   display: grid;
   gap: .35rem;
-  border: 1px solid rgba(110,181,166,.28);
-  background: linear-gradient(180deg, rgba(110,181,166,.12), rgba(15,32,64,.25));
+  border: 1px solid rgba(86,101,166,.28);
+  background: linear-gradient(180deg, rgba(86,101,166,.12), rgba(86,101,166,.08));
   border-radius: 11px;
   padding: .75rem .9rem;
 }
@@ -413,7 +413,7 @@ dialog.matchup-dialog {
 .odds-model-call small, .odds-model-reason { color:var(--mut); font-size:.75rem; }
 .odds-model-status { border:1px solid var(--line2); border-radius:999px; padding:.08rem .4rem; }
 .odds-model-status.is-bet { color:var(--positive); }
-.odds-model-status.is-watch { color:#f3c36c; }
+.odds-model-status.is-watch { color:#805514; }
 
 .odds-toolbar-options { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .65rem; }
 .odds-pins { position:relative; }
@@ -423,7 +423,7 @@ dialog.matchup-dialog {
 .odds-pin-options {
   position:absolute; z-index:4; inset-inline-end:0; margin-top:.35rem; min-width:11rem;
   max-height:min(20rem, 55dvh); overflow:auto; padding:.45rem;
-  background:var(--panel, #35464e); border:1px solid var(--line2); border-radius:.7rem;
+  background:var(--panel, #ffffff); border:1px solid var(--line2); border-radius:.7rem;
   box-shadow:var(--shadow);
 }
 .odds-pin-options label {
@@ -431,7 +431,7 @@ dialog.matchup-dialog {
   color:var(--txt2); font-size:.8rem; cursor:pointer;
 }
 .odds-pin-options input { accent-color:var(--acc-hi); }
-.sport-pin-mark { color:#f3c36c; font-size:.72rem; }
+.sport-pin-mark { color:#805514; font-size:.72rem; }
 
 .odds-search-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .8rem; margin-top:.65rem; }
 .odds-search-tools label:first-child { flex:1 1 11rem; max-width:24rem; }

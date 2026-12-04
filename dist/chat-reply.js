@@ -1,6 +1,7 @@
 /** Conversational Verdict chat bubbles and the reply pills above the composer. */
 
 import { formatOdds, impliedProbability } from './engine.js';
+import { qualifyingPriceReport } from './follow-ups.js';
 import { recentTeamCard } from './matchup-cards.js';
 
 const SHOPPING = /no-?vig|vigorish|\bvig\b|de-?vig|devig|overround|break-?even|comparable books|other books|sportsbooks?|compare books|qualifying price|playable down to|cents of room|\bbet line\b|book comparison|market estimate|margin is removed|book shopping|what price would qualify/i;
@@ -390,29 +391,18 @@ export function renderStatusBubble(label) {
   return `<div class="chat-reply chat-bubble chat-status" role="status"><p class="chat-reply-text">${escape(text)}</p></div>`;
 }
 
-export function verdictHeading(answer, entry, marketChance) {
-  const chance = modelChance(answer, entry);
-  const bovada = Object.entries(entry.option?.odds ?? {}).find(([book, odds]) =>
-    book.toLowerCase() === 'bovada' && Number.isFinite(impliedProbability(odds)));
-  const venues = ['polymarket', 'kalshi'].flatMap(venue => {
-    const quote = (entry.game?.venueQuotes ?? []).find(item =>
-      item.venueId === venue && item.marketId === entry.market?.id);
-    const outcome = quote?.outcomes.find(item => item.id === entry.option?.id);
-    return outcome && Number.isFinite(outcome.ask) ? [{ name: quote.venue, ask: outcome.ask }] : [];
-  });
-  const fallback = !bovada && !venues.length ? postedPrice(entry) : null;
-  const required = bovada ? impliedProbability(bovada[1]) : fallback ? impliedProbability(fallback.odds) : venues[0]?.ask ?? null;
-  const market = [
-    bovada ? `Bovada ${formatOdds(bovada[1])}` : '',
-    ...venues.map(({ name, ask }) => `${name} ${formatPct(ask * 100)}¢`),
-    fallback ? `Bovada, Polymarket and Kalshi quotes unavailable. ${fallback.name} has ${formatOdds(fallback.odds)} for reference.` : '',
-  ].filter(Boolean).join(' · ');
-  const consensus = Number.isFinite(marketChance) ? `Sportsbook consensus ${formatPct(marketChance * 100)}% (after removing the book margin).` : '';
-  const tightPrice = isLean(answer) && chance !== null && required !== null && chance <= required;
+export function verdictHeading(answer, entry) {
+  const playableText = entry?.playableText || answer?.playableText;
+  const { threshold } = qualifyingPriceReport({ playableText });
+  const contract = threshold == null ? null : Math.floor(impliedProbability(threshold) * 1000) / 10;
+  const priceLimit = threshold != null && Number.isFinite(contract)
+    ? `Pass at odds worse than ${formatOdds(threshold)}. For a matching $1 contract, pass above ${contract}¢ before fees.`
+    : /not playable at any price/i.test(playableText ?? '')
+      ? 'Pass at any price under the current model rules.'
+      : 'No model price limit is available for this selection.';
   return {
-    lead: tightPrice ? `${selectionTitle(entry)} is a lean at ${formatPct(chance * 100)}%. The posted price leaves no cushion.`
-      : takeaway(selectionTitle(entry), chance, isLean(answer)),
-    market: [market, consensus].filter(Boolean).join(' '),
+    lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
+    priceLimit,
     price: '',
   };
 }
@@ -433,9 +423,9 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
   const extra = fold || more.length || recent ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
     <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}${recent}</details>` : '';
   const sport = league ? `<p class="chat-reply-league">${escape(league)}</p>` : '';
-  const market = reply?.market ? `<p class="chat-reply-close"><strong>Market:</strong> ${escape(reply.market).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?[%¢])/g, value => `<strong>${value}</strong>`)}</p>` : '';
+  const priceLimit = reply?.priceLimit ? `<p class="chat-reply-close"><strong>Price limit:</strong> ${escape(reply.priceLimit).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?[%¢])/g, value => `<strong>${value}</strong>`)}</p>` : '';
   const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
-  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${market}${extra}${choices}</div>`;
+  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${priceLimit}${extra}${choices}</div>`;
 }
 
 const STARTERS = [

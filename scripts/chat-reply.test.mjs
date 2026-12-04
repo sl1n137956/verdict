@@ -230,12 +230,13 @@ test('the Verdict chat template keeps pills above the composer and out of pick c
   assert.equal(css.includes('dashed'), false);
 });
 
-test('matchup bubbles show the league, plain-language price read, and inline actions', () => {
-  const entry = { ...moneyline, modelProbability: .54 };
-  const heading = verdictHeading({ lean: true }, entry, .55);
+test('matchup bubbles show the league, model price limit, and inline actions', () => {
+  const entry = { ...moneyline, modelProbability: .54, playableText: 'Playable down to -135' };
+  const heading = verdictHeading({ lean: true }, entry);
   const html = renderConversationalReply(heading, { league: 'NFL', actions: replySuggestions({ entry }).slice(0, 3) });
   assert.match(html, /class="chat-reply-league">NFL/);
-  assert.match(html, /posted price leaves no cushion/);
-  assert.match(html, /DraftKings has <strong>-125<\/strong>/);
+  assert.match(html, /Price limit/);
+  assert.match(html, /worse than <strong>-135<\/strong>/);
+  assert.match(html, /above <strong>57.4¢<\/strong> before fees/);
   assert.match(html, /data-follow-kind="spread"/);
 });
