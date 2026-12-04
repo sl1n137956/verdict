@@ -88,6 +88,15 @@ function listSchedule(question, { games, now }) {
 }
 
 export function answerWithoutOdds(question, previousAnswer, interpretation) {
+  if (interpretation?.teamOnly) {
+    const { name } = interpretation.teams[0];
+    return {
+      title: name,
+      summary: 'What would you like to see? I can check the moneyline, spread, or game total, or break down the matchup.',
+      clarifyTeam: name,
+      related: [],
+    };
+  }
   return researchMath(question, { previousAnswer })
     ?? (!interpretation?.teams?.length && !interpretation?.ambiguity?.length ? explainTerm(question) : null);
 }

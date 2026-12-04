@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { analyzeResearch, answerWithoutOdds } from '../dist/research.js';
+import { contextualResearchQuestion, interpretResearch } from '../dist/research-language.js';
+import { explicitParlaySize } from '../dist/research-parlay.js';
 import { createModelLearning, filesForSports } from '../dist/model/store.js';
 import { answerModelQuestion, parseAsk, rankIntent } from '../dist/model/ask.js';
 
@@ -259,4 +262,29 @@ test('a general player prop question returns live prop leans', async () => {
   });
   assert.match(named.summary, /Klay Thompson/);
   assert.doesNotMatch(named.summary, /This feed currently lists matchup markets/i);
+});
+
+test('a team name asks for intent and a typed market keeps that team', () => {
+  const question = 'portland trailblazers';
+  const interpretation = interpretResearch(question);
+  assert.equal(interpretation.teamOnly, true);
+  const answer = answerWithoutOdds(question, null, interpretation);
+  assert.equal(answer.clarifyTeam, 'Portland Trail Blazers');
+  assert.equal(contextualResearchQuestion('moneyline', answer), 'Portland Trail Blazers moneyline');
+  assert.equal(interpretResearch('portland trailblazers +4.5').teamOnly, false);
+});
+
+test('six-man shorthand builds six legs or reports insufficient matchups', () => {
+  const games = Array.from({ length: 6 }, (_, i) =>
+    game(String(i), `Away ${i}`, `Home ${i}`, [moneyline(`Away ${i}`, `Home ${i}`, -120, 110)]));
+  for (const raw of ['make me a 6 man', 'build a six-man NBA parlay', 'make a 6-leg parlay']) {
+    const interpretation = interpretResearch(raw);
+    assert.equal(explicitParlaySize(interpretation.question), 6);
+    const options = { books, interpretation };
+    const full = analyzeResearch(interpretation.question, { ...options, games });
+    assert.equal(new Set(full.related.map(({ game }) => game.id)).size, 6);
+    const short = analyzeResearch(interpretation.question, { ...options, games: games.slice(0, 5) });
+    assert.equal(short.title, 'Fewer matchups than requested');
+    assert.match(short.summary, /at most 5/);
+  }
 });

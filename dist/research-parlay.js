@@ -29,6 +29,12 @@ function requestedLegCount(query, raw) {
   return value == null ? null : (counts[value] ?? Number(value));
 }
 
+export function explicitParlaySize(question) {
+  const raw = normalize(question);
+  const query = words(raw);
+  return /\b(?:parlays?|combos?|accumulators?)\b/.test(query) ? requestedLegCount(query, raw) : null;
+}
+
 function requestedStake(raw) {
   const dollarPattern = /\$\s*(-?(?:\d[\d,]*(?:\.\d+)?|\.\d+))(?!\d)/g;
   for (const match of raw.matchAll(dollarPattern)) {

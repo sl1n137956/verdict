@@ -39,7 +39,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(180deg, #1a2b44 0%, #132033 100%);
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 
@@ -103,7 +103,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   padding: 8px clamp(12px, 2.4vw, 23px) 12px;
   overflow: hidden;
   border-top: 1px solid rgba(125,211,252,.14);
-  background: #101c30;
+  background: var(--inset);
 }
 
 .chat-suggestions {
@@ -185,7 +185,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 }
 
 .chat-reply-lead { margin: 0; }
-.chat-reply-lead strong { font-weight: 750; letter-spacing: -.01em; }
+.chat-reply-lead strong { font-size: 1.05em; font-weight: 750; letter-spacing: -.01em; }
 .chat-reply-price { color: rgba(226,236,252,.62); font-weight: 500; font-size: .86rem; }
 .chat-reply-close { margin: 10px 0 0; color: rgba(244,248,255,.92); }
 .chat-incoming .chat-reply.chat-status { width: fit-content; color: #d7e6ff; }
@@ -399,7 +399,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 .chat-legs span { display:block; color:var(--muted); font-size:.85rem; }
 
 .chat-reply {
-  background:#17263b;
+  background:var(--card2);
   border-color:var(--line);
 }
 .chat-reply-price { margin-top:4px; color:var(--txt2); }

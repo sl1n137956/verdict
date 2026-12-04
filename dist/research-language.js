@@ -8,7 +8,7 @@ const TEAM_LISTS = {
     'Miami|Heat|MIA', 'Milwaukee|Bucks|MIL', 'Minnesota|Timberwolves|MIN|T Wolves,T-Wolves,Wolves,Twolves',
     'New Orleans|Pelicans|NOP|Pels', 'New York|Knicks|NYK', 'Oklahoma City|Thunder|OKC|OKC Thunder',
     'Orlando|Magic|ORL', 'Philadelphia|76ers|PHI|Sixers,Seventy Sixers', 'Phoenix|Suns|PHX',
-    'Portland|Trail Blazers|POR|Blazers', 'Sacramento|Kings|SAC', 'San Antonio|Spurs|SAS',
+    'Portland|Trail Blazers|POR|Blazers,Trailblazers,Portland Trailblazers', 'Sacramento|Kings|SAC', 'San Antonio|Spurs|SAS',
     'Toronto|Raptors|TOR', 'Utah|Jazz|UTA', 'Washington|Wizards|WAS|Wiz',
   ],
   nfl: [
@@ -325,12 +325,25 @@ function findTeams(source, games, explicitSports, intent) {
 }
 
 export function interpretResearch(question, { games = [], books = [] } = {}) {
-  const original = String(question ?? '');
+  const raw = String(question ?? '');
+  const original = raw.replace(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+man\b(?:[\s-]+parlay\b)?/gi, '$1-leg parlay');
+  const parlayShorthand = original !== raw;
   const termMatches = findTermMatches(original, books);
   const query = key(termMatches.question);
   const explicitSports = sportKeys(query);
   const intent = termMatches.terms.length > 0 || /\b(?:odds|price|prices|sportsbook|bet|bets|picks|fixture|matchup|playing|game|games|win|winner|vs|versus|against)\b/.test(query);
   const entities = findTeams(termMatches.question, games, explicitSports, intent);
   const sports = [...new Set([...explicitSports, ...entities.teams.map(({ sport }) => sport)])];
-  return { ...entities, sports };
+  const teamOnly = !entities.ambiguity && entities.teams.length === 1
+    && key(entities.question) === key(entities.teams[0].name)
+    && !/[+-]\s*\d/.test(raw);
+  return { ...entities, sports, teamOnly, parlayShorthand };
+}
+
+export function contextualResearchQuestion(question, previousAnswer) {
+  const team = previousAnswer?.clarifyTeam;
+  const match = String(question).trim().match(/^(?:show me |check (?:the )?)?(money ?line|ml|spread|(?:game )?total|over\/under|matchup(?: breakdown)?|breakdown)[.!?]*$/i);
+  if (!team || !match) return question;
+  const market = match[1].toLowerCase();
+  return /^(matchup|breakdown)/.test(market) ? `Break down ${team}'s matchup` : `${team} ${market === 'over/under' ? 'game total' : market}`;
 }

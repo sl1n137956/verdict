@@ -13,8 +13,9 @@ import { formatOdds } from './engine.js';
 import { LIVE_SPORTS as SPORTS, loadLiveOdds } from './live-odds.js';
 import { liveBestPrice, liveConsensus, liveBookRequest, matchupWinSignal } from './live-analysis.js';
 import { analyzeResearch, answerWithoutOdds, researchScope } from './research.js';
+import { explicitParlaySize } from './research-parlay.js';
 import { answerForecast, isForecastQuestion } from './research-forecast.js';
-import { interpretResearch } from './research-language.js';
+import { contextualResearchQuestion, interpretResearch } from './research-language.js';
 import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, setPickExpanded } from './matchup-cards.js';
 import { loadScoresDay, loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
@@ -648,6 +649,11 @@ function promptButtons(values = prompts()) {
 function currentReplyPills() {
   if (!state.chat.length) return replySuggestions({ empty: true }).slice(0, 3);
   const latest = [...state.chat].reverse().find(turn => turn.answer);
+  if (latest?.answer?.clarifyTeam) {
+    return ['Matchup breakdown', 'Moneyline', 'Spread', 'Game total'].map(label => ({
+      label, ask: contextualResearchQuestion(label, latest.answer),
+    }));
+  }
   const entry = matchupEntries(latest?.answer?.related)[0] || null;
   return replySuggestions({ entry }).slice(0, 3);
 }
@@ -1293,7 +1299,7 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
   const loaded = researchData(allSports);
   const { books } = loaded;
   turn.books = books;
-  const interpretation = interpretResearch(turn.question, { games: loaded.games, books });
+  const interpretation = interpretResearch(contextualResearchQuestion(turn.question, previousAnswer), { games: loaded.games, books });
   const spoken = interpretation.question;
   const question = parseReplyFollowUp(turn.question) === 'ideas' || parseReplyFollowUp(spoken) === 'ideas'
     ? 'top 3 plays' : spoken;
@@ -1312,6 +1318,7 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
       .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
       .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
+  if (interpretation.teamOnly || interpretation.parlayShorthand || explicitParlaySize(question) > 3 || interpretation.ambiguity?.length) return finish(null);
   const previousEntry = previousMatchup(previousAnswer) ?? previousAnswer?.focusMatchupEntry;
   const chipKind = turn.followUp?.kind || parseChipQuestion(question) || parseReplyFollowUp(question);
   const chip = turn.followUp?.kind ? turn.followUp : chipKind && previousEntry?.game?.id ? {
@@ -1420,7 +1427,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
 
   const prior = state.chat.at(-1);
   const known = researchData(allSports);
-  const interpretation = interpretResearch(clean, { games: known.games, books: known.books });
+  const interpretation = interpretResearch(contextualResearchQuestion(clean, prior?.answer), { games: known.games, books: known.books });
   const query = interpretation.question;
   const priority = [...new Set([...interpretation.sports, ...researchScope(query), state.sport])];
   const turn = { id: ++state.nextMessageId, question: clean, answer: null, snapshot: null, priority, researchStage: 'Checking live odds…', followUp };
@@ -1871,7 +1878,7 @@ function scoresBody() {
         <a class="score-match" href="${e(game.source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(`${game.away.name} at ${game.home.name} on ESPN`)}">
           <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
           <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
-        </a><button type="button" class="button compact subtle score-ask" data-score-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">Ask Verdict</button></article>`).join('')}</section>`).join('')}</section>`).join('')}
+        </a><button type="button" class="button compact subtle score-ask" aria-label="${e(`Ask Verdict about ${game.away.name} at ${game.home.name}`)}" title="Ask Verdict" data-score-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')}</button></article>`).join('')}</section>`).join('')}</section>`).join('')}
     ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No games in progress right now.' : 'No games in this seven-day window.'}</p>`}`;
 }
 
