@@ -213,9 +213,9 @@
 }
 .odds-win-ring {
   display: grid;
-  width: clamp(3rem, 12vw, 4rem);
+  width: clamp(3.375rem, 12vw, 4.375rem);
   aspect-ratio: 1;
-  padding: 6px;
+  padding: 9px;
   border-radius: 50%;
   background: conic-gradient(from -90deg, #168657 var(--chance), #d74959 0);
   box-shadow: 0 0 0 2px var(--card);
