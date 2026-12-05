@@ -351,8 +351,9 @@ function lookupAnswer(intent, games, books, ctx) {
       related: [],
     };
   }
-  const slate = upcoming(games).length ? upcoming(games) : games;
-  const hits = findGame(slate, teams);
+  const matching = findGame(games, teams);
+  const upcomingMatches = upcoming(matching);
+  const hits = upcomingMatches.length ? upcomingMatches : matching;
   if (!hits.length && teams.length > 1) {
     return {
       title: 'Not the same game',

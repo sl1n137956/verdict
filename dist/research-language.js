@@ -52,6 +52,7 @@ const TEAM_LISTS = {
   ],
   ncaaf: [
     'Texas|Longhorns|TEX', 'North Texas|Mean Green|UNT', 'Georgia|Bulldogs|UGA',
+    'UTSA|Roadrunners|UTSA|Texas San Antonio,UT San Antonio',
   ],
   soccer: [
     '|Arsenal|ARS|Arsenal FC', '|Aston Villa|AVL|Villa', '|Bournemouth|BOU|AFC Bournemouth',
@@ -338,10 +339,16 @@ export function interpretResearch(question, { games = [], books = [] } = {}) {
   let entities = findTeams(termMatches.question, games, explicitSports, intent);
   const matchup = /\b(?:vs|versus|against)\b/.test(query);
   if (!explicitSports.length && matchup) {
-    const candidateSports = new Set(entities.teams.map(({ sport }) => sport));
+    const candidateSports = new Set([
+      ...entities.teams.map(({ sport }) => sport),
+      ...(entities.ambiguity ?? []).map(label => label.match(/\(([A-Z0-9]+)\)$/)?.[1].toLowerCase()).filter(Boolean),
+    ]);
     const compatible = [...candidateSports].map(sport => findTeams(termMatches.question, games, [sport], intent))
       .filter(result => !result.ambiguity && result.teams.length === 2);
-    if (compatible.length === 1) [entities] = compatible;
+    const onBoard = compatible.filter(result => games.some(game => result.teams.every(team =>
+      team.sport === game.sport && [game.away, game.home].some(side => key(side?.name) === key(team.name)))));
+    if (onBoard.length === 1) [entities] = onBoard;
+    else if (compatible.length === 1) [entities] = compatible;
   }
   const sports = [...new Set([...explicitSports, ...entities.teams.map(({ sport }) => sport)])];
   const teamOnly = !entities.ambiguity && entities.teams.length === 1

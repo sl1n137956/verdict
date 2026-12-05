@@ -1030,7 +1030,7 @@ function refreshOddsPage(force = false) {
 function researchData(scope) {
   const boards = scope.map(sport => state.board.get(sport)).filter(Boolean);
   return {
-    games: boards.flatMap(({ games }) => games),
+    games: slateFixtures(scope),
     books: [...new Map(boards.flatMap(({ books }) => books.map(book => [book.id, book]))).values()],
     boards,
   };
@@ -1434,11 +1434,14 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
       const age = Date.now() - Date.parse(board.fetchedAt);
       return Number.isFinite(age) && age >= -60_000 && age <= 300_000;
     });
-    if (!recent.length) {
+    const namedLookup = parseAsk(question).kind === 'lookup' && interpretation.teams.length > 0;
+    const schedule = namedLookup ? games.filter(game => game.scheduleOnly) : [];
+    if (!recent.length && !schedule.length) {
       finish({ title: 'Current model prices unavailable', summary: 'Verdict needs a recent odds snapshot to rank today’s picks.', related: [] });
       return;
     }
-    const pool = recent.flatMap(board => board.games || []);
+    const freshSports = new Set(recent.map(board => board.sport));
+    const pool = [...games.filter(game => !game.scheduleOnly && freshSports.has(game.sport)), ...schedule];
     if (day && !pool.length) {
       finish({ title: day.label, summary: `No priced matchups on the board for ${day.label}.`, related: [] });
       return;
@@ -1498,11 +1501,16 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     ? `${query} ${prior.answer.esportsScope}` : query;
   const esports = esportsRequest(esportsQuery);
   if (esports) turn.esports = { ...esports, question: esportsQuery };
+  const schedulePending = !turn.esports && !offline && /\b(?:vs|versus|against)\b/i.test(query)
+    ? Promise.allSettled(interpretation.sports.filter(sport => !state.schedules.get(sport)?.games?.length).map(async sport => {
+      const schedule = await loadMatchupSchedule(sport);
+      if (schedule.status !== 'unavailable') state.schedules.set(sport, schedule);
+    })) : null;
   const pending = !turn.esports && !offline && !interpretation.ambiguity?.length ? refreshResearchSources(priority) : null;
-  if (pending || prior?.ready || forecast) {
+  if (pending || schedulePending || prior?.ready || forecast) {
     turn.ready = (async () => {
       try {
-        await Promise.all([prior?.ready, pending]);
+        await Promise.all([prior?.ready, pending, schedulePending]);
         await resolveResearchTurn(turn, prior?.answer, offline ?? answerWithoutOdds(query, prior?.answer, interpretation), forecast);
       } catch (error) {
         console.warn('Research search failed', error.message);

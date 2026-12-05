@@ -354,3 +354,27 @@ test('Texas and North Texas totals preserve the requested college matchup', asyn
   const baseball = interpretResearch('Texas Rangers vs Houston Astros over 8.5', { games });
   assert.deepEqual(baseball.sports, ['mlb']);
 });
+
+test('finds a North Texas–UTSA total even when unrelated pregame fixtures are on the board', async () => {
+  const football = {
+    id: 'unt-utsa', sport: 'ncaaf', inPlay: true,
+    away: { name: 'North Texas Mean Green' }, home: { name: 'UTSA Roadrunners' },
+    markets: [{ id: 'total:50.5', type: 'total', line: 50.5,
+      options: [{ id: 'over', line: 50.5, label: 'Over 50.5', odds: { draftkings: -110 } },
+        { id: 'under', line: 50.5, label: 'Under 50.5', odds: { draftkings: -110 } }] }],
+  };
+  const basketball = {
+    id: 'utsa-usa', sport: 'ncaab', inPlay: false,
+    away: { name: 'UTSA Roadrunners' }, home: { name: 'South Alabama Jaguars' }, markets: [],
+  };
+  const question = 'Break down North Texas Mean Green vs UTSA Roadrunners over 50.5';
+  const books = [{ id: 'draftkings', name: 'DraftKings' }];
+  const games = [basketball, football];
+  assert.deepEqual(interpretResearch(question, { games }).sports, ['ncaaf']);
+  const priced = await answerModelQuestion(question, { games, books });
+  assert.equal(priced.related[0]?.game?.id, football.id);
+  const scheduled = await answerModelQuestion(question, {
+    games: [basketball, { ...football, inPlay: false, markets: [], scheduleOnly: true }], books,
+  });
+  assert.equal(scheduled.title, 'Line not posted');
+});
