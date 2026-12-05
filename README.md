@@ -170,6 +170,27 @@ python scripts/test_nba_phase5.py
 
 The boosted tree is not in this check. The seeds, the live site Elo, and the odds collector are not changed.
 
+## Paper backtest
+
+This is a paper record of what the rule would have done. It does not place a bet, and it does not make a live recommendation.
+
+The rule is frozen in `data/nba/backtest/rule.json` (`nba_moneyline_backtest_v1`). It was written before any return was computed. The buffer is 2 percentage points. Each pick is one flat unit of 100 contracts, and at most one pick per game. The closing window is the last 30 minutes before the listed tip. Every row in `data/nba/backtest/ledger.jsonl` records that version. A later change is a new version, scored only on games after the new version starts. Older rows stay on the old version and are labeled research.
+
+Each game is judged once, at the latest saved snapshot that is still at least 60 minutes before tip. The calibration and the blend weight come only from earlier verified games whose results were already recorded. That freeze stays in place for the rest of the week.
+
+A pick is logged only when the low end of the model range clears the fee-adjusted break-even by 2 percentage points. Among venues with the same overtime treatment and a known postponement rule, the check takes the best after-fee price that can fill the stake. The other quotes are kept for comparison. DraftKings needs a recorded size. A posted price with no size is an unknown limit, not an accepted stake. Every execution is marked simulated.
+
+Settlement is win, loss, push, or void, using that venue's rules. Fees are in the profit and the loss. A void is left out of the return. A missing close skips the closing-value comparison, and the settled pick still counts in the return.
+
+Closing value is the early test. It uses the last DraftKings two-sided price with the margin removed, in that 30-minute window, on the same side and with the same overtime treatment. Return is reported separately: net units divided by the stake on settled picks that were not voided. Forecast scores include games that were passed.
+
+The formal review waits for 200 settled picks that have a usable close, across at least 20 different weeks. Until then the report says the review is not reached. The report never turns that into a live recommendation. The 6-hour and 24-hour files use an assumed delay and are not part of this test.
+
+```sh
+python scripts/nba_backtest.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase6.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.

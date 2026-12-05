@@ -27,3 +27,4 @@ jobs:
           node --test scripts/live_elo_forecast.test.mjs
           python scripts/test_nba_phase4.py
           python scripts/test_nba_phase5.py
+          python scripts/test_nba_phase6.py
