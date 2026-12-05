@@ -209,9 +209,10 @@
   display: grid;
   width: clamp(3.375rem, 12vw, 4.375rem);
   aspect-ratio: 1;
-  padding: 7px;
+  padding: 6px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   border-radius: 50%;
-  background: conic-gradient(from -90deg, #168657 var(--chance), #d74959 0);
+  background: conic-gradient(from -90deg, #168657 0% var(--chance), #d74959 var(--chance) 100%);
   box-shadow: 0 0 0 2px var(--card);
   font-variant-numeric: tabular-nums;
 }
