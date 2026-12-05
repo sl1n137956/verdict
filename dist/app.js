@@ -87,7 +87,7 @@ let modelWork = 0;
 let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
-  model: { month: '', filter: 'good', track: 'all', layout: 'month' },
+  model: { month: '', filter: 'all', track: 'all', layout: 'month' },
   open: null,
 };
 let propStudy = { pending: false, data: null, error: '' };
@@ -112,9 +112,20 @@ function navButtons() {
   return navigation.map(([id, name, key]) => `<button class="nav-button" aria-label="${name}" ${state.page === id ? 'aria-current="page"' : ''} data-page="${id}">${icon(key)}<span>${name}</span></button>`).join('');
 }
 
+function setActivePage(page) {
+  if (page !== state.page) {
+    if (page === 'scores') scoresView.live = true;
+    if (page === 'models') {
+      ledgerView.model.filter = 'all';
+      comparison.mode = 'forward';
+    }
+  }
+  state.page = page;
+}
+
 function choosePage(page, options = {}) {
   if (!Object.hasOwn(pageLabels, page)) return;
-  state.page = page;
+  setActivePage(page);
   if (location.hash !== `#${page}`) history.pushState(null, '', `#${page}`);
   render();
   if (options.focus) $app.querySelector('#main')?.focus();
@@ -1743,15 +1754,20 @@ function modelLedgerHtml() {
     scope: 'model',
     layout: ledgerView.model.layout,
     title: 'Picks calendar',
-    note: 'Select a day to see what Verdict picked or passed on. Dates are Pacific time. Results count one unit per pick.',
+    note: [
+      monthReview.length && !marketPlays.length
+        ? 'Verdict reviewed lines this month, and none qualified as picks. Select a day to see why.'
+        : 'Select a day to see what Verdict picked or passed on.',
+      'Dates are Pacific time. Results count one unit per pick.',
+    ].join(' '),
     monthKey: month,
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
     days,
     periodSummary: summarizeModelPlays(marketPlays),
     filters: [
-      ['good', `Picks · ${marketPlays.length}`, filter === 'good'],
-      ['all', `All reviews · ${monthReview.length}`, filter === 'all'],
+      ['all', `Live reviews · ${monthReview.length}`, filter === 'all'],
+      ['good', `Picks only · ${marketPlays.length}`, filter === 'good'],
     ],
   });
 }
@@ -1848,7 +1864,7 @@ function modelPage() {
 
 const scoreLeagues = SPORTS.filter(({id}) => id !== 'mma' && id !== 'tennis');
 const scoresView = {
-  sport:'nba', live:false, day:calendarDay(Date.now(), 'America/New_York'), boards:new Map(), pending:new Set(), failures:new Set(),
+  sport:'nba', live:true, day:calendarDay(Date.now(), 'America/New_York'), boards:new Map(), pending:new Set(), failures:new Set(),
 };
 const scoreTime = new Intl.DateTimeFormat(undefined, {hour:'numeric', minute:'2-digit', timeZoneName:'short'});
 
@@ -2282,7 +2298,7 @@ document.addEventListener('focusout', () => requestAnimationFrame(syncComposerVi
 
 window.addEventListener('popstate', () => {
   const requested = location.hash.slice(1);
-  state.page = Object.hasOwn(pageLabels, requested) ? requested : 'odds';
+  setActivePage(Object.hasOwn(pageLabels, requested) ? requested : 'odds');
   render();
   if (state.page === 'research') {
     scrollChat();
