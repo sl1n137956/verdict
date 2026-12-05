@@ -166,8 +166,6 @@ function refreshView(sport) {
     const refresh = $app.querySelector('.chat-refresh');
     if (note) note.textContent = chatNote();
     if (refresh) refresh.disabled = Boolean(state.researchRequest);
-    const opener = $app.querySelector('#chat-opener');
-    if (opener && !state.researchRequest) opener.textContent = slateOpener();
     return;
   }
   if (state.page === 'odds') rankedSlate = null;
@@ -658,7 +656,7 @@ function promptButtons(values = prompts()) {
 }
 
 function currentReplyPills() {
-  if (!state.chat.length) return replySuggestions({ empty: true }).slice(0, 3);
+  if (!state.chat.length) return [];
   const latest = [...state.chat].reverse().find(turn => turn.answer);
   if (latest?.answer?.clarifyTeam) return [];
   const entries = matchupEntries(latest?.answer?.related);
@@ -796,18 +794,17 @@ function chatNote() {
   return available ? `Live prices in ${available} ${available === 1 ? 'sport' : 'sports'}` : 'Sportsbook odds';
 }
 
-function slateOpener() {
-  const now = Date.now();
-  const nextGame = researchData(allSports).games.find(game => !game.inPlay && Date.parse(game.startsAt) > now);
-  return nextGame ? `${nextGame.away.name} at ${nextGame.home.name} is on the board. Ask about the matchup, a player prop, or tonight’s slate.`
-    : 'Ask about today’s slate, a matchup, or a player prop.';
-}
+const welcomeActions = [
+  { label: 'Today’s games', ask: 'Show today’s games' },
+  { label: 'Play of the day', ask: 'Play of the day' },
+  { label: 'Player props', ask: 'Best player prop' },
+];
 
 function research() {
   return `<section class="panel chat-view" aria-labelledby="chat-title">
     <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Verdict conversation">
       ${state.chat.length ? '' : `<div class="chat-empty">
-        <p class="chat-reply" id="chat-opener">${e(slateOpener())}</p>
+        ${renderConversationalReply({ lead: 'Hey! What can I help you with?' }, { actions: welcomeActions })}
       </div>`}
       <div class="chat-log" id="chat-log" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">${state.chat.map(chatTurn).join('')}</div>
     </div>
