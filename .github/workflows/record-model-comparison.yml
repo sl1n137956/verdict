@@ -1,6 +1,11 @@
 name: Record model comparison
 on:
   workflow_dispatch:
+    inputs:
+      history_timestamp:
+        description: 'Optional ISO time for a past DraftKings snapshot (The Odds API). Leave empty for a live snapshot.'
+        required: false
+        type: string
   schedule:
     - cron: '17,47 * * * *'
 permissions:
@@ -34,3 +39,49 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record model comparison'
           git pull --rebase origin main
           git push origin HEAD:main
+
+  # The Cloudflare scheduler dispatches this same workflow at :07 and :37.
+  # The cron above is the fallback. Odds history is committed to odds-history, not main.
+  odds-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install collector dependencies
+        run: pip install -r scripts/requirements-odds.txt
+      - name: Snapshot NBA moneylines
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          HISTORY_TS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.history_timestamp || '' }}
+        run: |
+          set -euo pipefail
+          STAGE="${RUNNER_TEMP}/odds-history"
+          rm -rf "$STAGE"
+          if git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then
+            git fetch --depth=1 origin odds-history
+            git worktree add --detach "$STAGE" FETCH_HEAD
+          else
+            git worktree add --detach "$STAGE" HEAD
+            git -C "$STAGE" checkout --orphan odds-history
+            git -C "$STAGE" rm -rf --quiet .
+            git -C "$STAGE" clean -fd
+          fi
+          args=(--history-dir "$STAGE")
+          if [[ -n "${HISTORY_TS}" ]]; then
+            args+=(--history "$HISTORY_TS")
+          fi
+          python scripts/collect_odds.py "${args[@]}"
+          git -C "$STAGE" add odds
+          if git -C "$STAGE" diff --cached --quiet; then
+            echo "Odds history unchanged."
+            exit 0
+          fi
+          git -C "$STAGE" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record NBA odds snapshot"
+          git -C "$STAGE" push origin HEAD:odds-history

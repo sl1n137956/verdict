@@ -1,1 +1,3 @@
 /.build/
+odds-history-out/
+__pycache__/
