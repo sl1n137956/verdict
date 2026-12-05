@@ -1,0 +1,18 @@
+{
+  "paper_rule_version": "nba_moneyline_paper_v1",
+  "places_bet": false,
+  "buffer": "0.02",
+  "stake_contracts": "100",
+  "decision_minutes_before_tip": 60,
+  "bands": [
+    ["0", "0.4"],
+    ["0.4", "0.5"],
+    ["0.5", "0.6"],
+    ["0.6", "1"]
+  ],
+  "min_band_games": 30,
+  "min_games_to_learn_a_correction": 200,
+  "blend_weights": ["0", "0.25", "0.5", "0.75", "1"],
+  "wilson_z": "1.96",
+  "note": "Frozen before any paper return was computed. The report reads this file and does not change it. A candidate qualifies only when the low end of the model range is at least the buffer above the venue break-even, after fees, at this stake."
+}
