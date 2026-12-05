@@ -1431,7 +1431,9 @@
           "startsAt": "2026-12-05T02:30:00.000Z",
           "gameId": "nba:dallasmavericks-sanantoniospurs:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.7510980966325036
+          "pinnacle": 0.7510980966325036,
+          "closingOdds": -327,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "model": "Current Verdict",
@@ -1446,7 +1448,9 @@
           "startsAt": "2026-12-05T02:30:00.000Z",
           "gameId": "nba:dallasmavericks-sanantoniospurs:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.7510980966325036
+          "pinnacle": 0.7510980966325036,
+          "closingOdds": -327,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "model": "Earlier Elo",
@@ -1462,7 +1466,9 @@
           "startsAt": "2026-12-05T02:30:00.000Z",
           "gameId": "nba:dallasmavericks-sanantoniospurs:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
-          "pinnacle": 0.24890190336749635
+          "pinnacle": 0.24890190336749635,
+          "closingOdds": 263,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "model": "Current Verdict",
@@ -1479,7 +1485,9 @@
           "gameId": "nba:dallasmavericks-sanantoniospurs:2026-12-05",
           "recordedAt": "2026-12-04T05:07:37.461Z",
           "pinnacle": 0.24890190336749635,
-          "stars": 3
+          "stars": 3,
+          "closingOdds": 263,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         }
       ]
     },
@@ -1600,7 +1608,9 @@
           "reason": "No edge",
           "probability": 0.5024,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -112,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "side": "home",
@@ -1620,7 +1630,9 @@
           "reason": "No edge",
           "probability": 0.4976,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -108,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "side": "over",
@@ -1640,7 +1652,9 @@
           "reason": "No edge",
           "probability": 0.502,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         },
         {
           "side": "under",
@@ -1660,7 +1674,9 @@
           "reason": "No edge",
           "probability": 0.498,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-05T01:07:22.474Z"
         }
       ]
     },
@@ -1714,10 +1730,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T00:37:38.768Z",
-  "lastGradingAt": "2026-12-05T00:37:38.775Z",
+  "lastCaptureAt": "2026-12-05T01:07:38.694Z",
+  "lastGradingAt": "2026-12-05T01:07:38.700Z",
   "lastGradingRun": {
-    "at": "2026-12-05T00:37:38.775Z",
+    "at": "2026-12-05T01:07:38.700Z",
     "successful": true,
     "settled": 0
   }
