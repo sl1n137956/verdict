@@ -1788,7 +1788,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.4107818278949389
+          "probability": 0.4107818278949389,
+          "closingOdds": -205,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         },
         {
           "side": "away",
@@ -1808,7 +1810,9 @@
           "reason": "No edge",
           "probability": 0.6197,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -205,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         },
         {
           "side": "home",
@@ -1826,7 +1830,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.5892181721050611
+          "probability": 0.5892181721050611,
+          "closingOdds": 171,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         },
         {
           "side": "home",
@@ -1846,7 +1852,9 @@
           "reason": "No edge",
           "probability": 0.3803,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 171,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         },
         {
           "side": "away",
@@ -2119,7 +2127,9 @@
           "reason": "No edge",
           "probability": 0.491,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -111,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         },
         {
           "side": "home",
@@ -2139,7 +2149,9 @@
           "reason": "No edge",
           "probability": 0.509,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -109,
+          "closingAt": "2026-12-05T23:07:37.813Z"
         }
       ]
     },
@@ -2289,12 +2301,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-05",
+      "mode": "forward",
+      "time": "2026-12-05T23:07:37.813Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 205.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-06T00:30:00.000Z",
+          "gameId": "nba:bostonceltics-detroitpistons:2026-12-06",
+          "recordedAt": "2026-12-05T23:07:37.813Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fc1e7ac11a2c4342cdff5d13a50943f7f9b8bd75",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5036,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 205.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-06T00:30:00.000Z",
+          "gameId": "nba:bostonceltics-detroitpistons:2026-12-06",
+          "recordedAt": "2026-12-05T23:07:37.813Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fc1e7ac11a2c4342cdff5d13a50943f7f9b8bd75",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4964,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T22:37:39.860Z",
-  "lastGradingAt": "2026-12-05T22:37:39.928Z",
+  "lastCaptureAt": "2026-12-05T23:07:40.117Z",
+  "lastGradingAt": "2026-12-05T23:07:40.121Z",
   "lastGradingRun": {
-    "at": "2026-12-05T22:37:39.928Z",
+    "at": "2026-12-05T23:07:40.121Z",
     "successful": true,
     "settled": 0
   }
