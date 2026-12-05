@@ -5,6 +5,10 @@ Sources: the Verdict odds board (DraftKings and other sportsbooks), Kalshi
 order books, and Polymarket US order books from the public gateway.
 A missing price stays missing.
 This script never invents odds, sizes, scores, or game matches.
+Each slate game also gets a home-win probability from the live site Elo
+(scripts/live_elo_forecast.mjs). That step does not reimplement Elo.
+If it fails, the error is logged and the prices and the first-seen finals
+ledger are still saved.
 
 Python 3.11+. The only third-party package is requests.
 """
@@ -19,6 +23,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -1276,6 +1281,15 @@ def render_report(report) -> str:
         f"Unmatched markets: {report['unmatched_count']}",
         f"Errors: {len(report['errors'])}",
     ]
+    forecasts = report.get('live_elo_forecasts') or {}
+    if forecasts.get('error'):
+        lines.append('Live Elo forecasts were not saved: ' + str(forecasts['error']))
+    elif forecasts:
+        lines.append(
+            f"Live Elo forecasts: {forecasts.get('ok', 0)} saved, "
+            f"{forecasts.get('missing', 0)} missing, "
+            f"{forecasts.get('eligible_pregame', 0)} at least 60 minutes before tip"
+        )
     if report.get('board_games_outside_today_tomorrow'):
         lines.append('Board games outside today/tomorrow were not stored: '
                      + ', '.join(report['board_games_outside_today_tomorrow']))
@@ -1309,6 +1323,7 @@ def render_report(report) -> str:
 def markdown_report(report) -> str:
     text = ['## NBA odds snapshot', '', render_report(report), '']
     text.append('First and last prices in `closing_lines.csv` are the first and last pregame quotes this collector saw. They are not an official open or close.')
+    text.append('Live Elo rows in `odds/nba/forecasts/` come from dist/model/specialists.js. `eligible_pregame` is true only when that forecast was saved at least 60 minutes before tip.')
     text.append('')
     return '\n'.join(text) + '\n'
 
@@ -1444,6 +1459,136 @@ def record_first_seen_finals(history: Path, capture: datetime, records: list) ->
         writer.writeheader()
         writer.writerows(rows)
     return added
+
+
+FORECAST_MODEL = 'verdict_live_elo'
+
+
+def _finite_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return value == value and value != float('inf') and value != float('-inf')
+
+
+def run_live_elo_model(games):
+    """Ask dist/model/specialists.js for one home-win probability per game.
+
+    The Node script imports that module and the shipped hist_nba.json.
+    This function does not calculate Elo itself.
+    """
+    script = Path(__file__).resolve().parent / 'live_elo_forecast.mjs'
+    payload = []
+    for game in games:
+        start = game.get('start')
+        payload.append({
+            'game_id': game.get('game_id'),
+            'home': game.get('home'),
+            'away': game.get('away'),
+            'scheduled_start_utc': iso(start) if isinstance(start, datetime) else None,
+            'neutral': bool(game.get('neutral')),
+        })
+    completed = subprocess.run(
+        ['node', str(script)],
+        input=json.dumps(payload).encode('utf-8'),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=60,
+        check=False,
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.decode('utf-8', errors='replace').strip() or f'exit {completed.returncode}'
+        raise RuntimeError(detail.splitlines()[-1][:500])
+    parsed = json.loads(completed.stdout.decode('utf-8'))
+    if parsed.get('model_name') != FORECAST_MODEL:
+        raise RuntimeError('forecast script returned an unexpected model name')
+    if not isinstance(parsed.get('model_version'), str) or not parsed['model_version']:
+        raise RuntimeError('forecast script returned no model version')
+    rows = parsed.get('rows')
+    if not isinstance(rows, list):
+        raise RuntimeError('forecast script returned no rows')
+    return parsed['model_version'], rows
+
+
+def forecast_record(game, capture, result, model_version):
+    """One forecast row. A missing model result stays null. It is never filled in."""
+    result = result or {}
+    start = game.get('start')
+    if isinstance(start, datetime):
+        minutes = minutes_to_start(start, capture)
+        scheduled = iso(start)
+    else:
+        minutes = None
+        scheduled = None
+    ok = result.get('status') == 'ok' and _finite_number(result.get('home_win_prob'))
+    return {
+        'sport': 'nba',
+        'game_id': game.get('game_id'),
+        'forecast_captured_utc': iso(capture),
+        'scheduled_start_utc': scheduled,
+        'minutes_to_start': minutes,
+        # Only rows at least 60 minutes before tip qualify for a later comparison.
+        # Closer snapshots are kept.
+        'eligible_pregame': minutes is not None and minutes >= 60,
+        'model_name': FORECAST_MODEL,
+        'model_version': model_version,
+        'home_win_prob': result.get('home_win_prob') if ok else None,
+        'status': 'ok' if ok else 'missing',
+        'reason': None if ok else (result.get('reason') or 'model produced no forecast'),
+        'home': game.get('home'),
+        'away': game.get('away'),
+        'home_abbr': result.get('home_abbr'),
+        'away_abbr': result.get('away_abbr'),
+        'home_elo': result.get('home_elo') if ok else None,
+        'away_elo': result.get('away_elo') if ok else None,
+        'home_court': result.get('home_court') if ok else None,
+        'neutral': bool(game.get('neutral')),
+    }
+
+
+def write_forecasts(history: Path, rows: list) -> None:
+    by_day = {}
+    for row in rows:
+        day = eastern_date(row.get('scheduled_start_utc'))
+        if day is None:
+            captured = parse_time(row.get('forecast_captured_utc'))
+            day = captured.astimezone(EASTERN).date() if captured else datetime.now(timezone.utc).astimezone(EASTERN).date()
+        by_day.setdefault(day.isoformat(), []).append(row)
+    for day, day_rows in by_day.items():
+        append_jsonl_gz(Path(history) / 'odds' / 'nba' / 'forecasts' / f'{day}.jsonl.gz', day_rows)
+
+
+def forecast_summary(rows):
+    return {
+        'ok': sum(row.get('status') == 'ok' for row in rows),
+        'missing': sum(row.get('status') == 'missing' for row in rows),
+        'eligible_pregame': sum(bool(row.get('eligible_pregame')) for row in rows),
+    }
+
+
+def record_live_elo_forecasts(history, slate, errors, runner=None, clock=None):
+    """Write one forecast per slate game. Never raises.
+
+    A failure is appended to errors. Callers still save quotes and first-seen finals.
+    clock is the actual time the forecast is computed, not the listed tip.
+    """
+    if not slate:
+        return []
+    runner = runner or run_live_elo_model
+    capture = clock or datetime.now(timezone.utc)
+    try:
+        model_version, results = runner(slate)
+        if not isinstance(results, list) or len(results) != len(slate):
+            got = len(results) if isinstance(results, list) else 'none'
+            raise RuntimeError(f'forecast script returned {got} rows for {len(slate)} games')
+        rows = [
+            forecast_record(game, capture, result, model_version)
+            for game, result in zip(slate, results)
+        ]
+        write_forecasts(history, rows)
+        return rows
+    except Exception as exc:
+        errors.append(f'Live Elo forecast: {type(exc).__name__}: {exc}')
+        return []
 
 
 def espn_games(payload):
@@ -1652,6 +1797,12 @@ def run_live(args, client=None, now=None):
     except Exception as exc:
         errors.append(f'Finals first-seen: {type(exc).__name__}: {exc}')
 
+    before_forecasts = len(errors)
+    forecast_rows = record_live_elo_forecasts(history, slate, errors)
+    extra['live_elo_forecasts'] = forecast_summary(forecast_rows)
+    if len(errors) > before_forecasts and not forecast_rows:
+        extra['live_elo_forecasts']['error'] = errors[-1]
+
     report = build_report(slate, rows, unmatched, errors, outside, extra)
     text = render_report(report)
     print(text, flush=True)
@@ -1726,11 +1877,17 @@ def run_historical(args, client=None):
             slate.append(game)
     rows, unmatched = historical_rows(payload, slate, snapshot_time)
     history = Path(args.history_dir)
+    before_forecasts = len(board_errors)
+    forecast_rows = record_live_elo_forecasts(history, slate, board_errors)
+    forecast_note = forecast_summary(forecast_rows)
+    if len(board_errors) > before_forecasts and not forecast_rows:
+        forecast_note['error'] = board_errors[-1]
     report = build_report(slate, rows, unmatched, board_errors, [], {
         'capture_utc': iso(snapshot_time),
         'observation': 'historical',
         'requested_timestamp': iso(when),
         'note': 'Historical DraftKings snapshot from The Odds API. This is not a live Kalshi or Polymarket capture.',
+        'live_elo_forecasts': forecast_note,
     })
     print(render_report(report), flush=True)
     write_step_summary(report)

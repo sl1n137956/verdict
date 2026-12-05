@@ -40,6 +40,37 @@ Run it by hand: on GitHub, open Actions, choose "Record model comparison", and c
 
 A paid Odds API key is optional. If the repository secret `ODDS_API_KEY` is set, you can type a past time in that box (for example `2026-12-01T00:00:00Z`) to ask The Odds API for the DraftKings prices it had at that moment. If the secret is not set, that extra request is skipped and the live picture still runs. The key is never written into the log.
 
+### Live Elo forecast saved with each picture
+
+The same run asks the live site's NBA Elo for a home-win probability for every game in the picture. It does not recompute Elo in Python. `scripts/live_elo_forecast.mjs` loads `dist/models/hist_nba.json` and calls `seedHistoryAsync`, `matchupStrength`, and `preFeatures` in `dist/model/specialists.js`. Those are the functions the page uses. Home court is 100 (0 if a game is marked neutral). A new season keeps two thirds of the gap to 1500, and that pull happens while the history file is replayed. The margin multiplier is the log formula in that file. The saved probability is `preFeatures(...).elo_p` on the ratings `matchupStrength` shows. The page text rounds those ratings to the nearest integer. The file keeps the raw rating and the raw probability.
+
+The moneyline specialist is a different model. It also calls `preFeatures`, but it passes the season stored for the NFL file (`2026` in `dist/models/specialists_v1.json`). The NBA history file's current season is 2027, so that extra argument would pull every team toward 1500 again. The page does not show those pulled ratings. This forecast follows the ratings the page shows.
+
+The research Elo in the feature files below (home court 55, a quarter pull back to 1500) is also a different model. It is not used here.
+
+Rows are appended to `odds/nba/forecasts/YYYY-MM-DD.jsonl.gz` on the `odds-history` branch. The date is the Eastern date of the scheduled tip, the same date as the quote file. One row per game per run:
+
+| Field | Meaning |
+| --- | --- |
+| `game_id` | Same id as the quote rows. |
+| `forecast_captured_utc` | Collector clock when the probability was computed. Not the tip, and not a provider timestamp. |
+| `scheduled_start_utc` | Listed tip. |
+| `minutes_to_start` | Minutes from `forecast_captured_utc` to the tip, rounded the same way as the quote rows. |
+| `eligible_pregame` | True when `minutes_to_start` is at least 60. A later comparison should use rows where this is true and `status` is `ok`. A snapshot inside the last hour is kept and marked false. |
+| `model_name` | `verdict_live_elo`. |
+| `model_version` | Git commit of `dist/model/specialists.js`, then the sha256 of that file, of `dist/models/hist_nba.json`, and of the ratings that replay produced. A shallow checkout that cannot see the file's commit uses the checkout commit instead. |
+| `home_win_prob` | Raw probability from `elo_p`. Not rounded. Null when the model has no forecast. |
+| `status` | `ok` or `missing`. |
+| `reason` | Why a row is missing. Null when the status is `ok`. Nothing is filled in. |
+| `home_abbr`, `away_abbr`, `home_elo`, `away_elo`, `home_court` | What `matchupStrength` returned, so a saved row can be checked against the ratings the page shows. Empty ratings when the status is `missing`. |
+
+If that step fails, the error is logged on the run and the price snapshot still saves. The first-seen final ledger is separate and is not rewritten by a forecast failure. Polymarket international is not collected.
+
+```sh
+node --test scripts/live_elo_forecast.test.mjs
+python scripts/test_collect_odds.py
+```
+
 ## NBA team features
 
 There are two feature sets. Every row carries `dataset` and `timing_basis`, and the files live in different folders. Do not stack them.
@@ -63,7 +94,7 @@ What the columns mean, once a result is allowed in:
 
 Prices stay in that dataset's `nba_quotes.csv`. Join on `dataset`, `game_id`, and `snapshot_at_utc`. Polymarket US is the exchange in the collector. Polymarket international is not collected.
 
-The site's own NBA Elo, in `dist/model/specialists.js`, is a different formula and is not changed here. `data/nba/elo_parity.txt` replays both formulas on the site's history file. That replay is not the verified feature file.
+The site's own NBA Elo, in `dist/model/specialists.js`, is a different formula and is not changed here. `data/nba/elo_parity.txt` replays both formulas on the site's history file. That replay is not the verified feature file. The odds collector saves the site probability going forward in `odds/nba/forecasts/` on the `odds-history` branch. That file is not one of these feature sets.
 
 ```sh
 python scripts/build_nba_features.py --refresh

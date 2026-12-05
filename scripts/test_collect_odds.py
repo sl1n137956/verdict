@@ -4,7 +4,7 @@ import io
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import collect_odds as odds
@@ -302,6 +302,180 @@ class ReportTest(unittest.TestCase):
         self.assertIn('1 games', text)
         self.assertIn('no Kalshi', text)
         self.assertIn('Miami vs Indiana', text)
+        self.assertNotIn('Live Elo', text)
+
+    def test_forecast_line_names_saved_and_failed_runs(self):
+        base = {
+            'slate_games': 0, 'draftkings_games': 0, 'kalshi_games': 0, 'priced_rows': 0,
+            'rows_with_missing_price': 0, 'unmatched_count': 0, 'unmatched_reasons': {},
+            'unmatched': [], 'errors': [], 'venues': {}, 'board_games_outside_today_tomorrow': [],
+            'slate': [],
+        }
+        saved = odds.render_report({**base, 'live_elo_forecasts': {'ok': 2, 'missing': 1, 'eligible_pregame': 2}})
+        self.assertIn('Live Elo forecasts: 2 saved, 1 missing, 2 at least 60 minutes before tip', saved)
+        failed = odds.render_report({**base, 'live_elo_forecasts': {
+            'ok': 0, 'missing': 0, 'eligible_pregame': 0,
+            'error': 'Live Elo forecast: RuntimeError: node missing',
+        }})
+        self.assertIn('Live Elo forecasts were not saved: Live Elo forecast: RuntimeError: node missing', failed)
+
+
+class FirstSeenFinalTest(unittest.TestCase):
+    def test_first_stamp_is_kept_when_the_game_is_seen_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp)
+            first = datetime(2026, 12, 5, 3, 0, tzinfo=timezone.utc)
+            second = datetime(2026, 12, 5, 4, 0, tzinfo=timezone.utc)
+            record = {'game_id': 'espn:nba:401', 'home_score': 110, 'away_score': 99}
+            self.assertEqual(odds.record_first_seen_finals(history, first, [record]), 1)
+            self.assertEqual(odds.record_first_seen_finals(history, second, [record, {
+                'game_id': 'espn:nba:402', 'home_score': 101, 'away_score': 98,
+            }]), 1)
+            text = (history / 'odds/nba/finals_first_seen.csv').read_text(encoding='utf-8')
+            self.assertIn('espn:nba:401,2026-12-05T03:00:00Z,odds_collector_first_seen,110,99', text)
+            self.assertIn('espn:nba:402,2026-12-05T04:00:00Z,odds_collector_first_seen,101,98', text)
+            self.assertNotIn('espn:nba:401,2026-12-05T04:00:00Z', text)
+
+
+class LiveEloForecastTest(unittest.TestCase):
+    def test_sixty_minutes_is_eligible_and_a_later_row_is_kept(self):
+        capture = datetime(2026, 12, 5, 16, 0, tzinfo=timezone.utc)
+        early = slate_game(start=capture + timedelta(minutes=60))
+        late = slate_game(
+            'nba:lal-okc:late', 'Los Angeles Lakers', 'Oklahoma City Thunder',
+            capture + timedelta(minutes=30),
+        )
+        prob = 0.5829147736625512
+
+        def runner(games):
+            self.assertEqual([game['game_id'] for game in games], [early['game_id'], late['game_id']])
+            return 'version-under-test', [
+                {
+                    'status': 'ok', 'reason': None, 'home_win_prob': prob,
+                    'home_abbr': 'DET', 'away_abbr': 'BOS',
+                    'home_elo': 1600.25, 'away_elo': 1510.5, 'home_court': 100,
+                },
+                {
+                    'status': 'missing', 'reason': 'history has no Elo rating for one of these teams',
+                    'home_win_prob': 0.5, 'home_elo': 1500, 'away_elo': 1500, 'home_court': 100,
+                },
+            ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp)
+            errors = []
+            rows = odds.record_live_elo_forecasts(history, [early, late], errors, runner=runner, clock=capture)
+            self.assertEqual(errors, [])
+            self.assertEqual(rows[0]['status'], 'ok')
+            self.assertEqual(rows[0]['home_win_prob'], prob)
+            self.assertEqual(rows[0]['minutes_to_start'], 60)
+            self.assertTrue(rows[0]['eligible_pregame'])
+            self.assertEqual(rows[0]['model_name'], 'verdict_live_elo')
+            self.assertEqual(rows[0]['forecast_captured_utc'], '2026-12-05T16:00:00Z')
+            self.assertEqual(rows[0]['game_id'], early['game_id'])
+            self.assertEqual(rows[0]['home_court'], 100)
+            self.assertEqual(rows[1]['status'], 'missing')
+            self.assertIsNone(rows[1]['home_win_prob'])
+            self.assertIsNone(rows[1]['home_elo'])
+            self.assertFalse(rows[1]['eligible_pregame'])
+            self.assertIn('no Elo rating', rows[1]['reason'])
+            saved = odds.read_jsonl_gz(history / 'odds/nba/forecasts/2026-12-05.jsonl.gz')
+            self.assertEqual(saved[0]['home_win_prob'], prob)
+            self.assertIsNone(saved[1]['home_win_prob'])
+            self.assertEqual(len(saved), 2)
+
+    def test_non_finite_probability_is_not_stored(self):
+        capture = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        game = slate_game()
+        row = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': float('nan')}, 'v')
+        self.assertEqual(row['status'], 'missing')
+        self.assertIsNone(row['home_win_prob'])
+        flagged = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': True}, 'v')
+        self.assertIsNone(flagged['home_win_prob'])
+
+    def test_forecast_failure_leaves_first_seen_and_quotes_alone(self):
+        capture = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp)
+            self.assertEqual(odds.record_first_seen_finals(history, capture, [{
+                'game_id': 'espn:nba:401', 'home_score': 110, 'away_score': 99,
+            }]), 1)
+            errors = []
+
+            def boom(games):
+                raise RuntimeError('node missing')
+
+            rows = odds.record_live_elo_forecasts(history, [slate_game()], errors, runner=boom, clock=capture)
+            self.assertEqual(rows, [])
+            self.assertEqual(errors, ['Live Elo forecast: RuntimeError: node missing'])
+            self.assertFalse((history / 'odds/nba/forecasts').exists())
+            finals = (history / 'odds/nba/finals_first_seen.csv').read_text(encoding='utf-8')
+            self.assertIn('espn:nba:401,2026-12-05T12:00:00Z,odds_collector_first_seen,110,99', finals)
+            odds.append_jsonl_gz(history / 'odds/nba/quotes/2026-12-05.jsonl.gz', [{
+                'game_id': 'nba:bos-det:2026-12-05', 'raw_price': -110,
+            }])
+            self.assertEqual(odds.read_jsonl_gz(history / 'odds/nba/quotes/2026-12-05.jsonl.gz'), [{
+                'game_id': 'nba:bos-det:2026-12-05', 'raw_price': -110,
+            }])
+            # A later successful first-seen append still does not move the original stamp.
+            self.assertEqual(odds.record_first_seen_finals(history, capture + timedelta(hours=2), [{
+                'game_id': 'espn:nba:401', 'home_score': 110, 'away_score': 99,
+            }]), 0)
+            finals = (history / 'odds/nba/finals_first_seen.csv').read_text(encoding='utf-8')
+            self.assertIn('2026-12-05T12:00:00Z', finals)
+            self.assertNotIn('2026-12-05T14:00:00Z', finals)
+
+    def test_live_script_uses_site_abbreviations_and_leaves_unknown_teams_empty(self):
+        capture = datetime(2026, 12, 5, 16, 0, tzinfo=timezone.utc)
+        tip = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+        celtics = slate_game('nba:bostonceltics-detroitpistons:2026-12-06', 'Boston Celtics', 'Detroit Pistons', tip)
+        warriors = slate_game('nba:warriors-jazz:2026-12-06', 'Golden State Warriors', 'Utah Jazz', tip)
+        neutral = slate_game('nba:bostonceltics-detroitpistons:neutral', 'Boston Celtics', 'Detroit Pistons', tip)
+        neutral['neutral'] = True
+        unknown = odds.game_shell({
+            'id': 'nba:celtics-globetrotters:2026-12-06',
+            'away_team': 'Boston Celtics',
+            'home_team': 'Globetrotters',
+            'commence_time': odds.iso(tip),
+        }, tip)
+        self.assertIsNone(unknown['home_id'])
+        with tempfile.TemporaryDirectory() as tmp:
+            errors = []
+            rows = odds.record_live_elo_forecasts(
+                Path(tmp), [celtics, warriors, neutral, unknown], errors, clock=capture,
+            )
+        self.assertEqual(errors, [])
+        self.assertEqual(len(rows), 4)
+        by_id = {row['game_id']: row for row in rows}
+        home = by_id[celtics['game_id']]
+        self.assertEqual(home['status'], 'ok')
+        self.assertEqual(home['model_name'], 'verdict_live_elo')
+        self.assertIsNone(home['reason'])
+        self.assertEqual(home['away_abbr'], 'BOS')
+        self.assertEqual(home['home_abbr'], 'DET')
+        self.assertEqual(home['home_court'], 100)
+        self.assertGreater(home['home_win_prob'], 0)
+        self.assertLess(home['home_win_prob'], 1)
+        self.assertTrue(home['eligible_pregame'])
+        self.assertIn('+specialists:', home['model_version'])
+        self.assertIn('+hist:', home['model_version'])
+        self.assertIn('+ratings:', home['model_version'])
+        jazz = by_id[warriors['game_id']]
+        self.assertEqual(jazz['status'], 'ok')
+        self.assertEqual(jazz['away_abbr'], 'GS')
+        self.assertEqual(jazz['home_abbr'], 'UTAH')
+        self.assertEqual(jazz['home_court'], 100)
+        courtless = by_id[neutral['game_id']]
+        self.assertEqual(courtless['status'], 'ok')
+        self.assertEqual(courtless['home_court'], 0)
+        self.assertTrue(courtless['neutral'])
+        self.assertNotEqual(courtless['home_win_prob'], home['home_win_prob'])
+        gap = by_id[unknown['game_id']]
+        self.assertEqual(gap['status'], 'missing')
+        self.assertIsNone(gap['home_win_prob'])
+        self.assertIsNone(gap['home_elo'])
+        self.assertTrue(gap['reason'])
+        self.assertTrue(gap['eligible_pregame'])
 
 
 if __name__ == '__main__':
