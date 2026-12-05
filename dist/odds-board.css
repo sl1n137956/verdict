@@ -213,12 +213,6 @@
   box-shadow: 0 0 0 2px var(--card);
   font-variant-numeric: tabular-nums;
 }
-.odds-win-ring > span {
-  display: grid;
-  place-content: center;
-  text-align: center;
-  line-height: 1.15;
-}
 .odds-win-ring strong { font-size: .95rem; font-weight: 800; }
 .odds-win-ring small { font-size: .65rem; color: var(--muted); }
 .odds-win-ring.is-unpriced, .matchup-ring.is-unpriced {

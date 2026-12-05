@@ -254,9 +254,7 @@
 
 .matchup-ring, .odds-win-ring {
   position: relative;
-  padding: 7px;
   place-self: center;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 :is(.matchup-ring, .odds-win-ring)::before {
@@ -281,15 +279,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.matchup-ring-label {
+.matchup-ring-label, .odds-win-ring > span {
+  position: absolute;
+  inset: 7px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: .08rem;
-  width: 100%;
-  height: 100%;
-  padding: .18rem;
   text-align: center;
   line-height: 1.1;
 }
