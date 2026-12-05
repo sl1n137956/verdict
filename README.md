@@ -20,6 +20,27 @@ The local server requires outbound HTTPS access to OddsLink and the public Polym
 
 The free OddsLink feed publishes a limited slate and documents an upcoming window of up to 36 hours. The 48-hour schedule can include games whose odds have not posted. Coverage varies by sport and time. Quotes may change before a sportsbook accepts a bet. Verdict does not place wagers.
 
+## Saved NBA prices
+
+Verdict also keeps a history of NBA moneyline prices so a later check can compare a bet with the last price seen before tip. This does not place a bet.
+
+Each run saves one picture of today's games and tomorrow's games:
+
+- DraftKings, and any other sportsbook on the Verdict board, as American odds.
+- Kalshi's public order book for the NBA game-winner market. The price to buy Yes is one minus the best No bid.
+- Polymarket US, the US-regulated exchange at polymarket.us. The public market-data gateway lists NBA games and each game's order book. No API key is required, and this job never places an order. A key from [polymarket.us/developer](https://polymarket.us/developer) is only for trading. Do not add a trading key to GitHub for this snapshot.
+- The international Polymarket site (polymarket.com) is saved separately, labeled `polymarket_intl`, so it is not mixed up with Polymarket US.
+
+If a price is missing, or a Kalshi or Polymarket market cannot be matched to one game with confidence, that gap is left empty and the reason is saved. Nothing is filled in.
+
+How often: a small timer already running for Verdict asks GitHub to take this picture at 7 and 37 minutes past every hour. GitHub also tries on its own at 17 and 47 minutes past the hour.
+
+Where: a separate branch named `odds-history`, in the folder `odds/nba/`. The daily files are compressed lists of prices. `closing_lines.csv` on that same branch is the first price seen for a side and the last price seen while the game was still before its scheduled start. Those are not the sportsbook's official opening or closing lines. The "minutes before tip" column shows how early that last saved price was. A large number means the last saved price is stale.
+
+Run it by hand: on GitHub, open Actions, choose "Record model comparison", and click Run workflow. Leave the time box empty for a live picture.
+
+A paid Odds API key is optional. If the repository secret `ODDS_API_KEY` is set, you can type a past time in that box (for example `2026-12-01T00:00:00Z`) to ask The Odds API for the DraftKings prices it had at that moment. If the secret is not set, that extra request is skipped and the live picture still runs. The key is never written into the log.
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.
