@@ -1,3 +1,4 @@
+import { explicitParlaySize, MAX_PARLAY_LEGS } from '../research-parlay.js';
 /** Natural-language Verdict questions: direct bet lookups and ranked slate picks. */
 
 import { formatOdds } from '../engine.js';
@@ -82,8 +83,9 @@ export function parseAsk(question) {
   const top = query.match(/\b(?:top|best)\s+(\d+|two|three)\s+plays?\b/);
   if (/\bparlays?\b/.test(query) || leg || top) {
     const count = countWord(leg?.[1] || top?.[1]) || (/\bparlays?\b/.test(query) ? 2 : null);
-    if (count >= 2 && count <= 6) {
-      return { kind: 'rank', mode: /\bparlays?\b/.test(query) || leg ? 'parlay' : 'top', count: Math.min(count, 3), sport };
+    const mode = /\bparlays?\b/.test(query) || leg ? 'parlay' : 'top';
+    if (count >= 2 && count <= (mode === 'parlay' ? MAX_PARLAY_LEGS : 6)) {
+      return { kind: 'rank', mode, count: Math.min(count, 3), sport };
     }
   }
   if (/\b(?:best|highest|biggest)\s+(?:value|edge)\b|\b(?:highest|biggest)\s+edge\b/.test(query)) {
@@ -803,6 +805,10 @@ function rankAnswer(intent, games, books, ctx) {
 }
 
 export async function answerModelQuestion(question, { games = [], books = [], learn = {}, suspended = {}, loadPack = async () => null, player = '' } = {}) {
+  const requestedLegs = explicitParlaySize(question);
+  if (requestedLegs != null && (!Number.isInteger(requestedLegs) || requestedLegs < 2 || requestedLegs > MAX_PARLAY_LEGS)) {
+    return { title: 'Choose a leg count', summary: 'Choose a 2- or 3-leg parlay.', related: [] };
+  }
   let intent = parseAsk(question);
   if (!intent && player) {
     intent = { kind: 'rank', mode: 'props', market: 'prop', count: 1, player, sport: null };

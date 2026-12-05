@@ -197,8 +197,11 @@ function whenLabel(game) {
   const word = sport === 'nfl' || sport === 'ncaaf' ? 'Kickoff'
     : sport === 'mlb' ? 'First pitch'
       : sport === 'nhl' ? 'Puck drop'
-        : 'Tip-off';
-  return `${word} is ${kickoffClock.format(date)}.`;
+        : ['nba', 'ncaab', 'wnba'].includes(sport) ? 'Tip-off' : 'Start time';
+  const time = ['cs2', 'lol', 'dota2', 'valorant'].includes(sport)
+    ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+    : kickoffClock.format(date);
+  return `${word} is ${time}.`;
 }
 
 function callLine(answer) {

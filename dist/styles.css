@@ -493,3 +493,45 @@ select:focus{outline:none;border-color:rgba(86,101,166,.55);box-shadow:0 0 0 3px
 }
 .sidebar :focus-visible { outline-color: var(--brand-purple-hover); }
 .model-method[open] > summary { margin-block-end: .85rem; }
+
+.theme-toggle.button {
+  display:grid;
+  place-items:center;
+  inline-size:36px;
+  block-size:36px;
+  padding:0;
+  border-radius:50%;
+  color:var(--acc-hi);
+  background:var(--inset);
+}
+.theme-toggle.button:hover { background:var(--card3); }
+
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#181c2d;--bg2:#151827;--card:#22283d;--card2:#252c44;--card3:#303956;
+  --inset:#1c2236;--nav-surface:#252c47;
+  --brand-purple:#46567f;--brand-purple-hover:#c7d3ff;
+  --txt:#edf1ff;--txt2:#d6def5;--mut:#afbbd8;--mut2:#a7b2d0;
+  --line:rgba(171,188,240,.20);--line2:rgba(171,188,240,.34);
+  --acc:#a4b7ff;--acc-hi:#c0ccff;--acc-hover:#cad4ff;--acc2:#b5c5ff;--acc-dim:rgba(141,161,245,.20);
+  --on-accent:#f3f5ff;--highlight:#c0ccff;
+  --good:#72dcb0;--positive:#72dcb0;--watch:#f2c47c;--warning:#f2c47c;--avoid:#f6a4b6;--negative:#f6a4b6;
+  --good-bg:rgba(87,200,150,.16);--watch-bg:rgba(233,177,86,.14);--avoid-bg:rgba(226,105,132,.16);
+  --violet:#d2c5ff;--violet-bg:rgba(164,135,234,.18);
+  --action-surface:linear-gradient(135deg,#394b79,#46567f);
+  --action-hover:linear-gradient(135deg,#455985,#536691);
+  --sidebar-surface:linear-gradient(154deg,#252d48 0%,#2c3553 54%,#323e62 100%);
+  --shadow:0 10px 28px -18px rgba(0,0,0,.72);
+}
+[data-theme="dark"] .sidebar {
+  --txt:#edf1ff;--txt2:#edf1ff;--mut:#c0cbea;--line:rgba(171,188,240,.23);--card3:rgba(184,201,255,.14);
+}
+[data-theme="dark"] .dialog-head,
+[data-theme="dark"] .model-table thead { background:var(--card2); }
+[data-theme="dark"] .chat-reply { background:var(--card); color:var(--txt); }
+[data-theme="dark"] .chat-pill,
+[data-theme="dark"] .chat-incoming .chat-reply.chat-status { color:var(--acc-hi); }
+[data-theme="dark"] .matchup-card { --card-support:var(--positive); --card-risk:var(--warning); }
+[data-theme="dark"] :is(.odds-play-rating,.odds-model-status.is-watch,.matchup-stars,.verdict-strength-stars,.form-status.is-watch,.quote-age.is-stale,.model-pick-label.is-lean,.verdict-fallback-warning,.ledger-verdict.is-pass) { color:var(--warning); }
+[data-theme="dark"] :is(.form-result.is-win,.form-chip.is-positive,.form-status.is-probable,.model-table .model-won,.model-table .model-won a,.model-panel .model-won,.model-pick-label:not(.is-lean),.ledger-verdict.is-qualified) { color:var(--positive); }
+[data-theme="dark"] :is(.form-result.is-loss,.form-chip.is-negative,.form-status.is-out,.model-table .model-lost,.model-panel .model-lost) { color:var(--negative); }

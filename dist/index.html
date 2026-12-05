@@ -15,6 +15,14 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
+  <script>
+    try {
+      if (localStorage.getItem('verdict.theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#181c2d';
+      }
+    } catch {}
+  </script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./workspaces.css">
   <link rel="stylesheet" href="./chat.css">

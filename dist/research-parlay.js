@@ -1,6 +1,8 @@
 import { americanToDecimal, formatOdds, isPlayableOdds, ticketMath } from './engine.js';
 import { gameOnLocalDay, resolveQuestionDay } from './local-day.js';
 
+export const MAX_PARLAY_LEGS = 3;
+
 const counts = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const countWord = `(?:\\d+|${Object.keys(counts).join('|')})`;
 const countPatterns = [
@@ -149,7 +151,7 @@ export function researchParlay(question, { games = [], books = [] } = {}, { spor
     && !asksForBasket) return null;
 
   const size = requestedLegCount(query, raw);
-  if (size !== null && (!Number.isInteger(size) || size < 2 || size > 8)) return answer('Choose a leg count', 'Enter a whole number from two to eight for a multi-game practice parlay.');
+  if (size !== null && (!Number.isInteger(size) || size < 2 || size > MAX_PARLAY_LEGS)) return answer('Choose a leg count', 'Choose a 2- or 3-leg parlay.');
   const stake = requestedStake(raw);
   if (stake !== null && (!Number.isFinite(stake) || stake < .01 || stake > 1_000_000 || Math.abs(stake * 100 - Math.round(stake * 100)) > .000001)) {
     return answer('Check the stake', 'Enter a practice stake from $0.01 to $1,000,000, in dollars and cents.');
@@ -189,8 +191,8 @@ export function researchParlay(question, { games = [], books = [] } = {}, { spor
     return answer('Separate matchups required', 'This builder uses one selection per matchup. Legs from the same game can affect each other, so multiplying their individual prices can misstate the payout. Use the sportsbook’s separately quoted same-game price.');
   }
   const count = size ?? Math.max(2, required.size);
-  if (count < required.size || count > 8) {
-    return answer('Choose a leg count', `The requested teams span ${required.size} matchups. Choose a count from two to eight that includes those games.`);
+  if (count < required.size || count > MAX_PARLAY_LEGS) {
+    return answer('Choose a leg count', `The requested teams span ${required.size} matchups. Select up to three matchups for one parlay.`);
   }
 
   const configuredTypes = marketTypes ? (Array.isArray(marketTypes) ? marketTypes : [marketTypes]) : [];

@@ -280,28 +280,25 @@ test('a team name asks for intent and a typed market keeps that team', () => {
   assert.equal(interpretResearch('portland trailblazers +4.5').teamOnly, false);
 });
 
-test('six-man shorthand builds six legs or reports insufficient matchups', () => {
-  const games = Array.from({ length: 6 }, (_, i) =>
-    game(String(i), `Away ${i}`, `Home ${i}`, [moneyline(`Away ${i}`, `Home ${i}`, -120, 110)]));
-  for (const raw of ['make me a 6 man', 'build a six-man NBA parlay', 'make a 6-leg parlay']) {
+test('parlay requests above three legs get the leg limit', async () => {
+  for (const raw of ['make me a 6 man', 'build a six-man NBA parlay', 'make a 4-leg parlay']) {
     const interpretation = interpretResearch(raw);
-    assert.equal(explicitParlaySize(interpretation.question), 6);
-    const options = { books, interpretation };
-    const full = analyzeResearch(interpretation.question, { ...options, games });
-    assert.equal(new Set(full.related.map(({ game }) => game.id)).size, 6);
-    const short = analyzeResearch(interpretation.question, { ...options, games: games.slice(0, 5) });
-    assert.equal(short.title, 'Fewer matchups than requested');
-    assert.match(short.summary, /at most 5/);
+    assert.ok(explicitParlaySize(interpretation.question) > 3);
+    const result = analyzeResearch(interpretation.question, { books, interpretation });
+    assert.equal(result.related.length, 0);
+    assert.match(result.summary, /2- or 3-leg/);
   }
+  const direct = await answerModelQuestion('Build a 4-leg parlay');
+  assert.match(direct.summary, /2- or 3-leg/);
 });
 
-test('explicit practice parlay sizes from two to six keep every requested leg', () => {
+test('explicit practice parlay sizes of two and three keep every requested leg', () => {
   const games = Array.from({ length: 6 }, (_, index) => {
     const away = `Away ${index}`;
     const home = `Home ${index}`;
     return game(String(index), away, home, [moneyline(away, home, -120, 110)]);
   });
-  for (const count of [2, 3, 4, 5, 6]) {
+  for (const count of [2, 3]) {
     const answer = researchParlay(`Build me a ${count} leg`, { games, books });
     assert.equal(answer.related.length, count);
     assert.equal(new Set(answer.related.map(leg => leg.game.id)).size, count);
@@ -309,10 +306,10 @@ test('explicit practice parlay sizes from two to six keep every requested leg', 
   }
 });
 
-test('wake and cash scopes esports to the next local overnight window', async () => {
+test('wake and cash prefers the local 9 p.m.–9 a.m. window and can include daytime', async () => {
   const now = Date.parse('2026-12-05T04:00:00Z');
   const zone = 'America/Los_Angeles';
-  const starts = ['07:59', '08:00', '13:59', '14:00'].map(clock => `2026-12-05T${clock}:00Z`);
+  const starts = ['04:59', '05:00', '16:59', '17:00'].map(clock => `2026-12-05T${clock}:00Z`);
   const games = starts.map((startsAt, index) => ({
     ...game(String(index), 'Away', 'Home', [moneyline('Away', 'Home', 130, -155)]),
     startsAt, sport: 'cs2',
@@ -326,6 +323,13 @@ test('wake and cash scopes esports to the next local overnight window', async ()
     now, zone, load: async () => ({ sport:'cs2', fetchedAt:new Date(now).toISOString(), games, books }),
   });
   assert.deepEqual(result.related.map(item => item.game.id), ['1']);
-  assert.match(result.summary, /12:00 a.m.–6:00 a.m. local time/);
+  assert.match(result.summary, /9:00 p.m.–9:00 a.m. local time/);
+  games[3].markets[0].options[0].odds.pinnacle = 100;
+  games[3].markets[0].options[1].odds.pinnacle = -110;
+  const extended = await answerEsports('wake and cash', esportsRequest('wake and cash cs2'), {
+    now, zone, load: async () => ({ sport:'cs2', fetchedAt:new Date(now).toISOString(), games, books }),
+  });
+  assert.deepEqual(extended.related.map(item => item.game.id), ['1', '3']);
+  assert.match(extended.summary, /outside that window/);
   assert.equal(result.lean, true);
 });

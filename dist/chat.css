@@ -454,3 +454,6 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 @container verdict-thread (min-width: 48rem) {
   .chat-leg-breakdowns { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.chat-leg-breakdowns.is-parlay { grid-auto-rows:1fr; }
+.chat-leg-breakdowns.is-parlay .chat-reply { height:100%; }

@@ -40,6 +40,8 @@ const iconPaths = {
   odds: '<path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-6"/><path d="M17 6h3v3"/>',
   chat: '<path d="M20 11a7 7 0 0 1-7 7H7l-4 3V11a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7Z"/><path d="M8 9h7m-7 4h5"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  moon: '<path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/>',
   refresh: '<path d="M20 4v5h-5m5 0a8 8 0 1 0 .2 5"/>',
   ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Z"/><path d="M15 6v3m0 3v1m0 3v2"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
@@ -650,7 +652,7 @@ function currentReplyPills() {
     return labels.map(label => ({ label, ask: contextualResearchQuestion(label, answer) }));
   }
   if (answer.ticket || answer.esportsScope) {
-    return [2, 3, 4, 5, 6].map(count => ({
+    return [2, 3].map(count => ({
       label: `${count}-leg parlay`, ask: `Build a ${count}-leg parlay ${answer.esportsScope || ''}`.trim(),
     }));
   }
@@ -786,7 +788,7 @@ function chatReply(turn) {
         injuriesOpen: turn.matchupPanels?.has(id + ':injuries'),
       })}</section>`;
     }).join('');
-    return `${dayHeader}${chatLegs(entries, Boolean(answer.ticket))}${summary}<div class="chat-leg-breakdowns">${details}</div>`;
+    return `${dayHeader}${chatLegs(entries, Boolean(answer.ticket))}${summary}<div class="chat-leg-breakdowns${answer.ticket ? ' is-parlay' : ''}">${details}</div>`;
   }
   const entry = entries[0] || null;
   const game = answer.matchup ?? entry?.game;
@@ -2002,6 +2004,22 @@ function setScoreDate(day) {
   updateScoreWindow();
 }
 
+function themeToggle() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  return `<button type="button" class="button compact theme-toggle" data-action="toggle-theme" aria-label="${label}" title="${label}">${icon(dark ? 'sun' : 'moon')}</button>`;
+}
+
+function toggleTheme(button) {
+  const root = document.documentElement;
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#181c2d' : '#e7edfc';
+  try { localStorage.setItem('verdict.theme', theme); } catch { /* The current page still uses the chosen theme. */ }
+  button.outerHTML = themeToggle();
+  $app.querySelector('.theme-toggle')?.focus({ preventScroll: true });
+}
+
 function render() {
   const page = state.page;
   const previousThread = $app.querySelector('#chat-thread');
@@ -2022,7 +2040,7 @@ function render() {
   $app.innerHTML = `<div class="layout"><aside class="sidebar"><button class="brand" data-page="odds" aria-label="Verdict odds board"><span class="brand-mark"><img src="./icon-192.png" alt="" width="36" height="36"></span><span class="brand-copy"><strong>Verdict</strong><small>Picks and odds</small></span></button>
     <nav class="nav" aria-label="Workspace"><p class="nav-label">WORKSPACE</p>${navButtons()}</nav>
     <div class="sidebar-bottom"><span class="meta">Live prices</span></div></aside>
-    <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}</div></header>
+    <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}${themeToggle()}</div></header>
     <div class="main-grid wide"><main id="main" tabindex="-1">${body}</main></div></div>
     <nav class="mobile-nav" aria-label="Workspace">${navButtons()}</nav></div>`;
   const thread = $app.querySelector('#chat-thread');
@@ -2165,6 +2183,7 @@ document.addEventListener('click', (event) => {
     if (state.matchup && $dialog.open) $dialog.close();
     void openResearch(ask, { focusComposer: event.detail === 0, followUp });
   }
+  if (action === 'toggle-theme') { toggleTheme(button); return; }
   if (action === 'about') showAbout();
   if (action === 'refresh') {
     if (state.page === 'research') void refreshResearchSources([], true);
