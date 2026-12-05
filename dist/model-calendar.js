@@ -263,18 +263,21 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
     const today = day === todayKey ? ' is-today' : '';
     const open = day === openDay ? ' is-open' : '';
     const number = Number(day.slice(-2));
-    if (info.summary?.count) {
-      const label = summaryLabel(info.summary);
-      return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(label.line)}" aria-label="${escape(dayTitle(day))}: ${escape(label.aria)}. Show this day.">
+    const simulated = !info.summary?.count && Boolean(info.reviewSummary?.count);
+    const result = simulated ? info.reviewSummary : info.summary;
+    if (result?.count) {
+      const label = summaryLabel(result);
+      const recordTone = result.wins > result.losses ? 'model-won' : result.losses > result.wins ? 'model-lost' : '';
+      const description = `${simulated ? 'Simulated: ' : ''}${label.aria}`;
+      return `<button type="button" class="ledger-day${today}${open} ${label.tone}" data-cal-scope="${scope}" data-cal-day="${day}" data-cal-line="${escape(description)}" aria-label="${escape(dayTitle(day))}: ${escape(description)}. Show this day.">
         <span class="ledger-day-heading">
           <span class="ledger-num"><span class="ledger-month-number">${number}</span><span class="ledger-agenda-date">${escape(dayTitle(day).replace(/, \d{4}$/, ''))}</span></span>
-          <span class="ledger-record">${info.summary.wins || info.summary.losses ? `<span class="model-won">${info.summary.wins}</span>–<span class="model-lost">${info.summary.losses}</span>${info.summary.pushes ? `–${info.summary.pushes}` : ''}` : escape(label.record)}</span>
+          <span class="ledger-record ${recordTone}">${result.wins || result.losses || result.pushes ? escape(label.record) : 'Pending'}</span>
         </span>
         <span class="ledger-day-return">
-          ${info.summary.staked || info.summary.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
-          ${Number.isFinite(info.summary.roi) ? `<span class="ledger-extra">${(info.summary.roi * 100).toFixed(1)}% ROI</span>` : ''}
+          ${result.staked || result.staked === undefined ? `<span class="ledger-units">${escape(label.units)}</span>` : ''}
         </span>
-        ${label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
+        ${simulated ? '<span class="ledger-extra">Simulated</span>' : label.extra ? `<span class="ledger-extra">${escape(label.extra)}</span>` : ''}
       </button>`;
     }
     if (info.reviewed) {

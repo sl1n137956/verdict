@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createModelLearning } from '../dist/model-learning.js';
 import {
   aggregateLedgerDays, dayDrillDown, easternDayKey, mergeModelPlays, missedDays, monthCells,
-  summarizeModelPlays, summarizeTickets, summaryLabel,
+  summarizeModelPlays, summarizeTickets, summaryLabel, renderLedgerCalendar,
 } from '../dist/model-calendar.js';
 import { parsePlayerLog } from '../dist/prop-model.js';
 import { createWorkspaces } from '../dist/workspaces.js';
@@ -217,4 +217,18 @@ test('synced ledger picks land on the Pacific game date without double-counting 
   }]), '2026-12-02');
   assert.equal(push[0].result, 'Push');
   assert.equal(push[0].unitsText, '0.00u');
+});
+
+test('calendar cells show pick and simulated records with units before opening a day', () => {
+  const won = summarizeModelPlays([{ result: 'Won', odds: 120 }]);
+  const lost = summarizeModelPlays([{ result: 'Lost', odds: -110 }]);
+  const html = renderLedgerCalendar({
+    scope: 'model', title: 'Picks calendar', note: '', monthKey: '2026-12',
+    days: { '2026-12-02': { summary: won }, '2026-12-03': { reviewSummary: lost } },
+  });
+  assert.match(html, /ledger-record model-won">1–0/);
+  assert.match(html, /ledger-units">\+1.20u/);
+  assert.match(html, /ledger-record model-lost">0–1/);
+  assert.match(html, /ledger-units">[−-]1.00u/);
+  assert.match(html, /ledger-extra">Simulated/);
 });

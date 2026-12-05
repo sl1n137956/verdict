@@ -49,7 +49,7 @@ function phraseIn(question) {
   const query = String(question ?? '').toLowerCase().replace(/[’']/g, '');
   if (/\btomorrow\b/.test(query)) return 'tomorrow';
   if (/\b(?:tonight|this evening)\b/.test(query)) return 'tonight';
-  if (/\b(?:today|todays slate)\b/.test(query)) return 'today';
+  if (/\btodays?\b/.test(query)) return 'today';
   return null;
 }
 

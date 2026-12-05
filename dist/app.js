@@ -1737,7 +1737,9 @@ function modelLedgerHtml() {
   for (const [day, plays] of groups) {
     if (!day.startsWith(month)) continue;
     const summary = summarizeModelPlays(plays.filter(play => decisionOf(play) === 'Bet'));
-    days[day] = { summary, reviewed: plays.length };
+    const simulated = filter === 'all' && !summary.count;
+    const reviewSummary = simulated ? summarizeModelPlays(plays.filter(play => play.result)) : null;
+    days[day] = { summary, reviewSummary, reviewed: plays.length };
   }
   for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
   if (filter === 'good') {
@@ -1755,7 +1757,7 @@ function modelLedgerHtml() {
       monthReview.length && !marketPlays.length
         ? 'Verdict reviewed lines this month, and none qualified as picks. Select a day to see why.'
         : 'Select a day to see what Verdict picked or passed on.',
-      'Dates are Pacific time. Results count one unit per pick.',
+      'Dates are Pacific time. Pick results use one unit per pick. Simulated results show what reviewed lines would have returned and do not count toward monthly profit.',
     ].join(' '),
     monthKey: month,
     todayKey: today,

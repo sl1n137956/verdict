@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { analyzeResearch } from '../dist/research.js';
 import {
   buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, replySuggestions, shoppingBoilerplate, verdictHeading,
 } from '../dist/chat-reply.js';
@@ -239,4 +240,17 @@ test('matchup bubbles show the league, model price limit, and inline actions', (
   assert.match(html, /worse than <strong>-135<\/strong>/);
   assert.match(html, /above <strong>57.4¢<\/strong> before fees/);
   assert.match(html, /data-follow-kind="spread"/);
+});
+
+test('the Today’s games starter renders a schedule without betting-lookup copy', () => {
+  const now = Date.parse('2026-12-04T20:00:00Z');
+  const game = { ...chiefs, startsAt: '2026-12-04T21:00:00Z', date: '2026-12-04', time: '4:00 PM ET', league: 'NFL', inPlay: true };
+  const query = 'Show today’s games';
+  const render = games => renderConversationalReply(buildConversationalReply({ answer: analyzeResearch(query, { games, now }) }));
+  const html = render([game, { ...game, away: { name: 'Miami Dolphins' }, inPlay: false }]);
+  assert.match(html, /Matchups on the board/);
+  assert.match(html, /<li>Kansas City Chiefs vs Buffalo Bills · NFL · In play<\/li>/);
+  assert.match(html, /<li>Miami Dolphins vs Buffalo Bills · NFL · 2026-12-04, 4:00 PM ET<\/li>/);
+  assert.doesNotMatch(html, /posted line/);
+  assert.match(render([]), /No games on the loaded board/);
 });

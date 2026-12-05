@@ -80,8 +80,9 @@ function listSchedule(question, { games, now }) {
   const date = day?.date;
   const active = games.filter(game => (!day || gameOnLocalDay(game, day.date, day.timeZone)) && game.status !== 'Started');
   return {
-    title: date ? 'Matchups on the board' : 'Current matchups',
-    summary: active.length ? 'These matchups have sportsbook prices in the loaded OddsLink snapshot.' : 'No priced matchups matched that request on the loaded OddsLink board.',
+    kind: 'schedule',
+    title: active.length ? (date ? 'Matchups on the board' : 'Current matchups') : 'No games on the loaded board',
+    summary: active.length > 10 ? `Showing 10 of ${active.length} matchups.` : '',
     points: active.slice(0, 10).map(game => `${game.away.name} vs ${game.home.name} · ${game.league} · ${game.inPlay ? 'In play' : `${game.date}, ${game.time}`}`),
     related: [],
   };

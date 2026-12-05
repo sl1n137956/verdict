@@ -362,7 +362,10 @@ function gameReply(entry, entries, answer, context) {
 }
 
 function fallbackReply(answer) {
-  const lead = cleanText(answer?.summary || answer?.title || '') || 'I could not match that to a posted line.';
+  if (answer.kind === 'schedule') {
+    return { lead: answer.title, close: answer.summary, schedule: answer.points };
+  }
+  const lead = cleanText(answer?.summary) || cleanText(answer?.title) || 'I could not match that to a posted line.';
   const extra = [answer?.note, ...(Array.isArray(answer?.points) ? answer.points : [])]
     .map(cleanText)
     .filter(line => line && line !== lead && !shoppingBoilerplate(line));
@@ -415,6 +418,8 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
   const close = reply?.close ? `<p class="chat-reply-close">${escape(reply.close)}</p>` : '';
   const price = reply?.price ? `<p class="chat-reply-price">${escape(reply.price)}</p>` : '';
   const more = (reply?.more ?? []).filter(Boolean);
+  const schedule = reply?.schedule?.length
+    ? `<ul class="chat-reply-points">${reply.schedule.map(game => `<li>${escape(game)}</li>`).join('')}</ul>` : '';
   const recent = reply?.recentTeams?.length
     ? `<div class="form-team-grid chat-recent-results">${reply.recentTeams.map(recentTeamCard).join('')}</div>` : '';
   const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
@@ -425,7 +430,7 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
   const sport = league ? `<p class="chat-reply-league">${escape(league)}</p>` : '';
   const priceLimit = reply?.priceLimit ? `<p class="chat-reply-close"><strong>Price limit:</strong> ${escape(reply.priceLimit).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?[%¢])/g, value => `<strong>${value}</strong>`)}</p>` : '';
   const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
-  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${bulletList(visible)}${fold ? '' : close}${priceLimit}${extra}${choices}</div>`;
+  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${schedule}${bulletList(visible)}${fold ? '' : close}${priceLimit}${extra}${choices}</div>`;
 }
 
 const STARTERS = [
