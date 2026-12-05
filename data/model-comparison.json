@@ -1790,7 +1790,7 @@
           "reason": "",
           "probability": 0.4107818278949389,
           "closingOdds": -205,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "away",
@@ -1812,7 +1812,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -205,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "home",
@@ -1832,7 +1832,7 @@
           "reason": "",
           "probability": 0.5892181721050611,
           "closingOdds": 171,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "home",
@@ -1854,7 +1854,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 171,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "away",
@@ -2129,7 +2129,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -111,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "home",
@@ -2151,7 +2151,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -109,
-          "closingAt": "2026-12-05T23:07:37.813Z"
+          "closingAt": "2026-12-05T23:37:29.306Z"
         }
       ]
     },
@@ -2327,7 +2327,9 @@
           "reason": "No edge",
           "probability": 0.5036,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-05T23:37:29.306Z"
         },
         {
           "side": "under",
@@ -2347,15 +2349,17 @@
           "reason": "No edge",
           "probability": 0.4964,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-05T23:37:29.306Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T23:07:40.117Z",
-  "lastGradingAt": "2026-12-05T23:07:40.121Z",
+  "lastCaptureAt": "2026-12-05T23:37:39.683Z",
+  "lastGradingAt": "2026-12-05T23:37:39.688Z",
   "lastGradingRun": {
-    "at": "2026-12-05T23:07:40.121Z",
+    "at": "2026-12-05T23:37:39.688Z",
     "successful": true,
     "settled": 0
   }
