@@ -85,7 +85,9 @@ def graded_ask(capture, start, side, price, size='1000'):
 class RuleFrozen(unittest.TestCase):
     def test_committed_rule_is_the_two_point_buffer(self):
         raw = json.loads(RULE_PATH.read_text(encoding='utf-8'))
-        self.assertEqual(raw['paper_rule_version'], 'nba_moneyline_paper_v1')
+        self.assertEqual(raw['paper_rule_version'], 'nba_moneyline_paper_v2')
+        self.assertEqual(raw['quote_source'], 'selected_snapshot_only')
+        self.assertEqual(raw['v1_scored_picks'], 0)
         self.assertEqual(raw['buffer'], '0.02')
         self.assertEqual(raw['stake_contracts'], '100')
         self.assertIs(raw['places_bet'], False)
@@ -124,7 +126,7 @@ class RuleFrozen(unittest.TestCase):
             stakes.append(report['stake_contracts'])
             self.assertTrue(report['paper_rows'])
             for row in report['paper_rows']:
-                self.assertEqual(row['paper_rule_version'], 'nba_moneyline_paper_v1')
+                self.assertEqual(row['paper_rule_version'], 'nba_moneyline_paper_v2')
                 self.assertEqual(row['buffer'], '0.02')
                 self.assertEqual(row['stake_contracts'], '100')
                 self.assertIs(row['places_bet'], False)
@@ -235,11 +237,16 @@ class BandsAndScores(unittest.TestCase):
 class WalkForward(unittest.TestCase):
     def test_weight_is_frozen_before_the_next_block(self):
         weights = [Decimal(item) for item in ('0', '0.25', '0.5', '0.75', '1')]
+        week1_done = at(2026, 1, 2, 18)
+        week2_open = at(2026, 1, 10, 12)
         earlier_good_market = [
-            {'label': 1, 'model': 0.1, 'market': 0.9, 'block': '2026-W01'},
-            {'label': 0, 'model': 0.9, 'market': 0.1, 'block': '2026-W01'},
+            {'label': 1, 'model': 0.1, 'market': 0.9, 'block': '2026-W01', 'game_id': 'a',
+             'decision_time': at(2026, 1, 2, 12), 'result_available_utc': week1_done},
+            {'label': 0, 'model': 0.9, 'market': 0.1, 'block': '2026-W01', 'game_id': 'b',
+             'decision_time': at(2026, 1, 2, 12), 'result_available_utc': week1_done},
         ]
-        later = {'label': 1, 'model': 0.8, 'market': 0.2, 'block': '2026-W02'}
+        later = {'label': 1, 'model': 0.8, 'market': 0.2, 'block': '2026-W02', 'game_id': 'c',
+                 'decision_time': week2_open, 'result_available_utc': at(2026, 1, 10, 20)}
         first = cal.walk_forward_blend(earlier_good_market + [later], weights)
         flipped = cal.walk_forward_blend(
             earlier_good_market + [{**later, 'label': 0}], weights,
@@ -247,6 +254,12 @@ class WalkForward(unittest.TestCase):
         self.assertEqual(first['blocks_scored'][0]['weight'], Decimal('0'))
         self.assertEqual(flipped['blocks_scored'][0]['weight'], Decimal('0'))
         self.assertEqual(first['blocks_scored'][0]['trained_on_blocks'], ['2026-W01'])
+        self.assertEqual(first['blocks_scored'][0]['trained_on_games'], ['a', 'b'])
+        late_final = dict(earlier_good_market[0])
+        late_final['result_available_utc'] = at(2026, 1, 11, 0)
+        late_final['game_id'] = 'late'
+        held = cal.walk_forward_blend([late_final, earlier_good_market[1], later], weights)
+        self.assertNotIn('late', held['blocks_scored'][0]['trained_on_games'])
         self.assertFalse(first['model_added_value'])
         self.assertEqual(first['blend_log_loss'], first['market_log_loss'])
 
@@ -321,10 +334,90 @@ class DecisionSnapshot(unittest.TestCase):
         split = cal.select_decision(start, [home_only_late, away_early], [], 60)
         self.assertEqual(split['quotes']['draftkings'], {})
         both = cal.select_decision(start, [home_early, away_early, home_only_late], [], 60)
-        self.assertEqual(both['quotes']['draftkings']['home']['implied_prob'], '0.55')
-        self.assertEqual(both['quotes']['draftkings']['away']['implied_prob'], '0.43')
+        self.assertEqual(both['quotes']['draftkings'], {})
+        same_run = cal.select_decision(start, [home_early, away_early], [], 60)
+        self.assertEqual(same_run['quotes']['draftkings']['home']['implied_prob'], '0.55')
+        self.assertEqual(same_run['quotes']['draftkings']['away']['implied_prob'], '0.43')
         pair = cal.no_vig('0.55', '0.43')
         self.assertEqual(pair[0] + pair[1], Decimal('1'))
+
+    def test_same_night_final_is_not_known_at_the_next_decision(self):
+        # Sunday night into Monday morning. A tips first. Its final is posted
+        # after B has already been decided. A is the previous ISO week, so a
+        # blend that ignores result_available_utc would train on A.
+        frozen = at(2026, 12, 5, 11, 29, 9)
+        tip_a = at(2026, 12, 6, 23, 0)
+        tip_b = at(2026, 12, 7, 2, 0)
+        decision_a = tip_a - timedelta(hours=2)
+        decision_b = tip_b - timedelta(hours=2)
+        result_a = at(2026, 12, 7, 4, 0)
+        result_b = at(2026, 12, 7, 6, 0)
+        self.assertLess(tip_a, tip_b)
+        self.assertLess(decision_b, result_a)
+        self.assertNotEqual(cal.block_key(tip_a), cal.block_key(tip_b))
+        games = [
+            game('A', tip_a, 'atl', 'phi', 110, 100, result_a),
+            game('B', tip_b, 'dal', 'sas', 108, 101, result_b),
+        ]
+        forecasts = [
+            {**forecast(decision_a, cal.PICK_ENGINE, '0.55'), 'game_id': 'A'},
+            {**forecast(decision_b, cal.PICK_ENGINE, '0.55'), 'game_id': 'B'},
+        ]
+        rule = cal.load_rule(RULE_PATH)
+        report = cal.build_report(games, [], forecasts, None, None, rule, frozen)
+        home_b = next(row for row in report['paper_rows'] if row['game_id'] == 'B' and row['side'] == 'home')
+        self.assertTrue(home_b['range_note'].startswith('0 earlier verified games'))
+        known = cal.results_known_before(
+            [
+                {'game_id': 'A', 'result_available_utc': result_a, 'pick_probability': Decimal('0.55')},
+                {'game_id': 'B', 'result_available_utc': result_b, 'pick_probability': Decimal('0.55')},
+            ],
+            decision_b,
+        )
+        self.assertEqual([row['game_id'] for row in known], [])
+
+        weights = rule['blend_weights']
+        blend_rows = [
+            {
+                'label': 1, 'model': 0.55, 'market': 0.50, 'block': cal.block_key(tip_a),
+                'game_id': 'A', 'decision_time': decision_a, 'result_available_utc': result_a,
+            },
+            {
+                'label': 1, 'model': 0.55, 'market': 0.50, 'block': cal.block_key(tip_b),
+                'game_id': 'B', 'decision_time': decision_b, 'result_available_utc': result_b,
+            },
+        ]
+        blend = cal.walk_forward_blend(blend_rows, weights)
+        self.assertEqual(blend['blocks_scored'][0]['block'], cal.block_key(tip_b))
+        self.assertNotIn('A', blend['blocks_scored'][0]['trained_on_games'])
+        self.assertIsNone(blend['blocks_scored'][0]['weight'])
+
+        early_final = at(2026, 12, 6, 23, 30)
+        self.assertLess(early_final, decision_b)
+        available = dict(blend_rows[0])
+        available['result_available_utc'] = early_final
+        trained = cal.walk_forward_blend([available, blend_rows[1]], weights)
+        self.assertEqual(trained['blocks_scored'][0]['trained_on_games'], ['A'])
+
+    def test_stale_ask_from_an_earlier_snapshot_is_not_used(self):
+        stale = graded_ask(self.early, self.start, 'home', '0.33')
+        fresh_forecast = forecast(self.latest, cal.PICK_ENGINE, '0.62')
+        chosen = cal.select_decision(self.start, [stale], [fresh_forecast], 60)
+        self.assertEqual(chosen['decision_time'], self.latest)
+        self.assertEqual(chosen['quotes']['kalshi'], {})
+        self.assertEqual(chosen['forecasts'][cal.PICK_ENGINE]['probability'], Decimal('0.62'))
+        rule = cal.load_rule(RULE_PATH)
+        sample = game('g1', self.start, 'det', 'bos')
+        missing = cal.grade_quote('kalshi', chosen['quotes']['kalshi'].get('home'), rule['stake_contracts'])
+        row = cal._paper_row(
+            rule, sample, 'slate', chosen['decision_time'], 'kalshi', 'home', missing, chosen,
+            None, None, False, 'no earlier games',
+        )
+        self.assertIn('no_eligible_quote', row['reasons'])
+        same_run = graded_ask(self.latest - timedelta(seconds=5), self.start, 'home', '0.41')
+        kept = cal.select_decision(self.start, [stale, same_run], [fresh_forecast], 60)
+        self.assertEqual(kept['quotes']['kalshi']['home']['best_ask'], '0.41')
+        self.assertNotEqual(kept['quotes']['kalshi']['home']['best_ask'], '0.33')
 
     def test_repeated_snapshots_do_not_add_games(self):
         rule = cal.load_rule(RULE_PATH)
@@ -374,7 +467,7 @@ class PaperDecisions(unittest.TestCase):
             break_even - Decimal('0.03'), break_even + Decimal('0.03'), True, None,
         )
         self.assertEqual(candidate['action'], 'candidate')
-        self.assertEqual(candidate['paper_rule_version'], 'nba_moneyline_paper_v1')
+        self.assertEqual(candidate['paper_rule_version'], 'nba_moneyline_paper_v2')
         self.assertEqual(candidate['buffer'], '0.02')
         self.assertEqual(candidate['stake_contracts'], '100')
         self.assertEqual(

@@ -4,9 +4,11 @@
 This does not place a bet, publish a pick, or change the live Elo. It reads
 the frozen paper rule in data/nba/paper/rule.json and does not tune it.
 
-A game is judged once, at the latest snapshot that is still at least 60
-minutes before the listed tip. Closing quotes are stored and are not used
-for that decision. Verified scores use observed result_available_utc only.
+A game is judged once, from the latest snapshot run that is still at least
+60 minutes before the listed tip. A quote from an earlier run is not carried
+forward. Closing quotes are stored and are not used for that decision.
+A final counts only when result_available_utc is already before the decision
+or the block opening. Verified scores use observed result_available_utc only.
 
 Fee formulas, used only when the saved quote contains the inputs they need:
 
@@ -38,7 +40,7 @@ import json
 import math
 import sys
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_EVEN
 from pathlib import Path
 
@@ -113,6 +115,8 @@ def load_rule(path: Path | None = None) -> dict:
         'min_games_to_learn_a_correction': int(data['min_games_to_learn_a_correction']),
         'blend_weights': weights,
         'wilson_z': Decimal(str(data['wilson_z'])),
+        'quote_source': str(data.get('quote_source') or 'selected_snapshot_only'),
+        'snapshot_run_gap_seconds': int(data.get('snapshot_run_gap_seconds') or 60),
         'sha256': hashlib.sha256(payload).hexdigest(),
         'path': str(path),
     }
@@ -434,11 +438,31 @@ def best_blend_weight(rows, weights):
     return best
 
 
+def _as_time(value):
+    if isinstance(value, datetime):
+        return seeds.as_utc(value)
+    return odds.parse_time(value)
+
+
+def results_known_before(rows, cutoff) -> list:
+    """Finals whose result_available_utc is already strictly before cutoff."""
+    cutoff = _as_time(cutoff)
+    if cutoff is None:
+        return []
+    kept = []
+    for row in rows:
+        available = _as_time(row.get('result_available_utc'))
+        if available is not None and available < cutoff:
+            kept.append(row)
+    return kept
+
+
 def walk_forward_blend(rows, weights):
     """Pick the weight on earlier weeks, freeze it, score the next week.
 
-    `rows` are dicts with label, model, market, block, and are already in time
-    order. The first block is only used to pick a weight. Later blocks are scored.
+    A prior label is usable only when result_available_utc is already before
+    the opening decision time of the block being scored. Rows without that
+    clock are not used.
     """
     blocks = []
     for row in rows:
@@ -459,25 +483,34 @@ def walk_forward_blend(rows, weights):
     later_blend = []
     later_market = []
     for index in range(1, len(blocks)):
-        earlier = [item for block in blocks[:index] for item in block['rows']]
+        opens = [_as_time(item.get('decision_time')) for item in blocks[index]['rows']]
+        opens = [item for item in opens if item is not None]
+        block_open = min(opens) if opens else None
+        earlier = []
+        for block in blocks[:index]:
+            earlier.extend(results_known_before(block['rows'], block_open))
         weight = best_blend_weight(earlier, weights)
         labels = [item['label'] for item in blocks[index]['rows']]
         market = [item['market'] for item in blocks[index]['rows']]
-        blend = [
-            float(weight) * item['model'] + (1.0 - float(weight)) * item['market']
-            for item in blocks[index]['rows']
-        ]
+        blend = None
+        if weight is not None:
+            blend = [
+                float(weight) * item['model'] + (1.0 - float(weight)) * item['market']
+                for item in blocks[index]['rows']
+            ]
         scored.append({
             'block': blocks[index]['block'],
             'trained_on_blocks': [block['block'] for block in blocks[:index]],
+            'trained_on_games': [item.get('game_id') for item in earlier if item.get('game_id')],
             'weight': weight,
             'games': len(labels),
-            'blend_log_loss': comparison.log_loss(labels, blend),
+            'blend_log_loss': None if blend is None else comparison.log_loss(labels, blend),
             'market_log_loss': comparison.log_loss(labels, market),
         })
-        later_labels.extend(labels)
-        later_blend.extend(blend)
-        later_market.extend(market)
+        if blend is not None:
+            later_labels.extend(labels)
+            later_blend.extend(blend)
+            later_market.extend(market)
     blend_loss = comparison.log_loss(later_labels, later_blend)
     market_loss = comparison.log_loss(later_labels, later_market)
     added = (
@@ -795,13 +828,28 @@ def _latest_capture_group(rows: list[dict]):
     return [row for capture, row in stamped if capture == latest]
 
 
-def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int) -> dict:
-    """Latest eligible snapshot for one game. Closing quotes are a separate set.
+def _snapshot_runs(stamps, gap_seconds: int) -> list[list]:
+    """Group captures from one collector run. A later run is a new snapshot."""
+    ordered = sorted(set(stamps))
+    if not ordered:
+        return []
+    gap = timedelta(seconds=int(gap_seconds))
+    runs = [[ordered[0]]]
+    for stamp in ordered[1:]:
+        if stamp - runs[-1][-1] <= gap:
+            runs[-1].append(stamp)
+        else:
+            runs.append([stamp])
+    return runs
 
-    Eligible means capture_utc or forecast_captured_utc is at least `minutes`
-    before the tip. The decision time is the latest of those clocks. A row
-    captured after that time is not used, including a later quote that is
-    only a closing price.
+
+def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int,
+                    gap_seconds: int = 60) -> dict:
+    """Latest eligible snapshot run. Quotes from an earlier run are not carried forward.
+
+    Eligible means the capture is at least `minutes` before the tip. The selected
+    snapshot is the latest run of captures within `gap_seconds` of each other.
+    A venue with no quote in that run is missing. Closing quotes stay separate.
     """
     start = seeds.as_utc(start)
     eligible_quotes = []
@@ -814,19 +862,21 @@ def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: i
         capture = _capture(forecast, 'forecast_captured_utc')
         if at_or_before_deadline(capture, start, minutes):
             eligible_forecasts.append(forecast)
-    times = [_capture(row, 'capture_utc') for row in eligible_quotes]
-    times += [_capture(row, 'forecast_captured_utc') for row in eligible_forecasts]
-    times = [stamp for stamp in times if stamp is not None]
-    decision_time = max(times) if times else None
+    stamps = [_capture(row, 'capture_utc') for row in eligible_quotes]
+    stamps += [_capture(row, 'forecast_captured_utc') for row in eligible_forecasts]
+    stamps = [stamp for stamp in stamps if stamp is not None]
+    runs = _snapshot_runs(stamps, gap_seconds)
+    selected = set(runs[-1]) if runs else set()
+    decision_time = max(selected) if selected else None
 
-    def still_in_decision(row, key):
-        if decision_time is None:
-            return False
-        capture = _capture(row, key)
-        return capture is not None and capture <= decision_time and at_or_before_deadline(capture, start, minutes)
-
-    decision_quotes = [row for row in eligible_quotes if still_in_decision(row, 'capture_utc')]
-    decision_forecasts = [row for row in eligible_forecasts if still_in_decision(row, 'forecast_captured_utc')]
+    decision_quotes = [
+        row for row in eligible_quotes
+        if _capture(row, 'capture_utc') in selected
+    ]
+    decision_forecasts = [
+        row for row in eligible_forecasts
+        if _capture(row, 'forecast_captured_utc') in selected
+    ]
 
     by_venue_side = defaultdict(list)
     for quote in decision_quotes:
@@ -1206,6 +1256,7 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
         game = by_id[game_id]
         selections[game_id] = select_decision(
             game['starts_at'], quote_groups.get(game_id, []), forecast_groups.get(game_id, []), minutes,
+            gap_seconds=rule['snapshot_run_gap_seconds'],
         )
 
     scored = []
@@ -1238,19 +1289,23 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
             'logistic_probability': logistic_p,
             'novig': novig,
             'block': block_key(game['starts_at']),
+            'result_available_utc': game.get('result_available_utc'),
+            'decision_time': selection['decision_time'],
         })
     scored.sort(key=lambda row: (seeds.as_utc(row['starts_at']), row['game_id']))
 
-    def earlier_rows(game_id, start):
-        key = (seeds.as_utc(start), game_id)
-        return [row for row in scored if (seeds.as_utc(row['starts_at']), row['game_id']) < key]
+    def earlier_rows(decision_time):
+        return [
+            row for row in results_known_before(scored, decision_time)
+            if row.get('pick_probability') is not None or row.get('novig') is not None
+        ]
 
     corrections = []
     for row in scored:
         earlier = [
             (item['pick_probability'], item['label'])
-            for item in earlier_rows(row['game_id'], row['starts_at'])
-            if item['pick_probability'] is not None
+            for item in earlier_rows(row['decision_time'])
+            if item['pick_probability'] is not None and item['game_id'] != row['game_id']
         ]
         adjusted, applied = learn_correction(row['pick_probability'], earlier, rule)
         corrections.append({'game_id': row['game_id'], 'adjusted': adjusted, 'applied': applied})
@@ -1304,6 +1359,8 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
             'market': float(row['novig']),
             'block': row['block'],
             'game_id': row['game_id'],
+            'result_available_utc': row['result_available_utc'],
+            'decision_time': row['decision_time'],
         })
     blend = walk_forward_blend(blend_input, rule['blend_weights'])
 
@@ -1311,7 +1368,7 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
     for game_id in game_ids:
         game = by_id[game_id]
         selection = selections[game_id]
-        earlier = earlier_rows(game_id, game['starts_at'])
+        earlier = [row for row in earlier_rows(selection['decision_time']) if row['game_id'] != game_id]
         pick = selection['forecasts'].get(PICK_ENGINE)
         point = None if pick is None else pick['probability']
         for venue in VENUES:
@@ -1362,6 +1419,8 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
 
     return {
         'paper_rule_version': rule['paper_rule_version'],
+        'quote_source': rule['quote_source'],
+        'snapshot_run_gap_seconds': rule['snapshot_run_gap_seconds'],
         'places_bet': False,
         'buffer': rule['buffer'],
         'stake_contracts': rule['stake_contracts'],
@@ -1419,9 +1478,14 @@ def render_report(report: dict) -> str:
         f"Rule file sha256: {report['rule_sha256']}.",
         'This run reads that rule and does not change it.',
         '',
-        'Each game is judged once, at the latest saved snapshot that is still at least '
+        'Each game is judged once, from the latest snapshot run that is still at least '
         f"{report['decision_minutes_before_tip']} minutes before tip. "
-        'A forecast or a quote captured after that decision time is not used. '
+        f"quote_source = {report['quote_source']}. "
+        f"Captures within {report['snapshot_run_gap_seconds']} seconds are one run. "
+        'A quote used in the decision has to come from that run. An older ask is not carried forward. '
+        'A venue with no quote in that run is no_eligible_quote. '
+        'A final counts toward calibration only when result_available_utc is already before the decision, '
+        'and toward the blend only when it is already before the block opening. '
         'The last quote before tip is stored as a closing price and is not part of the decision.',
         'Repeated snapshots do not add extra games.',
         '',

@@ -145,7 +145,9 @@ The DraftKings report keeps a game only when both moneyline sides were captured 
 
 This check does not place a bet and does not promise a profit. It compares a saved forecast with the price that was on the board before tip, then writes a paper log.
 
-The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v1`). The buffer is 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
+The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v2`). Version v1 scored zero picks, so no v1 result is relabeled. The buffer is still 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
+
+A quote is used only when it is in the selected snapshot run (`quote_source` is `selected_snapshot_only`). An older ask is not carried into a later snapshot. A final counts toward a decision's calibration, or toward the blend weight for a week, only when `result_available_utc` is already before that decision or that week's opening decision.
 
 Each game is judged once. The decision is the latest saved snapshot that is still at least 60 minutes before the listed tip. A quote or a forecast captured after that time is not used. The last quote before tip is stored as a closing price so a later look can see the move. It is not part of the decision. Extra snapshots of the same game do not add extra scored games.
 
