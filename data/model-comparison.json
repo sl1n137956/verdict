@@ -2095,11 +2095,11 @@
       "picks": []
     }
   ],
-  "lastCaptureAt": "2026-12-05T05:37:42.823Z",
-  "lastGradingAt": "2026-12-05T05:37:42.834Z",
+  "lastCaptureAt": "2026-12-05T06:07:39.216Z",
+  "lastGradingAt": "2026-12-05T06:07:39.223Z",
   "lastGradingRun": {
-    "at": "2026-12-05T05:37:42.834Z",
+    "at": "2026-12-05T06:07:39.223Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
