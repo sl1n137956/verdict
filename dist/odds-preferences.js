@@ -7,12 +7,12 @@ export function loadOddsPreferences(sports) {
   const pins = Array.isArray(saved?.pins) ? [...new Set(saved.pins.filter(sport => allowed.has(sport)))] : [];
   return {
     pins, oddsSport: allowed.has(saved?.oddsSport) ? saved.oddsSport : 'all',
-    oddsHours: saved?.oddsHours === 48 ? 48 : 24, playsOnly: saved?.playsOnly === true,
+    oddsHours: saved?.oddsHours === 48 ? 48 : 24,
   };
 }
 
-export function saveOddsPreferences({ pins, oddsSport, oddsHours, playsOnly }) {
-  try { globalThis.localStorage.setItem(key, JSON.stringify({ pins, oddsSport, oddsHours, playsOnly })); }
+export function saveOddsPreferences({ pins, oddsSport, oddsHours }) {
+  try { globalThis.localStorage.setItem(key, JSON.stringify({ pins, oddsSport, oddsHours })); }
   catch { /* Preferences remain usable for this session. */ }
 }
 

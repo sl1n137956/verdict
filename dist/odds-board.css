@@ -10,13 +10,7 @@
   margin: 0;
 }
 
-.odds-toolbar-primary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .4rem .75rem;
-}
+
 
 .odds-window {
   position: relative;
@@ -412,7 +406,15 @@ dialog.matchup-dialog {
 .odds-model-call { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:.81rem; }
 .odds-model-call small, .odds-model-reason { color:var(--mut); font-size:.75rem; }
 .odds-model-status { border:1px solid var(--line2); border-radius:999px; padding:.08rem .4rem; }
-.odds-model-status.is-bet { color:var(--positive); }
+.odds-featured h2 { color:var(--positive); }
+.odds-game-card.is-featured-play {
+  background:linear-gradient(145deg,var(--positive-soft),var(--card) 62%);
+  border-color:color-mix(in srgb,var(--positive) 30%,var(--line));
+  border-inline-start:4px solid var(--positive);
+}
+.odds-model-status.is-bet { color:var(--positive); background:var(--positive-soft); font-weight:750; }
+.odds-play-rating { color:#805514; font-size:1rem; letter-spacing:.07em; white-space:nowrap; }
+.odds-play-rating > span { color:var(--mut); }
 .odds-model-status.is-watch { color:#805514; }
 
 .odds-toolbar-options { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .65rem; }

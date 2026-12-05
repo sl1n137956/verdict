@@ -82,7 +82,7 @@ const $dialog = document.querySelector('#dialog');
 const $toast = document.querySelector('#toast');
 const teamModels = Object.fromEntries(MODEL_SPORTS.map(sport => [sport, createModelLearning({ sport })]));
 teamModels.all = createModelLearning({ sport: 'all', fetchResults: null });
-let selectedModel = 'nba';
+let selectedModel = 'all';
 let modelWork = 0;
 let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
@@ -116,6 +116,7 @@ function setActivePage(page) {
   if (page !== state.page) {
     if (page === 'scores') scoresView.live = true;
     if (page === 'models') {
+      selectedModel = 'all';
       ledgerView.model.filter = 'all';
       comparison.mode = 'forward';
     }
@@ -249,7 +250,6 @@ async function pumpModelQueue() {
     await new Promise(resolve => setTimeout(resolve, 0));
   }
   modelPump = null;
-  if (state.page === 'odds' && state.playsOnly) refreshView();
   if (modelQueue.length) modelPump = pumpModelQueue();
 }
 
@@ -363,10 +363,14 @@ function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded,
   const move = pricesMoved(game, state.oddsMoves, play?.type === 'moneyline' ? play.side : undefined);
   const time = Date.parse(game.startsAt);
   const start = Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '';
-  return `<button type="button" class="odds-game-card" data-game="${e(slateGameKey(game))}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
+  const featured = play?.label === 'Bet';
+  const rating = play?.stars;
+  const stars = featured && Number.isInteger(rating) && rating >= 1 && rating <= 5
+    ? `<span class="odds-play-rating" role="img" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}<span>${'☆'.repeat(5 - rating)}</span></span>` : '';
+  return `<button type="button" class="odds-game-card${featured ? ' is-featured-play' : ''}" data-game="${e(slateGameKey(game))}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
-    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong> ${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>DraftKings</small></span>` : ''}
+    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong>${stars}<span>${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>DraftKings</small></span></span>` : ''}
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
     ${play?.reason || play?.playableText ? `<span class="odds-model-reason">${e([play.reason, play.playableText].filter(Boolean).join(' · '))}</span>` : ''}
     ${move ? `<span class="odds-price-move">DraftKings moved · ${e(move)}</span>` : ''}
@@ -387,16 +391,6 @@ function prepareSlate(hours) {
   return { games, calls };
 }
 
-function closestPass(games, calls) {
-  let closest;
-  for (const game of games) {
-    const call = calls.get(slateGameKey(game));
-    if (!call?.reason || !Number.isFinite(call.expectedReturn)) continue;
-    if (!closest || call.expectedReturn > closest.expectedReturn) closest = call;
-  }
-  return closest ? ` Closest evaluated pick: ${e(closest.option.label)} · ${e(closest.reason)}.` : '';
-}
-
 function slate(hours, reuse = false) {
   if (!reuse || !rankedSlate) rankedSlate = prepareSlate(hours);
   const { games, calls } = rankedSlate;
@@ -408,12 +402,14 @@ function slate(hours, reuse = false) {
     : failed ? 'Odds feeds are unavailable. Try Refresh.' : 'The connected feeds have no matchups in this window.');
   const matches = games.filter(game => matchesTeamSearch(game,state.oddsQuery));
   if (!matches.length) return notice('No teams match your search in this window.');
-  const total = matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet').length;
-  const visible = state.playsOnly ? matches.filter(game => calls.get(slateGameKey(game))?.label === 'Bet') : matches;
-  if (!visible.length) return notice(loading ? 'Checking the slate for qualifying plays…'
-    : failed ? 'Odds feeds are unavailable. Try Refresh.' : `No qualifying plays in this window.${closestPass(matches, calls)}`);
-  return `<p class="odds-filter-count" role="status">${visible.length} of ${games.length} matchups · ${total} qualifying ${total === 1 ? 'play' : 'plays'}</p>`
-    + slateSections(visible, game => oddsGameCard(game, calls.get(slateGameKey(game))));
+  const featured = [];
+  const other = [];
+  for (const game of matches) {
+    (calls.get(slateGameKey(game))?.label === 'Bet' ? featured : other).push(game);
+  }
+  const renderCard = game => oddsGameCard(game, calls.get(slateGameKey(game)));
+  return `<p class="odds-filter-count" role="status">${matches.length} of ${games.length} matchups · ${featured.length} qualifying ${featured.length === 1 ? 'play' : 'plays'}</p>`
+    + slateSections(other, renderCard, featured);
 }
 
 function refreshOddsMatches(reuse = false) {
@@ -460,7 +456,7 @@ function watchWinnerLookups() {
   for (const card of cards) observer.observe(card);
 }
 
-function slateSections(games, renderCard) {
+function slateSections(games, renderCard, featured) {
   const sections = new Map();
   for (const game of games) {
     const time = Date.parse(game.startsAt);
@@ -468,7 +464,10 @@ function slateSections(games, renderCard) {
     if (!sections.has(day)) sections.set(day, []);
     sections.get(day).push(game);
   }
-  return `<div class="odds-slate">${[...sections].map(([day, fixtures]) => `<section class="odds-day">
+  const picks = featured.length ? `<section class="odds-day odds-featured">
+    <h2>Model plays</h2><div class="odds-card-grid">${featured.map(renderCard).join('')}</div>
+  </section>` : '';
+  return `<div class="odds-slate">${picks}${[...sections].map(([day, fixtures]) => `<section class="odds-day">
     <h2>${e(day)}</h2><div class="odds-card-grid">${fixtures.map(renderCard).join('')}</div>
   </section>`).join('')}</div>`;
 }
@@ -639,10 +638,7 @@ function oddsWindowMenu() {
 
 function odds() {
   return `${pageTitle('Odds board', 'Sportsbook odds')}
-    <div class="odds-toolbar"><div class="odds-toolbar-primary"><div class="chips" aria-label="Filter by model call">
-      <button type="button" class="chip${state.playsOnly ? '' : ' active'}" data-plays-filter="all" aria-pressed="${!state.playsOnly}">All games</button>
-      <button type="button" class="chip${state.playsOnly ? ' active' : ''}" data-plays-filter="plays" aria-pressed="${state.playsOnly}">Plays only</button>
-    </div><div class="odds-toolbar-options">${oddsWindowMenu()}${pinSportsMenu()}</div></div>${sportFilters(true)}</div>
+    <div class="odds-toolbar"><div class="odds-toolbar-options">${oddsWindowMenu()}${pinSportsMenu()}</div>${sportFilters(true)}</div>
     ${feedStatus(slateSports())}
     <div class="odds-search-tools"><label><span class="chat-sr-only">Search teams</span><input type="search" id="odds-team-search" maxlength="80" value="${e(state.oddsQuery)}" placeholder="Search teams"></label>
       <label class="odds-window"><span>Sort</span><select id="odds-sort"><option value="start"${state.oddsSort === 'start' ? ' selected' : ''}>Start time</option><option value="edge"${state.oddsSort === 'edge' ? ' selected' : ''}>Model edge</option></select></label></div>
@@ -2075,13 +2071,6 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action === 'refresh-scores') { void refreshScores(true); return; }
   if (button.dataset.action === 'chat-jump') { scrollChat(); return; }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
-if (button.dataset.playsFilter && state.page === 'odds') {
-    state.playsOnly = button.dataset.playsFilter === 'plays';
-    saveOddsPreferences(state);
-    render();
-    $app.querySelector(`[data-plays-filter="${state.playsOnly ? 'plays' : 'all'}"]`)?.focus({preventScroll:true});
-    return;
-  }
   if (handleLedgerClick(button)) return;
   if (button.dataset.action === 'export-comparison') {
     const rows = comparisonRows(comparison.runs, comparison.mode, comparison.show, selectedModel);

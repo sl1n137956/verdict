@@ -525,8 +525,7 @@ test('all props groups one card per player and prop picks keep the strongest lin
 test('the odds board shows game lines and chat still searches player props', () => {
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
   const odds = app.slice(app.indexOf('function odds('), app.indexOf('function prompts('));
-  assert.match(odds, /All games/);
-  assert.match(odds, /Plays only/);
+  assert.doesNotMatch(odds, /data-plays-filter/);
   assert.equal(odds.includes('Player Props'), false);
   assert.equal(odds.includes('Prop Picks'), false);
   assert.equal(odds.includes('All Props'), false);
