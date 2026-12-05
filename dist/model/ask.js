@@ -377,21 +377,15 @@ function lookupAnswer(intent, games, books, ctx) {
   if (!side) {
     return { title: 'Not on today’s board', summary: `${label} is not in a posted game today.`, related: [] };
   }
-  let found = choosePosted(game, intent.market, side, intent.line);
-  let moved = false;
-  if (!found) {
-    const fallbackMarket = (game.markets || []).some(item => item.type === 'moneyline') ? 'ml'
-      : (game.markets || []).some(item => item.type === 'spread') ? 'spread' : null;
-    if (fallbackMarket) found = choosePosted(game, fallbackMarket, fallbackMarket === 'total' ? 'over' : side, null);
-    moved = Boolean(found);
-  } else if (intent.line != null && !found.exact) moved = true;
+  const found = choosePosted(game, intent.market, side, intent.line);
   if (!found) {
     return {
       title: 'Line not posted',
-      summary: `${label} plays today, but ${intent.market === 'ml' ? 'the moneyline' : 'that line'} is not posted.`,
+      summary: `${label} is on the board, but the requested ${intent.market === 'ml' ? 'moneyline' : intent.market} is unavailable.`,
       related: [],
     };
   }
+  const moved = intent.line != null && !found.exact;
   const gradedMarket = found.market.type === 'moneyline' ? 'ml' : found.market.type;
   const gradedSide = found.option.id;
   const gradedLine = gradedMarket === 'ml' ? null : optionLine(found.option);
@@ -416,7 +410,8 @@ function lookupAnswer(intent, games, books, ctx) {
     modelProbability: play?.est ?? null,
     lean,
     badge: lean ? 'Lean' : '',
-    note: lean ? (closest ? `${closest} ${LEAN_NOTE}` : LEAN_NOTE) : closest,
+    lineNotice: closest,
+    note: lean ? LEAN_NOTE : '',
     stars: play?.stars ?? card[0]?.stars ?? null,
     related: card,
     points: [lead, play?.reason].filter(Boolean),
@@ -533,9 +528,10 @@ function propAnswer(intent, games, books) {
     playerCase: { support: [], risks: [], log: [] },
   });
   const moved = Boolean(intent.propSide && intent.line != null && !exact);
+  const lineNotice = moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. The live main line is ${option.label}.` : '';
   const lead = card ? describeMatchup(card) : `${chosen.market.player} ${option.label} in ${chosen.game.away?.name} at ${chosen.game.home?.name}.`;
   const summary = [
-    moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. The live main line is ${option.label}.` : '',
+    lineNotice,
     lead,
     decision.reason,
   ].filter(Boolean).join(' ');
@@ -546,7 +542,8 @@ function propAnswer(intent, games, books) {
     modelProbability: play.est,
     lean: true,
     badge: 'Lean',
-    note: `${moved ? `${chosen.market.player} ${intent.propSide} ${intent.line} isn’t the posted main line. ` : ''}${LEAN_NOTE} Props stay in shadow.`,
+    lineNotice,
+    note: `${LEAN_NOTE} Props stay in shadow.`,
     stars: play.stars,
     related: card ? [card] : [],
     points: [lead, decision.reason].filter(Boolean),

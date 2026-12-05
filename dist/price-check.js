@@ -30,6 +30,8 @@ export function matchupFollowUp(question, interpreted, entry) {
     const odds = Number(price[1].replace('−', '-'));
     if (comparePrice(entry, odds)) return { entry, odds };
   }
+  const spread = market === 'spread' ? question.match(/([+−-]\s*\d{1,2}(?:\.\d+)?)(?![\d.])/) : null;
+  const line = spread ? Number(spread[1].replace('−', '-').replace(/\s/g, '')) : undefined;
   return market && /^(?:and\b|what about\b|how about\b|show\b|check\b|the\b|(?:spread|total|money\s*line)\b)/i.test(question.trim())
-    ? { entry, market } : null;
+    ? { entry, market, ...(line === undefined ? {} : { line }) } : null;
 }

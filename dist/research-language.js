@@ -341,7 +341,9 @@ export function interpretResearch(question, { games = [], books = [] } = {}) {
 }
 
 export function contextualResearchQuestion(question, previousAnswer) {
-  const team = previousAnswer?.clarifyTeam;
+  const game = previousAnswer?.matchup;
+  const team = previousAnswer?.clarifyTeam || previousAnswer?.matchupTeam
+    || (game ? `${game.away.name} vs ${game.home.name}` : '');
   const match = String(question).trim().match(/^(?:show me |check (?:the )?)?(money ?line|ml|spread|(?:game )?total|over\/under|matchup(?: breakdown)?|breakdown)[.!?]*$/i);
   if (!team || !match) return question;
   const market = match[1].toLowerCase();

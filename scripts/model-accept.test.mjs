@@ -257,13 +257,14 @@ test('research shows qualified bets before a lean, and a fallback skips longshot
   assert.equal(bet.verdict, 'good');
 
   const onlyPass = chooseResearchCard([
-    { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.02, probability: 0.51, odds: -110 },
+    { gameId: 'g', mk: 'ml', side: 'home', verdict: 'pass', stars: 1, expectedReturn: -0.02, probability: 0.51, odds: -145 },
   ], [game], slateBooks);
   assert.equal(onlyPass.badge, 'Best available lock');
   assert.equal(onlyPass.lean, true);
   assert.equal(onlyPass.related.length, 1);
   assert.equal(onlyPass.related[0].modelProbability, 0.51);
   assert.equal(onlyPass.related[0].stars, 3);
+  assert.equal(chooseResearchCard([lock], [slateGame('g', 448, -160)], slateBooks).related.length, 0);
 });
 
 test('a slate with no strict bet still returns a research card and does not rewrite grades', async () => {

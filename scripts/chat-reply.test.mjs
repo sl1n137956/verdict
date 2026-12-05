@@ -254,3 +254,10 @@ test('the Today’s games starter renders a schedule without betting-lookup copy
   assert.doesNotMatch(html, /posted line/);
   assert.match(render([]), /No games on the loaded board/);
 });
+
+test('a matchup breakdown shows form without presenting a betting selection', () => {
+  const reply = buildConversationalReply({ answer: { matchup: chiefs }, context });
+  assert.equal(reply.lead, 'Kansas City Chiefs at Buffalo Bills');
+  assert.match(reply.bullets.find(point => point.head === 'Recent form').text, /Chiefs went 4–1/);
+  assert.equal(reply.price, undefined);
+});

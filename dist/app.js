@@ -753,13 +753,20 @@ function chatReply(turn) {
   }
   const entries = matchupEntries(answer.related ?? []);
   const entry = entries[0] || null;
-  const context = entry ? turn.matchupContexts?.get(matchupContextKey(entry.game)) : null;
+  const game = answer.matchup ?? entry?.game;
+  const context = game ? turn.matchupContexts?.get(matchupContextKey(game)) : null;
   const reply = { ...(turn.hostedReply ?? buildConversationalReply({ answer, entry, entries, context })) };
-  if (entry && entries.length === 1) {
+  if (entry && entries.length === 1 && !['books', 'qualify', 'live'].includes(answer.replyFocus ?? answer.followUp)) {
     Object.assign(reply, verdictHeading(answer, entry));
+    if (answer.lineNotice) {
+      reply.lead = answer.lineNotice;
+      reply.priceLimit = '';
+    }
   }
-  const leagues = [...new Set(entries.map(({ game }) => game.sport?.toUpperCase() || game.league).filter(Boolean))];
-  const actions = entry && entries.length === 1 ? replySuggestions({ entry }).slice(0, 3) : [];
+  const leagues = [...new Set((answer.matchup ? [answer.matchup] : entries.map(item => item.game)).map(item => item.sport?.toUpperCase() || item.league).filter(Boolean))];
+  const actions = answer.matchup
+    ? ['Moneyline', 'Spread', 'Game total'].map(label => ({ label, ask: contextualResearchQuestion(label, answer) }))
+    : entry && entries.length === 1 ? replySuggestions({ entry }).slice(0, 3) : [];
   const dayHeader = answer.dayLabel ? `<p class="chat-day-header">${e(answer.dayLabel)}</p>` : '';
   return `${dayHeader}${renderConversationalReply(reply, { open: Boolean(turn.detailsOpen), id: turn.id, league: leagues.join(' · '), actions })}${answer.ticket ? chatLegs(entries) : ''}`;
 }
@@ -1040,9 +1047,8 @@ function teamCardRequest(question, interpretation) {
 
 function selectionForFollowUp(game, follow) {
   if (follow.kind === 'books' || follow.kind === 'qualify' || follow.kind === 'live' || follow.kind === 'risk' || follow.kind === 'injuries') {
-    const market = (game.markets || []).find((item) => item.id === follow.marketId)
-      || (game.markets || []).find((item) => (item.options || []).some((option) => option.id === follow.optionId));
-    const option = market?.options?.find((item) => item.id === follow.optionId) || market?.options?.[0];
+    const market = (game.markets || []).find(item => item.id === follow.marketId);
+    const option = market?.options?.find(item => item.id === follow.optionId);
     return market && option ? { market, option } : null;
   }
   const type = follow.kind === 'moneyline' ? 'moneyline' : 'spread';
@@ -1322,7 +1328,17 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
     optionId: previousEntry.option?.id,
     side: previousEntry.option?.id,
   } : null;
-  if (chip?.kind) return runFollowUp(chip, loaded).then(finish);
+  if (chip?.kind) return runFollowUp(chip, day ? { games, books, boards } : loaded).then(finish);
+  if (interpretation.teams.length && !parseAsk(question)
+    && /\b(?:break down|breakdown|matchup preview)\b/i.test(question)
+    && !/\b(?:moneylines?|money lines?|ml|spreads?|totals?|props?|over|under|payout|parlays?)\b/i.test(question)) {
+    const matchups = gamesForTeams(games, interpretation.teams).filter(game =>
+      interpretation.teams.every(team => team.sport === game.sport) && (game.inPlay || Date.parse(game.startsAt) > Date.now()));
+    matchups.sort((a, b) => Number(b.inPlay) - Number(a.inPlay) || Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    const matchup = matchups[0];
+    if (matchup) return finish({ matchup, matchupTeam: interpretation.teams.length === 1 ? interpretation.teams[0].name : '', related: [] });
+    return finish({ title: 'Matchup unavailable', summary: 'I couldn’t find an upcoming or live game for those teams in this window.', related: [] });
+  }
   const follow = matchupFollowUp(question, interpretation, previousEntry);
   if (follow) {
     const previous = follow.entry;
@@ -1338,7 +1354,9 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
     const age = Date.now() - Date.parse(board?.fetchedAt);
     const game = board?.games.find(item => item.id === previous.game.id || sameScheduledMatchup(item, previous.game));
     if (game && age >= -60_000 && age < 300_000 && teamModels[game.sport]) {
-      return teamModels[game.sport].teamPlay({ games: [game], boardGames: board.games, books, market: follow.market }).then(finish);
+      const anchor = previous.game[previous.option?.id];
+      const side = anchor && follow.market !== 'total' ? sideForTeam(game, anchor) : null;
+      return teamModels[game.sport].teamPlay({ games: [game], boardGames: board.games, books, market: follow.market, side, line: follow.line }).then(finish);
     }
     finish({ title: 'Current prices unavailable', summary: 'I remembered the matchup, but could not verify a fresh line for it.', related: [], focusMatchupEntry: previous });
     return;
@@ -1366,7 +1384,7 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
   if (!offline && parseAsk(question) && !/\b(?:prediction markets?|polymarket|kalshi)\b/i.test(question)) {
     const recent = boards.filter(board => {
       const age = Date.now() - Date.parse(board.fetchedAt);
-      return Number.isFinite(age) && age <= 300_000;
+      return Number.isFinite(age) && age >= -60_000 && age <= 300_000;
     });
     if (!recent.length) {
       finish({ title: 'Current model prices unavailable', summary: 'Verdict needs a recent odds snapshot to rank today’s picks.', related: [] });
@@ -1469,7 +1487,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
 
   try {
     await turn.ready;
-    const games = [...new Map(matchupEntries(turn.answer?.related)
+    const games = turn.answer?.matchup ? [turn.answer.matchup] : [...new Map(matchupEntries(turn.answer?.related)
       .map(({ game }) => [matchupContextKey(game), game])).values()];
     if (games.length) {
       turn.researchStage = 'Checking team form and injuries…';

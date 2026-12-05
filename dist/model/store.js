@@ -319,13 +319,11 @@ function marketForPlay(game, play) {
   const matching = market => (market.options || []).filter(option => option.id === play.side);
   const markets = (game?.markets || []).filter(market => market.type === type && matching(market).length);
   if (!markets.length) return null;
-  const point = Number(play.point);
-  const sameLine = option => Number.isFinite(point) && (Number(option.line) === point || Number(option.line) === -point);
-  const market = Number.isFinite(point)
-    ? markets.find(item => matching(item).some(sameLine)) || markets[0]
-    : markets[0];
-  const option = matching(market).find(sameLine) || matching(market)[0];
-  return { market, option };
+  const point = play.point;
+  const optionMatches = (market, option) => !Number.isFinite(point) || (option.line ?? market.line) === point;
+  const market = markets.find(item => matching(item).some(option => optionMatches(item, option)));
+  if (!market) return null;
+  return { market, option: matching(market).find(option => optionMatches(market, option)) };
 }
 
 function postedBest(option, books, odds) {
@@ -366,8 +364,9 @@ function quoteForPlay(play, games, books, lean) {
   const game = (games || []).find(item => item && String(item.id) === String(play.gameId));
   const found = marketForPlay(game, play);
   if (!found) return null;
-  const best = postedBest(found.option, books, play.odds);
-  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal) || !isDraftKingsBook(best.book)) return null;
+  const best = postedBest(found.option, books);
+  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal) || !isDraftKingsBook(best.book)
+    || play.odds !== best.odds) return null;
   const edge = edgeOf(play);
   return {
     game, market: found.market, option: found.option, best,
@@ -447,23 +446,10 @@ export function chooseTeamCard(evaluations, games, books, request = {}) {
   const slateIds = new Set((games || []).filter(game => game && !game.inPlay).map(game => String(game.id)));
   const onSlate = (evaluations || []).filter(play => slateIds.has(String(play.gameId)));
   const marketOf = play => RESEARCH_MARKETS[play.mk] || play.mk;
-  let pool = onSlate;
-  if (request.market) {
-    const matched = pool.filter(play => marketOf(play) === request.market);
-    if (matched.length) pool = matched;
-  }
-  if (request.side) {
-    const matched = pool.filter(play => play.side === request.side);
-    if (matched.length) pool = matched;
-  }
-  if (request.line != null && Number.isFinite(Number(request.line))) {
-    const line = Number(request.line);
-    const matched = pool.filter(play => {
-      const point = Number(play.point);
-      return point === line || (request.market === 'spread' && point === -line);
-    });
-    if (matched.length) pool = matched;
-  }
+  const pool = onSlate.filter(play =>
+    (!request.market || marketOf(play) === request.market)
+    && (!request.side || play.side === request.side)
+    && (request.line == null || play.point === Number(request.line)));
   const isBet = play => play.verdict === 'good' || play.verdict === 'qualified';
   const bet = cardFromQuotes(quotesForPlays(researchRank(pool.filter(isBet)), games, books), false);
   if (bet) return bet;
@@ -472,7 +458,6 @@ export function chooseTeamCard(evaluations, games, books, request = {}) {
     const card = cardFromQuotes(quote, true);
     if (card) return card;
   }
-  if (pool !== onSlate) return chooseTeamCard(evaluations, games, books, {});
   return { related: [], lean: false, badge: '', note: '', probability: null, reason: '', playableText: '', stars: null };
 }
 
@@ -480,16 +465,14 @@ function requestedSideQuote(game, books, { market, side, line } = {}) {
   if (!game || !market) return null;
   const markets = (game.markets || []).filter(item => item.type === market);
   if (!markets.length) return null;
-  const numericLine = Number(line);
-  const exact = Number.isFinite(numericLine)
-    ? markets.find(item => (item.options || []).some(option => (!side || option.id === side)
-      && (Number(option.line) === numericLine || (market === 'spread' && Number(option.line) === -numericLine))))
-    : null;
-  const selectedMarket = exact || markets[0];
-  const option = (selectedMarket.options || []).find(item => item.id === side) || selectedMarket.options?.[0];
-  if (!option) return null;
-  const best = postedBest(option, books, Number(option.odds?.draftkings));
-  if (!best || !isDraftKingsBook(best.book)) return null;
+  const selection = markets.flatMap(market => (market.options || []).flatMap(option => {
+    if (side && option.id !== side) return [];
+    if (line != null && (option.line ?? market.line) !== Number(line)) return [];
+    const best = postedBest(option, books, option.odds?.draftkings ?? option.odds?.dk);
+    return isDraftKingsBook(best?.book) ? [{ market, option, best }] : [];
+  }))[0];
+  if (!selection) return null;
+  const { market: selectedMarket, option, best } = selection;
   const comparable = (books || []).filter(book => selectedMarket.options.every(item => Number.isFinite(Number(item.odds?.[book.id]))));
   const probability = liveConsensus(selectedMarket, option.id, comparable.length ? comparable : [best.book], game);
   const edge = Number.isFinite(probability) && Number.isFinite(best.decimal) ? probability - (1 / best.decimal) : null;
@@ -735,13 +718,12 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     const snap = await recordSlate({ games: slate, books });
     const ranked = chooseTeamCard(snap.evaluations, games, books, { market, side, line });
     const requested = requestedSideQuote(games?.[0], books, { market, side, line });
-    const rankedSide = ranked.related[0];
-    const sameSide = rankedSide && (!market || rankedSide.market?.type === market) && (!side || rankedSide.option?.id === side);
-    const choice = requested && !sameSide ? requested : ranked;
+    const choice = ranked.related.length || !requested ? ranked : requested;
     if (!choice.related.length) {
       return {
         title: 'Slate prices unavailable',
-        summary: `${config.label} has no DraftKings price for that matchup on the current slate.`,
+        summary: market ? `There is no DraftKings price for the requested ${market}${line == null ? '' : ` at ${line > 0 && market === 'spread' ? '+' : ''}${line}`} on this matchup.`
+          : `${config.label} has no DraftKings price for that matchup on the current slate.`,
         related: [],
         teamPick: true,
       };

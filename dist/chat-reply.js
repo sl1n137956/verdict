@@ -373,6 +373,23 @@ function fallbackReply(answer) {
 }
 
 export function buildConversationalReply({ answer = {}, entry = null, entries = [], context = null } = {}) {
+  if (answer.matchup) {
+    const game = answer.matchup;
+    const injuries = context ? injuryItems(context) : [];
+    const bullets = [
+      { head: 'Recent form', text: context ? formLine({ game }, context) : '' },
+      { head: 'Home and away', text: context ? homeRoadLine({ game }, context) : '' },
+      { head: 'Injuries', text: context ? injuryLine(context, injuries) : '' },
+    ].filter(point => point.text);
+    return {
+      lead: `${game.away.name} at ${game.home.name}`,
+      bullets,
+      close: bullets.length ? (game.inPlay ? 'In progress.' : whenLabel(game)) : 'Team form and injury details are unavailable for this matchup.',
+    };
+  }
+  if (['books', 'qualify', 'live'].includes(answer.replyFocus ?? answer.followUp) && answer.summary) {
+    return { lead: answer.title || 'Line check', close: answer.summary, more: answer.points ?? [] };
+  }
   const list = (entries?.length ? entries : entry ? [entry] : []).filter(item => item?.game && item?.market && item?.option);
   const primary = list[0] || null;
   if (!primary?.game?.away?.name || !primary?.game?.home?.name) return fallbackReply(answer);

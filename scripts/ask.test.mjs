@@ -144,6 +144,11 @@ test('a direct moneyline and spread return a Verdict card, and a missing team is
   assert.match(missingLine.summary, /\+4\.5|\-4\.5|4\.5/);
   assert.equal(missingLine.related.length, 1);
   assert.equal(missingLine.lean, true);
+  assert.match(missingLine.lineNotice, /isn.t posted/);
+
+  const exact = await model.teamPlay({games: [mavs], books, market: 'spread', side: 'away', line: -4.5});
+  assert.equal(exact.related.length, 0);
+  assert.match(exact.summary, /requested spread at -4.5/);
 
   const absent = await model.ask('lakers moneyline', { games: [mavs], books });
   assert.match(absent.summary, /not on today/i);
