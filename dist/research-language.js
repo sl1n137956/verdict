@@ -50,6 +50,9 @@ const TEAM_LISTS = {
     'Seattle|Mariners|SEA', 'St. Louis|Cardinals|STL|St Louis Cardinals,Saint Louis Cardinals,Cards',
     'Tampa Bay|Rays|TB|TBR', 'Texas|Rangers|TEX', 'Toronto|Blue Jays|TOR', 'Washington|Nationals|WSH|Nats',
   ],
+  ncaaf: [
+    'Texas|Longhorns|TEX', 'North Texas|Mean Green|UNT', 'Georgia|Bulldogs|UGA',
+  ],
   soccer: [
     '|Arsenal|ARS|Arsenal FC', '|Aston Villa|AVL|Villa', '|Bournemouth|BOU|AFC Bournemouth',
     '|Brighton and Hove Albion|BHA|Brighton,Brighton & Hove Albion', '|Chelsea|CHE|Chelsea FC',
@@ -332,7 +335,14 @@ export function interpretResearch(question, { games = [], books = [] } = {}) {
   const query = key(termMatches.question);
   const explicitSports = sportKeys(query);
   const intent = termMatches.terms.length > 0 || /\b(?:odds|price|prices|sportsbook|bet|bets|picks|fixture|matchup|playing|game|games|win|winner|vs|versus|against)\b/.test(query);
-  const entities = findTeams(termMatches.question, games, explicitSports, intent);
+  let entities = findTeams(termMatches.question, games, explicitSports, intent);
+  const matchup = /\b(?:vs|versus|against)\b/.test(query);
+  if (!explicitSports.length && matchup) {
+    const candidateSports = new Set(entities.teams.map(({ sport }) => sport));
+    const compatible = [...candidateSports].map(sport => findTeams(termMatches.question, games, [sport], intent))
+      .filter(result => !result.ambiguity && result.teams.length === 2);
+    if (compatible.length === 1) [entities] = compatible;
+  }
   const sports = [...new Set([...explicitSports, ...entities.teams.map(({ sport }) => sport)])];
   const teamOnly = !entities.ambiguity && entities.teams.length === 1
     && key(entities.question) === key(entities.teams[0].name)

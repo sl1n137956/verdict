@@ -206,20 +206,17 @@ export function teamsForAsk(question, games, sport) {
     return match ? { name: match[1], sport: match[2].toLowerCase() } : null;
   }).filter(Boolean);
   const named = [...read.teams, ...ambiguous];
-  const playing = named.filter(team => pool.some(game => teamSide(game, team.name)));
+  const playing = named.filter(team => pool.some(game => game.sport === team.sport && teamSide(game, team.name)));
+  const namedMatchup = read.teams.length === 2 && !read.ambiguity && /\b(?:vs|versus|against)\b/i.test(question);
   const unique = [];
-  for (const team of playing.length ? playing : named) {
+  for (const team of playing.length && !namedMatchup ? playing : named) {
     if (!unique.some(item => item.name === team.name && item.sport === team.sport)) unique.push(team);
   }
   return { teams: unique, playing: playing.length > 0, ambiguity: read.ambiguity };
 }
 
 function findGame(games, teams) {
-  const names = teams.map(team => team.name);
-  const hits = games.filter(game => names.every(name => teamSide(game, name)));
-  if (hits.length) return hits;
-  if (names.length === 1) return games.filter(game => teamSide(game, names[0]));
-  return [];
+  return games.filter(game => teams.every(team => team.sport === game.sport && teamSide(game, team.name)));
 }
 
 function optionLine(option) {

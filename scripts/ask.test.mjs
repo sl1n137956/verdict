@@ -333,3 +333,24 @@ test('wake and cash prefers the local 9 p.m.–9 a.m. window and can include day
   assert.match(extended.summary, /outside that window/);
   assert.equal(result.lean, true);
 });
+
+test('Texas and North Texas totals preserve the requested college matchup', async () => {
+  const games = [
+    { sport: 'mlb', home: { name: 'Texas Rangers' }, away: { name: 'Houston Astros' } },
+    { sport: 'ncaaf', home: { name: 'Georgia Bulldogs' }, away: { name: 'Alabama Crimson Tide' } },
+  ];
+  for (const [input, team] of [['texas', 'Texas Longhorns'], ['north texas', 'North Texas Mean Green']]) {
+    const question = `${input} vs georgia over 50.5`;
+    for (const slate of [[], games]) {
+      const parsed = interpretResearch(question, { games: slate });
+      assert.deepEqual(parsed.sports, ['ncaaf']);
+      assert.deepEqual(parsed.teams.map(item => item.name), [team, 'Georgia Bulldogs']);
+      assert.match(parsed.question, /over 50\.5$/);
+      const answer = await answerModelQuestion(parsed.question, { games: slate, books: [], loadPack: async () => null });
+      assert.match(answer.summary, new RegExp(team));
+      assert.match(answer.summary, /Georgia Bulldogs/);
+    }
+  }
+  const baseball = interpretResearch('Texas Rangers vs Houston Astros over 8.5', { games });
+  assert.deepEqual(baseball.sports, ['mlb']);
+});
