@@ -370,6 +370,8 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 @media (max-width: 560px) {
   .layout:has(> .content-research) {
     display:grid;
+    inset-block-end:0;
+    height:var(--research-viewport, auto);
     grid-template-columns:minmax(0, 1fr);
     grid-template-rows:minmax(0, 1fr) auto;
   }
@@ -377,7 +379,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
   .content-research .main-grid { padding:8px 10px; }
   .chat-empty, .chat-log { padding: 16px 12px 22px; }
   .chat-log:not(:empty) { gap: 17px; }
-  .chat-dock { padding: 8px 8px max(9px, env(safe-area-inset-bottom)); }
+  .chat-dock { padding: 8px 8px 9px; }
   .chat-composer { padding: 0; }
   .chat-outgoing, .chat-reply { padding: 9px 12px; }
   .chat-view { overflow: hidden; }
