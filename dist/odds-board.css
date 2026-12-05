@@ -209,7 +209,7 @@
   display: grid;
   width: clamp(3.375rem, 12vw, 4.375rem);
   aspect-ratio: 1;
-  padding: 9px;
+  padding: 7px;
   border-radius: 50%;
   background: conic-gradient(from -90deg, #168657 var(--chance), #d74959 0);
   box-shadow: 0 0 0 2px var(--card);
