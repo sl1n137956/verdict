@@ -427,6 +427,7 @@ select:focus{outline:none;border-color:rgba(86,101,166,.55);box-shadow:0 0 0 3px
 .scores-view { container: scores / inline-size; }
 .score-filters { display:flex; flex-wrap:wrap; margin-block:12px; }
 .score-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:12px; }
+.score-toolbar input[type="search"] { flex:1 1 14rem; width:100%; min-width:0; max-width:24rem; }
 .score-toolbar input { background:var(--inset); border:1px solid var(--line2); border-radius:8px; min-height:38px; padding:4px 8px; }
 .score-group { padding:0 14px; margin-block:12px; background:var(--card); }
 .score-group h2 { padding:12px 0; font-size:1rem; }

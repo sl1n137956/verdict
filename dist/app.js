@@ -795,7 +795,6 @@ function chatNote() {
 }
 
 const welcomeActions = [
-  { label: 'Today’s games', ask: 'Show today’s games' },
   { label: 'Play of the day', ask: 'Play of the day' },
   { label: 'Player props', ask: 'Best player prop' },
 ];
@@ -1863,7 +1862,7 @@ function modelPage() {
 
 const scoreLeagues = SPORTS.filter(({id}) => id !== 'mma' && id !== 'tennis');
 const scoresView = {
-  sport:'nba', live:true, day:calendarDay(Date.now(), 'America/New_York'), boards:new Map(), pending:new Set(), failures:new Set(),
+  sport:'nba', live:true, query:'', day:calendarDay(Date.now(), 'America/New_York'), boards:new Map(), pending:new Set(), failures:new Set(),
 };
 const scoreTime = new Intl.DateTimeFormat(undefined, {hour:'numeric', minute:'2-digit', timeZoneName:'short'});
 
@@ -1878,12 +1877,12 @@ function scoresDates() {
 }
 
 function scoresBody() {
-  const {sport, live, boards, pending, failures} = scoresView;
+  const {sport, live, query, boards, pending, failures} = scoresView;
   const {day, end} = scoresDates();
   const leagues = live ? scoreLeagues : scoreLeagues.filter(item => item.id === sport);
   const groups = leagues.map(league => {
     const data = boards.get(scoreKey(day, end, league.id));
-    const games = (data?.games ?? []).filter(game => !live || game.phase === 'live');
+    const games = (data?.games ?? []).filter(game => (!live || game.phase === 'live') && matchesTeamSearch(game, query));
     return {league, games};
   }).filter(group => group.games.length);
   const failed = leagues.some(league => failures.has(scoreKey(day, end, league.id)));
@@ -1900,7 +1899,7 @@ function scoresBody() {
           <span class="score-teams">${team(game,'away')}${team(game,'home')}</span>
           <span class="score-status is-${game.phase}">${e(game.phase === 'upcoming' ? scoreTime.format(Date.parse(game.startsAt)) : game.status || (game.phase === 'live' ? 'Live' : game.phase === 'final' ? 'Final' : 'Status unavailable'))}</span>
         </a><button type="button" class="button compact subtle score-ask" aria-label="${e(`Ask Verdict about ${game.away.name} at ${game.home.name}`)}" title="Ask Verdict" data-score-ask="${e(`Break down ${game.away.name} vs ${game.home.name}`)}">${icon('chat')}</button></article>`).join('')}</section>`).join('')}</section>`).join('')}
-    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : live ? 'No games in progress right now.' : 'No games in this seven-day window.'}</p>`}`;
+    ${groups.length ? '' : `<p class="panel notice" role="status">${loading ? 'Loading scores…' : failed ? 'Scores are unavailable for this view.' : query.trim() ? 'No teams match this search in the current view.' : live ? 'No games in progress right now.' : 'No games in this seven-day window.'}</p>`}`;
 }
 
 function scores() {
@@ -1910,7 +1909,9 @@ function scores() {
       <button type="button" class="chip" aria-pressed="${scoresView.live}" data-score-sport="live">Live</button>
       ${scoreLeagues.map(({id,label}) => `<button type="button" class="chip" data-score-sport="${id}" aria-pressed="${!scoresView.live && scoresView.sport === id}">${e(label)}</button>`).join('')}
     </div>
-    <div class="score-toolbar"><div class="score-date-controls"${scoresView.live ? ' hidden' : ''}><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
+    <div class="score-toolbar">
+      <input type="search" id="scores-team-search" aria-label="Search teams in Scores" placeholder="Search teams" maxlength="80" value="${e(scoresView.query)}">
+      <div class="score-date-controls"${scoresView.live ? ' hidden' : ''}><button type="button" class="button compact" data-score-shift="-1" aria-label="Previous scores window">‹</button>
       <label class="score-date-picker"><span class="score-range" id="score-range">${e(scoreRangeLabel())}</span><input type="date" id="score-day" aria-label="Start date" aria-describedby="score-range" value="${e(scoresView.day)}"></label>
       <button type="button" class="button compact" data-score-shift="1" aria-label="Next scores window">›</button>
     </div>
@@ -2198,7 +2199,11 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => {
   noteInteraction();
-if (event.target.id === 'odds-team-search') {
+  if (event.target.id === 'scores-team-search') {
+    scoresView.query = event.target.value;
+    $app.querySelector('#score-results').innerHTML = scoresBody();
+  }
+  if (event.target.id === 'odds-team-search') {
     state.oddsQuery = event.target.value.slice(0,80);
     clearTimeout(refreshOddsMatches.timer);
     refreshOddsMatches.timer = setTimeout(() => refreshOddsMatches(true), 95);
