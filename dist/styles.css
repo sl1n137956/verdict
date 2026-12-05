@@ -373,10 +373,8 @@ select:focus{outline:none;border-color:rgba(86,101,166,.55);box-shadow:0 0 0 3px
 .ledger-metrics > div { min-width:0; padding:.55rem .65rem; border:1px solid var(--line); border-radius:10px; background:var(--sidebar-surface); }
 .ledger-metrics dt { color:var(--mut); font-size:.72rem; }
 .ledger-metrics dd { margin:1px 0 0; font-weight:700; font-size:1rem; font-variant-numeric:tabular-nums; }
-.ledger-day.is-up { border-inline-start:3px solid var(--positive); }
 .ledger-day.is-up, .ledger-play.model-won { background:var(--positive-soft); border-color:rgba(110,231,183,.34); }
-.ledger-day.is-down { background:var(--inset); border-color:var(--line2); border-inline-start:3px solid var(--negative); }
-.ledger-play.model-lost { background:var(--negative-soft); border-color:rgba(253,164,169,.34); }
+.ledger-day.is-down, .ledger-play.model-lost { background:var(--negative-soft); border-color:rgba(253,164,169,.34); }
 .ledger-day.is-open, button.ledger-day:hover { border-color:var(--acc-hi); }
 .ledger-record.model-won, .ledger-metrics .model-won, .ledger-play dd.model-won,
 .ledger-day.is-up .ledger-units, .ledger-metrics .is-up dd, .model-panel dd.is-up { color:var(--positive); }
