@@ -147,7 +147,7 @@ function formClause(team, gameName) {
   const losses = recent.filter(game => game.result === 'L').length;
   const ties = recent.filter(game => game.result === 'T').length;
   const record = ties ? `${wins}–${losses}–${ties}` : `${wins}–${losses}`;
-  const name = shortTeam(team?.shortName || team?.name || gameName);
+  const name = shortTeam(gameName || team?.name || team?.shortName);
   if (recent.length === 1) {
     const verb = recent[0].result === 'W' ? 'won' : recent[0].result === 'L' ? 'lost' : 'tied';
     return `${name} ${verb} their last game`;

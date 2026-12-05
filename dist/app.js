@@ -1,5 +1,5 @@
 import { matchesTeamSearch, updateQuoteMoves, pricesMoved } from './odds-board-tools.js';
-import { loadOddsPreferences, saveOddsPreferences, orderPinnedSports } from './odds-preferences.js';
+import { loadOddsPreferences, saveOddsPreferences } from './odds-preferences.js';
 import { slateDecisions } from './model-board-plays.js';
 import { readComparison, comparisonRows, comparisonCsv, renderComparison, renderStarPerformance } from './model-comparison.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
@@ -40,7 +40,6 @@ const iconPaths = {
   chat: '<path d="M20 11a7 7 0 0 1-7 7H7l-4 3V11a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7Z"/><path d="M8 9h7m-7 4h5"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
   refresh: '<path d="M20 4v5h-5m5 0a8 8 0 1 0 .2 5"/>',
-  star: '<path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5L12 2Z"/>',
   ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Z"/><path d="M15 6v3m0 3v1m0 3v2"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
   photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1"/><path d="m5 17 5-5 3 3 3-4 4 5"/>',
@@ -279,22 +278,10 @@ function oddsRefreshPending() {
     || slateSports().some(sport => state.loading.has(sport) || state.scheduleLoading.has(sport));
 }
 
-function sportFilters(sportsbook = false) {
-  const selected = sportsbook ? state.oddsSport : state.sport;
-  const sports = sportsbook ? [{ id: 'all', label: 'All sports' }, ...orderPinnedSports(SPORTS, state.pins)] : SPORTS;
-  return `<div class="chips sport-filters" aria-label="Filter by sport">${sports.map(({ id, label }) => {
-    const pinned = sportsbook && state.pins.includes(id);
-    return `<button type="button" class="chip ${selected === id ? 'active' : ''}" aria-pressed="${selected === id}" data-sport="${e(id)}">${icon(sportsIcons[id])}${e(label)}${pinned ? '<span class="sport-pin-mark" aria-hidden="true">★</span><span class="chat-sr-only">, pinned</span>' : ''}</button>`;
-  }).join('')}</div>`;
-}
-
-function pinSportsMenu() {
-  const wasOpen = $app.querySelector('.odds-pins')?.open;
-  return `<details class="odds-pins"${wasOpen ? ' open' : ''}>
-    <summary class="chip">${icon('star')} Pin sports</summary>
-    <div class="odds-pin-options">${SPORTS.map(({id,label}) =>
-      `<label><input type="checkbox" data-sport-pin="${e(id)}"${state.pins.includes(id) ? ' checked' : ''}> ${e(label)}</label>`).join('')}</div>
-  </details>`;
+function sportFilters() {
+  const sports = [{ id: 'all', label: 'All sports' }, ...SPORTS];
+  return `<div class="chips sport-filters" aria-label="Filter by sport">${sports.map(({ id, label }) =>
+    `<button type="button" class="chip" aria-pressed="${state.oddsSport === id}" data-sport="${e(id)}">${icon(sportsIcons[id])}${e(label)}</button>`).join('')}</div>`;
 }
 
 function matchLabel(game) {
@@ -638,7 +625,7 @@ function oddsWindowMenu() {
 
 function odds() {
   return `${pageTitle('Odds board', 'Sportsbook odds')}
-    <div class="odds-toolbar"><div class="odds-toolbar-options">${oddsWindowMenu()}${pinSportsMenu()}</div>${sportFilters(true)}</div>
+    <div class="odds-toolbar"><div class="odds-toolbar-options">${oddsWindowMenu()}</div>${sportFilters()}</div>
     ${feedStatus(slateSports())}
     <div class="odds-search-tools"><label><span class="chat-sr-only">Search teams</span><input type="search" id="odds-team-search" maxlength="80" value="${e(state.oddsQuery)}" placeholder="Search teams"></label>
       <label class="odds-window"><span>Sort</span><select id="odds-sort"><option value="start"${state.oddsSort === 'start' ? ' selected' : ''}>Start time</option><option value="edge"${state.oddsSort === 'edge' ? ' selected' : ''}>Model edge</option></select></label></div>
@@ -2035,8 +2022,6 @@ function showAbout() {
 }
 
 document.addEventListener('click', (event) => {
-  const pinMenu = $app.querySelector('.odds-pins[open]');
-  if (pinMenu && !pinMenu.contains(event.target)) pinMenu.open = false;
   if (event.target === $dialog) {
     $dialog.close();
     return;
@@ -2213,15 +2198,7 @@ document.addEventListener('change', event => {
 });
 
 document.addEventListener('change', async (event) => {
-  const pin = event.target.dataset?.sportPin;
-  if (pin && allSports.includes(pin)) {
-    state.pins = event.target.checked ? [...new Set([...state.pins, pin])] : state.pins.filter(id => id !== pin);
-    saveOddsPreferences(state);
-    render();
-    $app.querySelector(`[data-sport-pin="${CSS.escape(pin)}"]`)?.focus({preventScroll:true});
-    return;
-  }
-if (event.target.id === 'odds-sort') {
+  if (event.target.id === 'odds-sort') {
     state.oddsSort = event.target.value === 'edge' ? 'edge' : 'start';
     refreshOddsMatches();
     return;
