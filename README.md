@@ -141,6 +141,33 @@ The verified command scores the 24-hour seed against logistic regression on game
 
 The DraftKings report keeps a game only when both moneyline sides were captured at least 60 minutes before tip. The vig is removed from those two prices. A small sample cannot show a pricing edge.
 
+## Paper check
+
+This check does not place a bet and does not promise a profit. It compares a saved forecast with the price that was on the board before tip, then writes a paper log.
+
+The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v1`). The buffer is 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
+
+Each game is judged once. The decision is the latest saved snapshot that is still at least 60 minutes before the listed tip. A quote or a forecast captured after that time is not used. The last quote before tip is stored as a closing price so a later look can see the move. It is not part of the decision. Extra snapshots of the same game do not add extra scored games.
+
+DraftKings needs both moneyline sides from the same snapshot. Each American price becomes a probability, and each side is divided by the sum. That no-vig number is a benchmark. The payout is the posted American price, and no extra fee is added. The saved DraftKings rows have no size and no settlement text, so a paper bet there stays ungraded.
+
+Kalshi uses the buy ask. If 100 contracts is more than the best ask's size, the check walks the saved book and uses the size-weighted average price. The saved quotes store the best bid, the best ask, and those sizes. They do not store the rest of the book. A stake that fits at the best ask can be priced. A larger stake cannot. When the saved series says `quadratic` or `quadratic_with_maker_fees`, the taker fee is the July 7, 2026 schedule: round up to the next cent of multiplier × 0.07 × contracts × price × (1 − price). Buying the ask takes liquidity, so the maker rate is not used. Sources: [Kalshi fee schedule](https://kalshi.com/docs/kalshi-fee-schedule.pdf) and the [series fee_type field](https://docs.kalshi.com/api-reference/market/get-series). The saved rows mark overtime as `series`, which is not an explicit rule, and they do not say what happens if the game is postponed. Those rows stay ungraded.
+
+Polymarket US uses the same ask and the same book walk. The standard fee is coefficient × contracts × price × (1 − price), rounded to the nearest cent. Source: [Polymarket US fees](https://docs.polymarket.us/fees.md). That schedule sets the coefficient by channel and trailing volume. API trades use 0.0695, with a rebate from November 21, 2026. The saved quote stores a coefficient and does not store the channel or the tier, so the fee is unknown and the row stays ungraded. Overtime is marked explicit. Postponement handling is not in the saved quote, so the row stays ungraded for that too. Polymarket outside the US is not used.
+
+Bands are wide. Each band shows the games, the average forecast, the share that won, and a Wilson range. A band with fewer than 30 games is marked insufficient. Pick-engine Elo, the 24-hour seed, and logistic regression are scored on the same verified games. Page Elo has its own count. The DraftKings no-vig price has its own count, and only where both sides were saved from one snapshot. A correction is fit only on earlier verified games and applied to later ones. Until there are 200 earlier verified games, there is not enough evidence to learn a correction, and the reported probabilities stay the raw model outputs.
+
+The blend is a weighted average of the pick-engine forecast and the DraftKings no-vig price. The weight is chosen on earlier weeks, frozen, and then used on the next week. Market-only stays in the comparison. If the blend does not beat the market on later games, the report says the model has not shown added value.
+
+Only verified games are scored. A final counts when this pipeline recorded the time it first saw the result. The 6-hour and 24-hour files use an assumed delay. This check does not score them.
+
+```sh
+python scripts/nba_calibration.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase5.py
+```
+
+The boosted tree is not in this check. The seeds, the live site Elo, and the odds collector are not changed.
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.
