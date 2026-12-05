@@ -5,8 +5,9 @@ Sources: the Verdict odds board (DraftKings and other sportsbooks), Kalshi
 order books, and Polymarket US order books from the public gateway.
 A missing price stays missing.
 This script never invents odds, sizes, scores, or game matches.
-Each slate game also gets a home-win probability from the live site Elo
-(scripts/live_elo_forecast.mjs). That step does not reimplement Elo.
+Each slate game also gets two home-win probabilities from the live site Elo
+(scripts/live_elo_forecast.mjs): the pick engine, which is the primary
+baseline, and the page ratings. That step does not reimplement Elo.
 If it fails, the error is logged and the prices and the first-seen finals
 ledger are still saved.
 
@@ -1288,7 +1289,9 @@ def render_report(report) -> str:
         lines.append(
             f"Live Elo forecasts: {forecasts.get('ok', 0)} saved, "
             f"{forecasts.get('missing', 0)} missing, "
-            f"{forecasts.get('eligible_pregame', 0)} at least 60 minutes before tip"
+            f"{forecasts.get('eligible_pregame', 0)} at least 60 minutes before tip. "
+            f"Primary baseline is {forecasts.get('primary_model', PICK_ENGINE_MODEL)} "
+            f"({forecasts.get('pick_engine', 0)} rows); page benchmark {forecasts.get('page', 0)} rows."
         )
     if report.get('board_games_outside_today_tomorrow'):
         lines.append('Board games outside today/tomorrow were not stored: '
@@ -1461,7 +1464,10 @@ def record_first_seen_finals(history: Path, capture: datetime, records: list) ->
     return added
 
 
-FORECAST_MODEL = 'verdict_live_elo'
+PICK_ENGINE_MODEL = 'verdict_live_elo_pick_engine'
+PAGE_MODEL = 'verdict_live_elo_page'
+FORECAST_MODELS = (PICK_ENGINE_MODEL, PAGE_MODEL)
+RUN_KINDS = {'manual', 'scheduled', 'cron'}
 
 
 def _finite_number(value):
@@ -1470,11 +1476,29 @@ def _finite_number(value):
     return value == value and value != float('inf') and value != float('-inf')
 
 
-def run_live_elo_model(games):
-    """Ask dist/model/specialists.js for one home-win probability per game.
+def forecast_provenance():
+    """Who started this process, and which checkout computed the forecast."""
+    kind = os.environ.get('FORECAST_RUN_KIND', '').strip().lower()
+    if kind not in RUN_KINDS:
+        kind = 'manual'
+    run_id = os.environ.get('GITHUB_RUN_ID', '').strip() or None
+    code_commit = os.environ.get('GITHUB_SHA', '').strip() or None
+    return {'run_kind': kind, 'run_id': run_id, 'code_commit': code_commit}
 
-    The Node script imports that module and the shipped hist_nba.json.
-    This function does not calculate Elo itself.
+
+def _season_arg(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float) and not value.is_integer():
+        return value
+    return int(value)
+
+
+def run_live_elo_model(games):
+    """Ask the live site for both Elo probabilities per game.
+
+    The Node script calls the site's preFeatures. This function does not
+    calculate Elo itself.
     """
     script = Path(__file__).resolve().parent / 'live_elo_forecast.mjs'
     payload = []
@@ -1499,19 +1523,25 @@ def run_live_elo_model(games):
         detail = completed.stderr.decode('utf-8', errors='replace').strip() or f'exit {completed.returncode}'
         raise RuntimeError(detail.splitlines()[-1][:500])
     parsed = json.loads(completed.stdout.decode('utf-8'))
-    if parsed.get('model_name') != FORECAST_MODEL:
-        raise RuntimeError('forecast script returned an unexpected model name')
-    if not isinstance(parsed.get('model_version'), str) or not parsed['model_version']:
-        raise RuntimeError('forecast script returned no model version')
+    if parsed.get('primary_model') != PICK_ENGINE_MODEL:
+        raise RuntimeError('forecast script did not name the pick engine as the primary model')
     rows = parsed.get('rows')
     if not isinstance(rows, list):
         raise RuntimeError('forecast script returned no rows')
-    return parsed['model_version'], rows
+    return rows
 
 
-def forecast_record(game, capture, result, model_version):
+def forecast_record(game, capture, result, provenance=None):
     """One forecast row. A missing model result stays null. It is never filled in."""
     result = result or {}
+    name = result.get('model_name')
+    if name not in FORECAST_MODELS:
+        raise RuntimeError(f'forecast row has an unexpected model name: {name}')
+    version = result.get('model_version')
+    if not isinstance(version, str) or not version:
+        raise RuntimeError(f'{name} forecast row has no model version')
+    if 'season_arg' not in result:
+        raise RuntimeError(f'{name} forecast row has no season_arg')
     start = game.get('start')
     if isinstance(start, datetime):
         minutes = minutes_to_start(start, capture)
@@ -1520,6 +1550,7 @@ def forecast_record(game, capture, result, model_version):
         minutes = None
         scheduled = None
     ok = result.get('status') == 'ok' and _finite_number(result.get('home_win_prob'))
+    origin = provenance or forecast_provenance()
     return {
         'sport': 'nba',
         'game_id': game.get('game_id'),
@@ -1529,8 +1560,12 @@ def forecast_record(game, capture, result, model_version):
         # Only rows at least 60 minutes before tip qualify for a later comparison.
         # Closer snapshots are kept.
         'eligible_pregame': minutes is not None and minutes >= 60,
-        'model_name': FORECAST_MODEL,
-        'model_version': model_version,
+        'model_name': name,
+        'model_version': version,
+        'season_arg': _season_arg(result.get('season_arg')),
+        'run_kind': origin['run_kind'],
+        'run_id': origin['run_id'],
+        'code_commit': origin['code_commit'],
         'home_win_prob': result.get('home_win_prob') if ok else None,
         'status': 'ok' if ok else 'missing',
         'reason': None if ok else (result.get('reason') or 'model produced no forecast'),
@@ -1562,28 +1597,44 @@ def forecast_summary(rows):
         'ok': sum(row.get('status') == 'ok' for row in rows),
         'missing': sum(row.get('status') == 'missing' for row in rows),
         'eligible_pregame': sum(bool(row.get('eligible_pregame')) for row in rows),
+        'pick_engine': sum(row.get('model_name') == PICK_ENGINE_MODEL for row in rows),
+        'page': sum(row.get('model_name') == PAGE_MODEL for row in rows),
+        'primary_model': PICK_ENGINE_MODEL,
     }
 
 
-def record_live_elo_forecasts(history, slate, errors, runner=None, clock=None):
-    """Write one forecast per slate game. Never raises.
+def _paired_forecasts(slate, results):
+    if not isinstance(results, list) or len(results) != len(slate) * 2:
+        got = len(results) if isinstance(results, list) else 'none'
+        raise RuntimeError(f'forecast script returned {got} rows for {len(slate)} games')
+    paired = []
+    for index, game in enumerate(slate):
+        engine = results[index * 2]
+        page = results[index * 2 + 1]
+        if engine.get('game_id') != game.get('game_id') or page.get('game_id') != game.get('game_id'):
+            raise RuntimeError(f'forecast rows are not paired to {game.get("game_id")}')
+        if engine.get('model_name') != PICK_ENGINE_MODEL or page.get('model_name') != PAGE_MODEL:
+            raise RuntimeError(f'forecast pair for {game.get("game_id")} is not pick engine then page')
+        paired.append((game, engine))
+        paired.append((game, page))
+    return paired
 
-    A failure is appended to errors. Callers still save quotes and first-seen finals.
-    clock is the actual time the forecast is computed, not the listed tip.
+
+def record_live_elo_forecasts(history, slate, errors, runner=None, clock=None):
+    """Write two forecast rows per slate game. Never raises.
+
+    The pick-engine row is the primary baseline. The page row is the separate
+    benchmark. A failure is appended to errors. Callers still save quotes and
+    first-seen finals. clock is the actual time the forecast is computed.
     """
     if not slate:
         return []
     runner = runner or run_live_elo_model
     capture = clock or datetime.now(timezone.utc)
     try:
-        model_version, results = runner(slate)
-        if not isinstance(results, list) or len(results) != len(slate):
-            got = len(results) if isinstance(results, list) else 'none'
-            raise RuntimeError(f'forecast script returned {got} rows for {len(slate)} games')
-        rows = [
-            forecast_record(game, capture, result, model_version)
-            for game, result in zip(slate, results)
-        ]
+        paired = _paired_forecasts(slate, runner(slate))
+        provenance = forecast_provenance()
+        rows = [forecast_record(game, capture, result, provenance) for game, result in paired]
         write_forecasts(history, rows)
         return rows
     except Exception as exc:

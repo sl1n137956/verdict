@@ -2,7 +2,7 @@
 
 import { loadModelScoreboardResults, sameScheduledTeams } from '../matchup-context.js';
 import { liveBestPrice, liveConsensus } from '../live-analysis.js';
-import { quotesFromGame, evaluateSlate } from './pipeline.js';
+import { quotesFromGame, evaluateSlate, specialistPackSeason } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
 import { starsFromEdge } from './strength.js';
 import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
@@ -171,7 +171,7 @@ async function loadPack(sports) {
   return {
     models: specialists.models,
     nfl: specialists.nfl_static,
-    season: specialists.nfl_static?.season || 2026,
+    season: specialistPackSeason(specialists),
     states,
   };
 }

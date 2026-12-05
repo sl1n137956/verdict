@@ -6,6 +6,14 @@ on:
         description: 'Optional ISO time for a past DraftKings snapshot (The Odds API). Leave empty for a live snapshot.'
         required: false
         type: string
+      run_kind:
+        description: 'manual when you click Run workflow on any branch. The Cloudflare timer sends scheduled. GitHub cron sets cron itself.'
+        required: false
+        default: manual
+        type: choice
+        options:
+          - manual
+          - scheduled
   schedule:
     - cron: '17,47 * * * *'
 permissions:
@@ -64,8 +72,12 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           HISTORY_TS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.history_timestamp || '' }}
+          # A dispatch uses the branch selected in the Actions UI. github.sha is that branch's commit.
+          FORECAST_RUN_KIND: ${{ github.event_name == 'schedule' && 'cron' || github.event.inputs.run_kind || 'manual' }}
         run: |
           set -euo pipefail
+          echo "Odds snapshot uses ${{ github.ref }} at ${{ github.sha }} and writes to odds-history."
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           STAGE="${RUNNER_TEMP}/odds-history"
           rm -rf "$STAGE"
           if git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then

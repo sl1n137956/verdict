@@ -2,8 +2,10 @@
 
 import io
 import json
+import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -313,6 +315,7 @@ class ReportTest(unittest.TestCase):
         }
         saved = odds.render_report({**base, 'live_elo_forecasts': {'ok': 2, 'missing': 1, 'eligible_pregame': 2}})
         self.assertIn('Live Elo forecasts: 2 saved, 1 missing, 2 at least 60 minutes before tip', saved)
+        self.assertIn('verdict_live_elo_pick_engine', saved)
         failed = odds.render_report({**base, 'live_elo_forecasts': {
             'ok': 0, 'missing': 0, 'eligible_pregame': 0,
             'error': 'Live Elo forecast: RuntimeError: node missing',
@@ -347,19 +350,27 @@ class LiveEloForecastTest(unittest.TestCase):
         )
         prob = 0.5829147736625512
 
-        def runner(games):
-            self.assertEqual([game['game_id'] for game in games], [early['game_id'], late['game_id']])
-            return 'version-under-test', [
+        def pair(game_id, status, probability, reason=None):
+            return [
                 {
-                    'status': 'ok', 'reason': None, 'home_win_prob': prob,
-                    'home_abbr': 'DET', 'away_abbr': 'BOS',
-                    'home_elo': 1600.25, 'away_elo': 1510.5, 'home_court': 100,
+                    'game_id': game_id, 'model_name': 'verdict_live_elo_pick_engine',
+                    'model_version': 'engine+engine_season_rule=specialist_passes_nfl_season_v1',
+                    'season_arg': 2026, 'status': status, 'reason': reason, 'home_win_prob': probability,
+                    'home_abbr': 'DET', 'away_abbr': 'BOS', 'home_elo': 1600.25, 'away_elo': 1510.5, 'home_court': 100,
                 },
                 {
-                    'status': 'missing', 'reason': 'history has no Elo rating for one of these teams',
-                    'home_win_prob': 0.5, 'home_elo': 1500, 'away_elo': 1500, 'home_court': 100,
+                    'game_id': game_id, 'model_name': 'verdict_live_elo_page',
+                    'model_version': 'page+page_season_rule=matchup_strength_stored_season_v1',
+                    'season_arg': 2027, 'status': status, 'reason': reason, 'home_win_prob': probability,
+                    'home_abbr': 'DET', 'away_abbr': 'BOS', 'home_elo': 1600.25, 'away_elo': 1510.5, 'home_court': 100,
                 },
             ]
+
+        def runner(games):
+            self.assertEqual([game['game_id'] for game in games], [early['game_id'], late['game_id']])
+            return pair(early['game_id'], 'ok', prob) + pair(
+                late['game_id'], 'missing', 0.5, 'history has no Elo rating for one of these teams',
+            )
 
         with tempfile.TemporaryDirectory() as tmp:
             history = Path(tmp)
@@ -370,27 +381,42 @@ class LiveEloForecastTest(unittest.TestCase):
             self.assertEqual(rows[0]['home_win_prob'], prob)
             self.assertEqual(rows[0]['minutes_to_start'], 60)
             self.assertTrue(rows[0]['eligible_pregame'])
-            self.assertEqual(rows[0]['model_name'], 'verdict_live_elo')
+            self.assertEqual(rows[0]['model_name'], 'verdict_live_elo_pick_engine')
+            self.assertEqual(rows[1]['model_name'], 'verdict_live_elo_page')
+            self.assertEqual(rows[0]['season_arg'], 2026)
+            self.assertEqual(rows[1]['season_arg'], 2027)
+            self.assertEqual(rows[0]['run_kind'], 'manual')
+            self.assertIsNone(rows[0]['run_id'])
+            self.assertIsNone(rows[0]['code_commit'])
+            self.assertIn('engine_season_rule=specialist_passes_nfl_season_v1', rows[0]['model_version'])
             self.assertEqual(rows[0]['forecast_captured_utc'], '2026-12-05T16:00:00Z')
             self.assertEqual(rows[0]['game_id'], early['game_id'])
             self.assertEqual(rows[0]['home_court'], 100)
-            self.assertEqual(rows[1]['status'], 'missing')
-            self.assertIsNone(rows[1]['home_win_prob'])
-            self.assertIsNone(rows[1]['home_elo'])
-            self.assertFalse(rows[1]['eligible_pregame'])
-            self.assertIn('no Elo rating', rows[1]['reason'])
+            late_engine = rows[2]
+            self.assertEqual(late_engine['status'], 'missing')
+            self.assertIsNone(late_engine['home_win_prob'])
+            self.assertIsNone(late_engine['home_elo'])
+            self.assertFalse(late_engine['eligible_pregame'])
+            self.assertIn('no Elo rating', late_engine['reason'])
+            self.assertEqual(late_engine['season_arg'], 2026)
             saved = odds.read_jsonl_gz(history / 'odds/nba/forecasts/2026-12-05.jsonl.gz')
             self.assertEqual(saved[0]['home_win_prob'], prob)
-            self.assertIsNone(saved[1]['home_win_prob'])
-            self.assertEqual(len(saved), 2)
+            self.assertIsNone(saved[2]['home_win_prob'])
+            self.assertEqual(len(saved), 4)
 
     def test_non_finite_probability_is_not_stored(self):
         capture = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
         game = slate_game()
-        row = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': float('nan')}, 'v')
+        base = {
+            'model_name': 'verdict_live_elo_pick_engine',
+            'model_version': 'engine+engine_season_rule=specialist_passes_nfl_season_v1',
+            'season_arg': 2026,
+        }
+        row = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': float('nan'), **base})
         self.assertEqual(row['status'], 'missing')
         self.assertIsNone(row['home_win_prob'])
-        flagged = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': True}, 'v')
+        self.assertEqual(row['season_arg'], 2026)
+        flagged = odds.forecast_record(game, capture, {'status': 'ok', 'home_win_prob': True, **base})
         self.assertIsNone(flagged['home_win_prob'])
 
     def test_forecast_failure_leaves_first_seen_and_quotes_alone(self):
@@ -445,37 +471,83 @@ class LiveEloForecastTest(unittest.TestCase):
                 Path(tmp), [celtics, warriors, neutral, unknown], errors, clock=capture,
             )
         self.assertEqual(errors, [])
-        self.assertEqual(len(rows), 4)
-        by_id = {row['game_id']: row for row in rows}
-        home = by_id[celtics['game_id']]
-        self.assertEqual(home['status'], 'ok')
-        self.assertEqual(home['model_name'], 'verdict_live_elo')
-        self.assertIsNone(home['reason'])
-        self.assertEqual(home['away_abbr'], 'BOS')
-        self.assertEqual(home['home_abbr'], 'DET')
-        self.assertEqual(home['home_court'], 100)
-        self.assertGreater(home['home_win_prob'], 0)
-        self.assertLess(home['home_win_prob'], 1)
-        self.assertTrue(home['eligible_pregame'])
-        self.assertIn('+specialists:', home['model_version'])
-        self.assertIn('+hist:', home['model_version'])
-        self.assertIn('+ratings:', home['model_version'])
-        jazz = by_id[warriors['game_id']]
+        self.assertEqual(len(rows), 8)
+        by_key = {(row['game_id'], row['model_name']): row for row in rows}
+        engine = by_key[(celtics['game_id'], 'verdict_live_elo_pick_engine')]
+        page = by_key[(celtics['game_id'], 'verdict_live_elo_page')]
+        self.assertEqual(engine['status'], 'ok')
+        self.assertEqual(page['status'], 'ok')
+        self.assertIsNone(engine['reason'])
+        self.assertEqual(engine['away_abbr'], 'BOS')
+        self.assertEqual(engine['home_abbr'], 'DET')
+        self.assertEqual(page['home_abbr'], 'DET')
+        self.assertEqual(page['home_court'], 100)
+        self.assertGreater(engine['home_win_prob'], 0)
+        self.assertLess(engine['home_win_prob'], 1)
+        self.assertGreater(page['home_win_prob'], 0)
+        self.assertLess(page['home_win_prob'], 1)
+        self.assertNotEqual(engine['home_win_prob'], page['home_win_prob'])
+        self.assertNotEqual(engine['season_arg'], page['season_arg'])
+        self.assertTrue(engine['eligible_pregame'])
+        self.assertIn('engine_season_rule=specialist_passes_nfl_season_v1', engine['model_version'])
+        self.assertIn('page_season_rule=matchup_strength_stored_season_v1', page['model_version'])
+        self.assertIn('+specialists:', engine['model_version'])
+        self.assertIn('+hist:', engine['model_version'])
+        self.assertIn('+ratings:', engine['model_version'])
+        self.assertEqual(engine['run_kind'], 'manual')
+        self.assertEqual(engine['game_id'], celtics['game_id'])
+        self.assertEqual(engine['forecast_captured_utc'], '2026-12-05T16:00:00Z')
+        jazz = by_key[(warriors['game_id'], 'verdict_live_elo_page')]
         self.assertEqual(jazz['status'], 'ok')
         self.assertEqual(jazz['away_abbr'], 'GS')
         self.assertEqual(jazz['home_abbr'], 'UTAH')
         self.assertEqual(jazz['home_court'], 100)
-        courtless = by_id[neutral['game_id']]
+        courtless = by_key[(neutral['game_id'], 'verdict_live_elo_page')]
         self.assertEqual(courtless['status'], 'ok')
         self.assertEqual(courtless['home_court'], 0)
         self.assertTrue(courtless['neutral'])
-        self.assertNotEqual(courtless['home_win_prob'], home['home_win_prob'])
-        gap = by_id[unknown['game_id']]
+        self.assertNotEqual(courtless['home_win_prob'], page['home_win_prob'])
+        gap = by_key[(unknown['game_id'], 'verdict_live_elo_pick_engine')]
+        page_gap = by_key[(unknown['game_id'], 'verdict_live_elo_page')]
         self.assertEqual(gap['status'], 'missing')
+        self.assertEqual(page_gap['status'], 'missing')
         self.assertIsNone(gap['home_win_prob'])
+        self.assertIsNone(page_gap['home_win_prob'])
         self.assertIsNone(gap['home_elo'])
         self.assertTrue(gap['reason'])
+        self.assertIsNotNone(gap['season_arg'])
         self.assertTrue(gap['eligible_pregame'])
+
+    def test_run_provenance_comes_from_the_workflow_environment(self):
+        capture = datetime(2026, 12, 5, 16, 0, tzinfo=timezone.utc)
+        game = slate_game()
+        result = {
+            'game_id': game['game_id'],
+            'model_name': 'verdict_live_elo_pick_engine',
+            'model_version': 'engine+engine_season_rule=specialist_passes_nfl_season_v1',
+            'season_arg': 2026,
+            'status': 'ok',
+            'home_win_prob': 0.5,
+        }
+        env = {'FORECAST_RUN_KIND': 'cron', 'GITHUB_RUN_ID': '47513469931', 'GITHUB_SHA': 'abc123'}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, env, clear=False):
+            rows = odds.record_live_elo_forecasts(Path(tmp), [game], [], runner=lambda games: [
+                result,
+                {**result, 'model_name': 'verdict_live_elo_page', 'model_version': 'page+page_season_rule=matchup_strength_stored_season_v1', 'season_arg': 2027},
+            ], clock=capture)
+        self.assertEqual(rows[0]['run_kind'], 'cron')
+        self.assertEqual(rows[0]['run_id'], '47513469931')
+        self.assertEqual(rows[0]['code_commit'], 'abc123')
+        self.assertEqual(rows[1]['run_kind'], 'cron')
+        self.assertEqual(rows[1]['code_commit'], 'abc123')
+
+    def test_odds_workflow_dispatch_writes_the_selected_branch_to_odds_history(self):
+        text = (Path(__file__).resolve().parents[1] / '.github/workflows/record-model-comparison.yml').read_text(encoding='utf-8')
+        self.assertIn('workflow_dispatch:', text)
+        self.assertIn('ref: ${{ github.sha }}', text)
+        self.assertIn('push origin HEAD:odds-history', text)
+        self.assertIn('FORECAST_RUN_KIND:', text)
+        self.assertIn('run_kind:', text)
 
 
 if __name__ == '__main__':

@@ -1,31 +1,24 @@
 /**
- * Home-win probabilities from Verdict's live NBA Elo.
+ * Two home-win probabilities from Verdict's live NBA Elo, per game.
  *
- * This runs the site code. It does not reimplement Elo.
+ * This runs the site code. It does not reimplement Elo, and it does not
+ * change the season the pick engine passes to preFeatures.
  *
- * The page builds ratings in dist/model/store.js historyFor('nba'):
- *   seedHistoryAsync('nba', hist_nba.json)
- * and shows them with matchupStrength (dist/model/pipeline.js). That call
- * reads each team's pregame rating with eloPre(state, team, state.ls[team]).
- * Season regression (keep 2/3 of the gap to 1500) already happened inside
- * addGame when the history was replayed. Home court is state.H, which the
- * NBA settings in specialists.js set to 100, and 0 when the game is neutral.
+ * Both rows use seedHistoryAsync('nba', hist_nba.json), the seeding in
+ * dist/model/store.js historyFor('nba'), and preFeatures().elo_p from
+ * dist/model/specialists.js. Team objects match team() in dist/live-odds.js.
  *
- * The home-win probability is preFeatures(...).elo_p. That is the same
- * expression addGame uses for the expected home win: 1 / (1 + 10 ** (-eloDiff / 400)),
- * with home court included in the difference. preFeatures is called with the
- * season matchupStrength already used, so the probability is the one those
- * displayed ratings produce.
+ * verdict_live_elo_pick_engine is the primary baseline for betting decisions.
+ * Its season is specialistPreFeaturesSeason(pack), and pack.season is
+ * specialistPackSeason(specialists_v1.json). Those are the functions
+ * loadPack and specialistPass call. The marker on model_version is
+ * SPECIALIST_SEASON_RULE from pipeline.js. Bump that constant in the same
+ * edit that changes the season argument.
  *
- * The moneyline specialist is a different model. It also calls preFeatures,
- * but it passes pack.season from the NFL static file (2026 in specialists_v1.json).
- * The current NBA history is season 2027, so that extra argument pulls every
- * team toward 1500 again. The page does not show those ratings. This script
- * follows the ratings the page shows.
- *
- * Team objects match team() in dist/live-odds.js: { name, shortName: name, code }.
- * teamAbbr then resolves the name, which is how the page reaches GS, NO, NY,
- * SA, UTAH, and WSH.
+ * verdict_live_elo_page is the benchmark for the ratings the page shows.
+ * matchupStrength reads eloPre(state, team, state.ls[team]). preFeatures
+ * is called with that stored season. Home court is state.H (100, or 0 when
+ * the game is neutral).
  */
 
 import { createHash } from 'node:crypto';
@@ -34,13 +27,18 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { matchupStrength, preFeatures, seedHistoryAsync, teamAbbr } from '../dist/model/specialists.js';
+import { SPECIALIST_SEASON_RULE, specialistPackSeason, specialistPreFeaturesSeason } from '../dist/model/pipeline.js';
+import { eloPre, matchupStrength, preFeatures, seedHistoryAsync, teamAbbr } from '../dist/model/specialists.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const specialistsPath = path.join(root, 'dist/model/specialists.js');
+const specialistsJsonPath = path.join(root, 'dist/models/specialists_v1.json');
 const histPath = path.join(root, 'dist/models/hist_nba.json');
 
-export const MODEL_NAME = 'verdict_live_elo';
+export const PICK_ENGINE_MODEL = 'verdict_live_elo_pick_engine';
+export const PAGE_MODEL = 'verdict_live_elo_page';
+export const PAGE_SEASON_RULE = 'matchup_strength_stored_season_v1';
+export { SPECIALIST_SEASON_RULE };
 
 let cached = null;
 
@@ -80,11 +78,16 @@ function canonicalRatings(state) {
   return JSON.stringify({ K: state?.K, H: state?.H, R: ratings, ls: seasons });
 }
 
-export function modelVersion(state) {
+export function modelVersion(state, rule) {
   const specialists = sha256(readFileSync(specialistsPath));
   const hist = sha256(readFileSync(histPath));
   const ratings = sha256(Buffer.from(canonicalRatings(state)));
-  return `${modelFileCommit()}+specialists:${specialists}+hist:${hist}+ratings:${ratings}`;
+  return `${modelFileCommit()}+specialists:${specialists}+hist:${hist}+ratings:${ratings}+${rule}`;
+}
+
+/** Same season argument specialistPass passes to preFeatures. */
+export function pickEngineSeason(specialists) {
+  return specialistPreFeaturesSeason({ season: specialistPackSeason(specialists) });
 }
 
 /** Same shape as team() in dist/live-odds.js. */
@@ -115,10 +118,11 @@ function missingReason(state, game) {
   return 'model produced no forecast';
 }
 
-function blank(game, reason) {
+function blank(game, reason, seasonArg = null) {
   return {
     status: 'missing',
     reason,
+    season_arg: seasonArg ?? null,
     home_win_prob: null,
     home_abbr: null,
     away_abbr: null,
@@ -129,19 +133,43 @@ function blank(game, reason) {
   };
 }
 
+function featureDay(game) {
+  return Math.floor(Date.parse(game.startsAt) / 86400000);
+}
+
+function withProbability(game, features, extra) {
+  if (!Number.isFinite(features?.elo_p)) {
+    return {
+      ...blank(game, 'Elo probability was not a finite number', extra.season_arg),
+      home_abbr: extra.home_abbr ?? null,
+      away_abbr: extra.away_abbr ?? null,
+    };
+  }
+  return {
+    status: 'ok',
+    reason: null,
+    season_arg: extra.season_arg,
+    home_win_prob: features.elo_p,
+    home_abbr: extra.home_abbr,
+    away_abbr: extra.away_abbr,
+    home_elo: extra.home_elo,
+    away_elo: extra.away_elo,
+    home_court: extra.home_court,
+    neutral: extra.neutral,
+  };
+}
+
 /**
- * Home-win probability for one game.
- * Returns the raw elo_p from preFeatures. Does not round and does not fill a gap.
+ * Page benchmark. preFeatures is called with the season matchupStrength uses.
+ * Returns the raw elo_p. Does not round and does not fill a gap.
  */
-export function eloProbability(state, game) {
+export function pageProbability(state, game) {
   const shown = matchupStrength(state, 'nba', game);
   if (!shown) return blank(game, missingReason(state, game));
   const homeSeason = state.ls?.[shown.home];
   const awaySeason = state.ls?.[shown.away];
   let rated = state;
   if (homeSeason !== awaySeason) {
-    // preFeatures takes one season. Put the ratings matchupStrength already
-    // resolved into that call so elo_p still uses the page's formula.
     rated = {
       K: state.K,
       H: state.H,
@@ -150,54 +178,98 @@ export function eloProbability(state, game) {
       tm: state.tm,
     };
   }
-  const day = Math.floor(Date.parse(game.startsAt) / 86400000);
   const features = preFeatures(rated, {
     h: shown.home,
     a: shown.away,
-    day,
+    day: featureDay(game),
     season: homeSeason,
     neutral: game.neutral ? 1 : 0,
   });
-  if (!Number.isFinite(features.elo_p)) {
-    return {
-      ...blank(game, 'Elo probability was not a finite number'),
-      home_abbr: shown.home,
-      away_abbr: shown.away,
-    };
-  }
-  return {
-    status: 'ok',
-    reason: null,
-    home_win_prob: features.elo_p,
+  return withProbability(game, features, {
+    season_arg: homeSeason ?? null,
     home_abbr: shown.home,
     away_abbr: shown.away,
     home_elo: shown.homeElo,
     away_elo: shown.awayElo,
     home_court: shown.homeCourt,
     neutral: shown.neutral,
-  };
+  });
+}
+
+/**
+ * Pick-engine baseline. Same preFeatures call specialistPass makes, including
+ * its season argument. Ratings are eloPre at that season, which is what elo_p uses.
+ */
+export function pickEngineProbability(state, game, seasonArg) {
+  const home = teamAbbr('nba', game?.home);
+  const away = teamAbbr('nba', game?.away);
+  if (!home || !away) return blank(game, missingReason(state, game), seasonArg);
+  const neutral = game.neutral ? 1 : 0;
+  const features = preFeatures(state, {
+    h: home,
+    a: away,
+    day: featureDay(game),
+    season: seasonArg,
+    neutral,
+  });
+  const homeCourt = neutral ? 0 : Number(state.H);
+  return withProbability(game, features, {
+    season_arg: seasonArg,
+    home_abbr: home,
+    away_abbr: away,
+    home_elo: eloPre(state, home, seasonArg),
+    away_elo: eloPre(state, away, seasonArg),
+    home_court: Number.isFinite(homeCourt) ? homeCourt : 0,
+    neutral: Boolean(game.neutral),
+  });
 }
 
 export async function loadLiveElo() {
   if (!cached) {
     const hist = JSON.parse(readFileSync(histPath, 'utf8'));
+    const specialists = JSON.parse(readFileSync(specialistsJsonPath, 'utf8'));
     const state = await seedHistoryAsync('nba', hist, async () => {});
-    cached = { state, model_version: modelVersion(state) };
+    const engineSeason = pickEngineSeason(specialists);
+    cached = {
+      state,
+      specialists,
+      engineSeason,
+      engineVersion: modelVersion(state, `engine_season_rule=${SPECIALIST_SEASON_RULE}`),
+      pageVersion: modelVersion(state, `page_season_rule=${PAGE_SEASON_RULE}`),
+    };
   }
   return cached;
 }
 
+function forecastPair(state, game, versions) {
+  const id = game?.game_id ?? null;
+  const site = siteGame(game);
+  let engine;
+  let page;
+  try {
+    engine = pickEngineProbability(state, site, versions.engineSeason);
+  } catch (error) {
+    engine = blank(site, error?.message || String(error), versions.engineSeason);
+  }
+  try {
+    page = pageProbability(state, site);
+  } catch (error) {
+    page = blank(site, error?.message || String(error));
+  }
+  return [
+    { game_id: id, model_name: PICK_ENGINE_MODEL, model_version: versions.engineVersion, ...engine },
+    { game_id: id, model_name: PAGE_MODEL, model_version: versions.pageVersion, ...page },
+  ];
+}
+
 export async function forecastSlate(games) {
-  const { state, model_version: version } = await loadLiveElo();
-  const rows = (Array.isArray(games) ? games : []).map((game) => {
-    const id = game?.game_id ?? null;
-    try {
-      return { game_id: id, ...eloProbability(state, siteGame(game)) };
-    } catch (error) {
-      return { game_id: id, ...blank(siteGame(game), error?.message || String(error)) };
-    }
-  });
-  return { model_name: MODEL_NAME, model_version: version, rows };
+  const loaded = await loadLiveElo();
+  const rows = (Array.isArray(games) ? games : []).flatMap((game) => forecastPair(loaded.state, game, loaded));
+  return {
+    primary_model: PICK_ENGINE_MODEL,
+    engine_season_rule: SPECIALIST_SEASON_RULE,
+    rows,
+  };
 }
 
 async function readStdin() {

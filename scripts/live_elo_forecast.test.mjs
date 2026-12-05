@@ -3,11 +3,17 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { matchupStrength, preFeatures, seedHistory, seedHistoryAsync } from '../dist/model/specialists.js';
+import { SPECIALIST_SEASON_RULE, specialistPackSeason, specialistPreFeaturesSeason } from '../dist/model/pipeline.js';
+import { eloPre, matchupStrength, preFeatures, seedHistory, seedHistoryAsync } from '../dist/model/specialists.js';
 import {
-  eloProbability,
+  PICK_ENGINE_MODEL,
+  PAGE_MODEL,
+  PAGE_SEASON_RULE,
   forecastSlate,
   modelVersion,
+  pageProbability,
+  pickEngineProbability,
+  pickEngineSeason,
   siteGame,
   siteTeam,
 } from './live_elo_forecast.mjs';
@@ -53,6 +59,15 @@ function liveFeatures(state, game) {
   });
   return { shown, features };
 }
+
+test('pick-engine season is the function specialistPass calls', () => {
+  assert.equal(specialistPackSeason({ nfl_static: { season: 2031 } }), 2031);
+  assert.equal(specialistPackSeason({}), 2026);
+  assert.equal(specialistPreFeaturesSeason({ season: 2031 }), 2031);
+  assert.equal(specialistPreFeaturesSeason({ season: 0 }), 2026);
+  assert.equal(specialistPreFeaturesSeason({}), 2026);
+  assert.equal(SPECIALIST_SEASON_RULE, 'specialist_passes_nfl_season_v1');
+});
 
 test('seedHistoryAsync matches seedHistory on the shipped NBA file', async () => {
   const synced = seedHistory('nba', hist);
@@ -101,74 +116,85 @@ test('captured probability equals the ratings and elo_p the live page computes',
   assert.equal(state.K, 20);
   const games = SLATE.map(([away, home]) => input(away, home));
   const captured = await forecastSlate(games);
-  assert.equal(captured.model_name, 'verdict_live_elo');
-  assert.equal(captured.rows.length, games.length);
-  const specialists = createHash('sha256').update(readFileSync(specialistsPath)).digest('hex');
+  assert.equal(captured.primary_model, PICK_ENGINE_MODEL);
+  assert.equal(captured.engine_season_rule, SPECIALIST_SEASON_RULE);
+  assert.equal(captured.rows.length, games.length * 2);
+  const specialistsFile = JSON.parse(readFileSync(new URL('../dist/models/specialists_v1.json', import.meta.url), 'utf8'));
+  const engineSeason = pickEngineSeason(specialistsFile);
+  assert.equal(engineSeason, specialistPreFeaturesSeason({ season: specialistPackSeason(specialistsFile) }));
+  const specialistsHash = createHash('sha256').update(readFileSync(specialistsPath)).digest('hex');
   const histHash = createHash('sha256').update(readFileSync(histPath)).digest('hex');
-  assert.equal(captured.model_version, modelVersion(state));
-  assert.match(captured.model_version, new RegExp(`^[0-9a-f]{40}\\+specialists:${specialists}\\+hist:${histHash}\\+ratings:[0-9a-f]{64}$`));
+  const engineRule = `engine_season_rule=${SPECIALIST_SEASON_RULE}`;
+  const pageRule = `page_season_rule=${PAGE_SEASON_RULE}`;
+  assert.equal(modelVersion(state, engineRule).endsWith(engineRule), true);
+  assert.match(modelVersion(state, engineRule), new RegExp(`^[0-9a-f]{40}\\+specialists:${specialistsHash}\\+hist:${histHash}\\+ratings:[0-9a-f]{64}\\+${engineRule}$`));
+  const pipelineSource = readFileSync(new URL('../dist/model/pipeline.js', import.meta.url), 'utf8');
+  const storeSource = readFileSync(new URL('../dist/model/store.js', import.meta.url), 'utf8');
+  assert.match(pipelineSource, /season:\s*specialistPreFeaturesSeason\(pack\)/);
+  assert.match(storeSource, /season:\s*specialistPackSeason\(specialists\)/);
 
   const samples = [];
   for (let i = 0; i < games.length; i += 1) {
     const game = siteGame(games[i]);
     const { shown, features } = liveFeatures(state, game);
     const [, , awayAbbr, homeAbbr] = SLATE[i];
-    const row = captured.rows[i];
-    assert.equal(row.status, 'ok', games[i].game_id);
-    assert.equal(row.reason, null);
-    assert.equal(row.home_abbr, homeAbbr);
-    assert.equal(row.away_abbr, awayAbbr);
-    assert.equal(row.home_elo, shown.homeElo);
-    assert.equal(row.away_elo, shown.awayElo);
-    assert.equal(row.home_court, shown.homeCourt);
-    assert.equal(row.home_court, 100);
-    assert.equal(row.neutral, false);
-    assert.equal(row.home_win_prob, features.elo_p);
-    assert.equal(row.home_win_prob, eloProbability(state, game).home_win_prob);
-    assert.ok(row.home_win_prob > 0 && row.home_win_prob < 1);
-    const pulled = preFeatures(state, {
-      h: shown.home,
-      a: shown.away,
-      day: Math.floor(Date.parse(game.startsAt) / 86400000),
-      season: 2026,
-      neutral: 0,
+    const engine = captured.rows[i * 2];
+    const page = captured.rows[i * 2 + 1];
+    assert.equal(engine.model_name, PICK_ENGINE_MODEL);
+    assert.equal(page.model_name, PAGE_MODEL);
+    assert.equal(engine.model_version, modelVersion(state, engineRule));
+    assert.equal(page.model_version, modelVersion(state, pageRule));
+    assert.equal(engine.status, 'ok', games[i].game_id);
+    assert.equal(page.status, 'ok', games[i].game_id);
+    assert.equal(page.reason, null);
+    assert.equal(engine.reason, null);
+    assert.equal(page.home_abbr, homeAbbr);
+    assert.equal(page.away_abbr, awayAbbr);
+    assert.equal(page.home_elo, shown.homeElo);
+    assert.equal(page.away_elo, shown.awayElo);
+    assert.equal(page.home_court, 100);
+    assert.equal(page.season_arg, state.ls[shown.home]);
+    assert.equal(page.home_win_prob, features.elo_p);
+    assert.equal(page.home_win_prob, pageProbability(state, game).home_win_prob);
+    const day = Math.floor(Date.parse(game.startsAt) / 86400000);
+    const engineFeatures = preFeatures(state, {
+      h: shown.home, a: shown.away, day, season: engineSeason, neutral: 0,
     });
+    assert.equal(engine.season_arg, engineSeason);
+    assert.equal(engine.home_win_prob, engineFeatures.elo_p);
+    assert.equal(engine.home_win_prob, pickEngineProbability(state, game, engineSeason).home_win_prob);
+    assert.equal(engine.home_elo, eloPre(state, shown.home, engineSeason));
+    assert.equal(engine.away_elo, eloPre(state, shown.away, engineSeason));
+    assert.equal(engine.home_court, 100);
+    assert.ok(engine.home_win_prob > 0 && engine.home_win_prob < 1);
+    assert.ok(page.home_win_prob > 0 && page.home_win_prob < 1);
     const otherCourt = preFeatures({ ...state, H: 55 }, {
-      h: shown.home,
-      a: shown.away,
-      day: Math.floor(Date.parse(game.startsAt) / 86400000),
-      season: state.ls[shown.home],
-      neutral: 0,
+      h: shown.home, a: shown.away, day, season: state.ls[shown.home], neutral: 0,
     });
-    assert.notEqual(row.home_win_prob, otherCourt.elo_p);
+    assert.notEqual(page.home_win_prob, otherCourt.elo_p);
     samples.push({
       away: games[i].away,
       home: games[i].home,
-      away_abbr: row.away_abbr,
-      home_abbr: row.home_abbr,
-      away_elo: row.away_elo,
-      home_elo: row.home_elo,
-      home_court: row.home_court,
-      page_rounds_elos_to: [Math.round(row.away_elo), Math.round(row.home_elo)],
-      home_win_prob: row.home_win_prob,
-      season_used: state.ls[shown.home],
-      elo_p_if_nfl_season_2026_were_passed: pulled.elo_p,
+      page_elos: [Math.round(page.away_elo), Math.round(page.home_elo)],
+      page_season_arg: page.season_arg,
+      page_home_win_prob: page.home_win_prob,
+      engine_season_arg: engine.season_arg,
+      engine_home_win_prob: engine.home_win_prob,
     });
   }
-  // Printed for the parity note. The assertions above are the check.
   console.log(JSON.stringify(samples, null, 2));
 });
 
 test('a neutral site uses home court 0 and a different probability', async () => {
   const state = await seedHistoryAsync('nba', hist, async () => {});
   const game = siteGame(input('Boston Celtics', 'Detroit Pistons', { neutral: true }));
-  const row = eloProbability(state, game);
+  const row = pageProbability(state, game);
   const { shown, features } = liveFeatures(state, game);
   assert.equal(shown.neutral, true);
   assert.equal(shown.homeCourt, 0);
   assert.equal(row.home_court, 0);
   assert.equal(row.home_win_prob, features.elo_p);
-  const atHome = eloProbability(state, siteGame(input('Boston Celtics', 'Detroit Pistons')));
+  const atHome = pageProbability(state, siteGame(input('Boston Celtics', 'Detroit Pistons')));
   assert.equal(atHome.home_court, 100);
   assert.notEqual(row.home_win_prob, atHome.home_win_prob);
 });
@@ -178,15 +204,21 @@ test('an unknown team is missing and the probability stays empty', async () => {
     input('Boston Celtics', 'Globetrotters'),
     { game_id: 'nba:blank', away: '', home: 'Detroit Pistons', scheduled_start_utc: '2026-12-06T00:30:00Z' },
   ]);
-  assert.equal(captured.rows.length, 2);
+  assert.equal(captured.rows.length, 4);
   for (const row of captured.rows) {
     assert.equal(row.status, 'missing');
     assert.equal(row.home_win_prob, null);
     assert.equal(row.home_elo, null);
     assert.ok(row.reason);
+    assert.ok(row.model_version);
+    assert.ok('season_arg' in row);
   }
   assert.match(captured.rows[0].reason, /did not match/);
-  assert.match(captured.rows[1].reason, /missing a team name/);
+  assert.equal(captured.rows[0].model_name, PICK_ENGINE_MODEL);
+  assert.equal(captured.rows[0].season_arg, pickEngineSeason(JSON.parse(readFileSync(new URL('../dist/models/specialists_v1.json', import.meta.url), 'utf8'))));
+  assert.match(captured.rows[1].reason, /did not match/);
+  assert.equal(captured.rows[2].model_name, PICK_ENGINE_MODEL);
+  assert.match(captured.rows[2].reason, /missing a team name/);
 });
 
 test('teams already in different seasons still use the ratings the page shows', () => {
@@ -202,7 +234,7 @@ test('teams already in different seasons still use the ratings the page shows', 
   assert.equal(shown.homeElo, 1700);
   assert.equal(shown.awayElo, 1400);
   assert.equal(shown.homeCourt, 100);
-  const row = eloProbability(state, game);
+  const row = pageProbability(state, game);
   const aligned = {
     K: 20,
     H: 100,
