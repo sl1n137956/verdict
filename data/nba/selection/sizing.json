@@ -1,0 +1,13 @@
+{
+  "sizing_rule_version": "nba_live_trial_sizing_v1",
+  "active": false,
+  "places_bet": false,
+  "module_role": "inactive_shadow",
+  "bankroll": "10000",
+  "bankroll_note": "Config input for the inactive sizer. Not estimated from results.",
+  "flat_unit_fraction_of_bankroll": "0.0025",
+  "kelly_fraction": "0.25",
+  "pass_if_kelly_below_unit": true,
+  "daily_loss_cap_units": "3",
+  "note": "Inactive shadow sizing. Nothing in this file places a bet or changes the singles paper unit, the 2 percentage point rule, backtest v1, or the 30-minute close."
+}

@@ -193,6 +193,21 @@ python scripts/nba_backtest.py --history-dir /path/to/odds-history
 python scripts/test_nba_phase6.py
 ```
 
+## Paper bet selection
+
+Singles stay one flat paper unit, at most one per game, under the locked 2 percentage point rule. That is the only stake the singles backtest measures. This section does not place a bet, and it does not change backtest v1 or the 30-minute close.
+
+For a graded price, net profit on a win is W and net loss on a loss is L, per unit staked, after fees, at the stake the book can fill. Expected value at a probability p is p times W minus (1 minus p) times L. The break-even probability is L divided by W plus L. Both ends of the model range are logged. A row qualifies only when the low end is at least break-even plus 0.02. If the depth, the fee, or the settlement rule cannot be checked, the row is ungradable and has no expected value.
+
+A separate, inactive sizer can show a shadow stake. It is off. One flat unit in that shadow is 0.25 percent of a bankroll written in `data/nba/selection/sizing.json`. The shadow stake is the smaller of that unit and a quarter of the Kelly fraction at the low end of the range. If that Kelly cap is below one unit, the shadow row is a pass, reason `kelly_below_unit`. The day's shadow budget is 3 units of potential loss, including bets that are still open. A win does not put that budget back. Anything past the cap is a pass, reason `daily_cap`. None of this sends an order.
+
+Parlays and flex-style tickets are a different paper ledger. They are not in the singles closing value and they are not in the singles return. A two-leg ticket needs an exact price. Without that price the row is a pass, reason `no_exact_ticket`. The joint chance is P(A) times P(B given A), as a range. If that conditional range is not available, the row is a pass, reason `no_joint_range`. Same-game legs are not treated as independent unless that choice is explicit and labeled. Payout multiples in the tests are hypothetical. They are not a PrizePicks, Underdog, or sportsbook price.
+
+```sh
+python scripts/nba_selection.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase7.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.
