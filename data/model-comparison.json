@@ -1750,11 +1750,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T03:07:37.378Z",
-  "lastGradingAt": "2026-12-05T03:07:37.737Z",
+  "lastCaptureAt": "2026-12-05T03:37:38.635Z",
+  "lastGradingAt": "2026-12-05T03:37:38.955Z",
   "lastGradingRun": {
-    "at": "2026-12-05T03:07:37.737Z",
+    "at": "2026-12-05T03:37:38.955Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
