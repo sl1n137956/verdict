@@ -354,6 +354,8 @@ class PaperDecisions(unittest.TestCase):
         capture = start - timedelta(hours=2)
         sample = game('g1', start, 'det', 'bos')
         row = graded_ask(capture, start, 'home', '0.40')
+        # Two ask levels. The stake walks both. These prices are synthetic.
+        row['ask_levels'] = [['0.40', '60'], ['0.50', '50']]
         selection = cal.select_decision(start, [row], [], 60)
         grade = cal.grade_quote('kalshi', selection['quotes']['kalshi']['home'], rule['stake_contracts'])
         break_even = grade['break_even']
@@ -372,7 +374,14 @@ class PaperDecisions(unittest.TestCase):
             break_even - Decimal('0.03'), break_even + Decimal('0.03'), True, None,
         )
         self.assertEqual(candidate['action'], 'candidate')
+        self.assertEqual(candidate['paper_rule_version'], 'nba_moneyline_paper_v1')
         self.assertEqual(candidate['buffer'], '0.02')
+        self.assertEqual(candidate['stake_contracts'], '100')
+        self.assertEqual(
+            Decimal(candidate['probability_low']) - Decimal(candidate['break_even']),
+            Decimal('0.02'),
+        )
+        self.assertEqual(Decimal(candidate['vwap']), Decimal('0.44'))
         self.assertEqual(short['action'], 'pass')
         self.assertIn('failed_edge_check', short['reasons'])
         self.assertIn('the low end does not clear break-even by the buffer', short['details'])
@@ -396,9 +405,16 @@ class PaperDecisions(unittest.TestCase):
         self.assertEqual(passed['action'], 'pass')
 
         thin = graded_ask(capture, start, 'home', '0.40', size='10')
+        self.assertNotIn('ask_levels', thin)
         thin_grade = cal.grade_quote('kalshi', thin, rule['stake_contracts'])
-        self.assertIn('missing_or_insufficient_depth', thin_grade['ungradable_reasons'])
-        self.assertTrue(thin_grade['ungraded'])
+        thin_row = cal._paper_row(
+            rule, sample, 'slate', capture, 'kalshi', 'home', thin_grade, empty,
+            None, None, False, 'no earlier games',
+        )
+        self.assertIn('missing_or_insufficient_depth', thin_row['ungradable_reasons'])
+        self.assertIn('ungradable_price', thin_row['reasons'])
+        self.assertTrue(any('ask_levels is missing' in detail for detail in thin_row['details']))
+        self.assertEqual(thin_row['action'], 'pass')
 
         unknown_fee = graded_ask(capture, start, 'home', '0.40')
         unknown_fee['venue'] = 'polymarket_us'

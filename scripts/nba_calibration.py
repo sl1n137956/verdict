@@ -608,13 +608,12 @@ def _consume_ask(quote: dict, stake: Decimal):
             )
         return walk, None
     if ask is None or ask <= 0 or ask >= 1:
-        return None, 'the saved quote has no buy ask inside (0, 1), and no book was saved'
+        return None, 'best_ask is missing or outside (0, 1), and ask_levels is missing'
     if size is None:
-        return None, 'ask size is not in the saved quote, and no deeper book was saved'
+        return None, 'ask_size is missing, and ask_levels is missing'
     if size < stake:
         return None, (
-            f'best ask size {size} is below the stake of {stake} contracts, '
-            'and no deeper book was saved'
+            f'ask_levels is missing, and ask_size {size} is below the stake of {stake} contracts'
         )
     return walk_asks([(ask, size)], stake), None
 
