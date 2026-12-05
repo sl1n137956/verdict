@@ -2191,12 +2191,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-05",
+      "mode": "forward",
+      "time": "2026-12-05T12:07:32.328Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 223.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Memphis Grizzlies",
+          "startsAt": "2026-12-06T03:00:00.000Z",
+          "gameId": "nba:memphisgrizzlies-portlandtrailblazers:2026-12-06",
+          "recordedAt": "2026-12-05T12:07:32.328Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b188db5902fecb2dc48687bfd1e7ca67b2a53718",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5022,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 223.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Memphis Grizzlies",
+          "startsAt": "2026-12-06T03:00:00.000Z",
+          "gameId": "nba:memphisgrizzlies-portlandtrailblazers:2026-12-06",
+          "recordedAt": "2026-12-05T12:07:32.328Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b188db5902fecb2dc48687bfd1e7ca67b2a53718",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4978,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T11:37:40.668Z",
-  "lastGradingAt": "2026-12-05T11:37:40.671Z",
+  "lastCaptureAt": "2026-12-05T12:07:43.257Z",
+  "lastGradingAt": "2026-12-05T12:07:43.259Z",
   "lastGradingRun": {
-    "at": "2026-12-05T11:37:40.671Z",
+    "at": "2026-12-05T12:07:43.259Z",
     "successful": true,
     "settled": 0
   }
