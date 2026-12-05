@@ -133,7 +133,7 @@ function choosePage(page, options = {}) {
   render();
   if (options.focus) $app.querySelector('#main')?.focus();
   if (page === 'research') {
-    scrollChat();
+    revealChatReply(state.chat.at(-1));
     void refreshResearchSources();
   }
   if (page === 'odds') {
@@ -855,6 +855,16 @@ function scrollChat() {
   updateChatJump(thread);
 }
 
+function revealChatReply(turn) {
+  if (!turn) return;
+  const thread = $app.querySelector('#chat-thread');
+  const reply = thread?.querySelector(`#chat-reply-${turn.id}`);
+  if (!reply) return;
+  const top = reply.getBoundingClientRect().top - thread.getBoundingClientRect().top;
+  thread.scrollTop += top - 12;
+  updateChatJump(thread);
+}
+
 function updateChatJump(thread) {
   const button = $app.querySelector('.chat-jump');
   if (thread && button) button.hidden = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
@@ -870,11 +880,10 @@ function resizeComposer(input) {
   input.style.height = `${input.scrollHeight}px`;
 }
 
-function updateChatReply(turn) {
+function updateChatReply(turn, { reveal = false } = {}) {
   const reply = $app.querySelector(`#chat-reply-${turn.id}`);
   const thread = $app.querySelector('#chat-thread');
   if (!reply || !thread) return;
-  const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
   const panels = [...reply.querySelectorAll('details[data-matchup-panel]')];
   const active = document.activeElement;
   let focusedControl;
@@ -899,7 +908,7 @@ function updateChatReply(turn) {
   reply.innerHTML = chatReply(turn);
   if (focusedControl) reply.querySelector(focusedControl)?.focus({ preventScroll: true });
   updateReplyPills();
-  if (nearBottom && !panels.some(details => details.open)) scrollChat();
+  if (reveal && state.chat.at(-1) === turn) revealChatReply(turn);
   else updateChatJump(thread);
 }
 
@@ -1504,7 +1513,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
       $app.querySelector('.chat-send').disabled = true;
     }
     if (focusComposer) input.focus({ preventScroll: true });
-    scrollChat();
+    revealChatReply(turn);
     updateReplyPills();
   } else {
     choosePage('research', { focus: true });
@@ -1527,7 +1536,7 @@ async function openResearch(question, { fromComposer = false, focusComposer = fa
     turn.ready = null;
     await indicatorVisible;
     turn.researchStage = null;
-    updateChatReply(turn);
+    updateChatReply(turn, { reveal: true });
   }
 }
 
@@ -2330,7 +2339,7 @@ window.addEventListener('popstate', () => {
   setActivePage(Object.hasOwn(pageLabels, requested) ? requested : 'odds');
   render();
   if (state.page === 'research') {
-    scrollChat();
+    revealChatReply(state.chat.at(-1));
     void refreshResearchSources();
   }
   if (state.page === 'odds') {
