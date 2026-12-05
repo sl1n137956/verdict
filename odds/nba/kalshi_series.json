@@ -1,0 +1,13 @@
+{
+  "fee": {
+    "contract_terms_url": "https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",
+    "fee_multiplier": 1,
+    "fee_type": "quadratic_with_maker_fees",
+    "series_ticker": "KXNBAGAME",
+    "series_updated_ts": "2026-12-03T17:41:33.52508Z",
+    "venue": "kalshi"
+  },
+  "scanned_utc": "2026-12-05T10:37:43Z",
+  "ticker": "KXNBAGAME",
+  "validated_utc": "2026-12-05T10:37:43Z"
+}
