@@ -29,7 +29,6 @@ Each run saves one picture of today's games and tomorrow's games:
 - DraftKings, and any other sportsbook on the Verdict board, as American odds.
 - Kalshi's public order book for the NBA game-winner market. The price to buy Yes is one minus the best No bid.
 - Polymarket US, the US-regulated exchange at polymarket.us. The public market-data gateway lists NBA games and each game's order book. No API key is required, and this job never places an order. A key from [polymarket.us/developer](https://polymarket.us/developer) is only for trading. Do not add a trading key to GitHub for this snapshot.
-- The international Polymarket site (polymarket.com) is saved separately, labeled `polymarket_intl`, so it is not mixed up with Polymarket US.
 
 If a price is missing, or a Kalshi or Polymarket market cannot be matched to one game with confidence, that gap is left empty and the reason is saved. Nothing is filled in.
 

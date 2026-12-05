@@ -2,8 +2,8 @@
 """Snapshot today's and tomorrow's NBA moneylines, then exit.
 
 Sources: the Verdict odds board (DraftKings and other sportsbooks), Kalshi
-order books, and Polymarket US order books from the public gateway. International
-Polymarket is stored separately as polymarket_intl. A missing price stays missing.
+order books, and Polymarket US order books from the public gateway.
+A missing price stays missing.
 This script never invents odds, sizes, scores, or game matches.
 
 Python 3.11+. The only third-party package is requests.
@@ -33,8 +33,6 @@ import requests
 EASTERN = ZoneInfo('America/New_York')
 VERDICT_BOARD = 'https://verdict-web.pages.dev/api/odds?sport=nba'
 KALSHI_API = 'https://api.elections.kalshi.com/trade-api/v2'
-GAMMA_API = 'https://gamma-api.polymarket.com'
-CLOB_BOOK = 'https://clob.polymarket.com/book'
 US_GATEWAY = 'https://gateway.polymarket.us'
 US_FEE_URL = 'https://docs.polymarket.us/fees.md'
 US_FULL_GAME = 'basketball_team_full_game_winner'
@@ -47,7 +45,6 @@ USER_AGENT = 'VerdictResearchCollector/1.0 (+https://github.com/sl1n137956/verdi
 RAW_GZIP_LIMIT = 400_000
 SERIES_RESCAN_HOURS = 12
 OBSERVED_LABEL = 'first_observed_and_last_pregame_observed'
-POLYMARKET_INTL_NOTE = 'international Polymarket (polymarket.com), separate from Polymarket US'
 POLYMARKET_US_NOTE = 'Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key.'
 
 # Exact normalized names that are two different NBA teams. Never pick one.
@@ -721,135 +718,6 @@ def kalshi_candidates(events):
     return candidates
 
 
-def discover_polymarket_nba(client: Client):
-    response = client.get_bytes(f'{GAMMA_API}/sports')
-    rows = response.json()
-    if not isinstance(rows, list):
-        raise RuntimeError('Polymarket sports list was unreadable')
-    matches = [row for row in rows if isinstance(row, dict) and str(row.get('sport') or '').lower() == 'nba']
-    if len(matches) != 1:
-        raise RuntimeError(f'expected one Polymarket sport named nba, found {len(matches)}')
-    sport = matches[0]
-    series = str(sport.get('series') or '').strip()
-    if not re.fullmatch(r'\d+', series):
-        raise RuntimeError('Polymarket NBA series id was missing')
-    return sport, response.content
-
-
-def polymarket_events(client: Client, series_id: str, start: datetime, end: datetime):
-    """Events in the slate window. The raw body is hashed; props are not kept."""
-    events = []
-    hashes = []
-    offset = 0
-    while offset <= 200:
-        response = client.get_bytes(f'{GAMMA_API}/events', params={
-            'closed': 'false',
-            'series_id': series_id,
-            'limit': '50',
-            'offset': str(offset),
-            'order': 'startTime',
-            'ascending': 'true',
-            'start_time_min': iso(start),
-            'start_time_max': iso(end),
-            # Card keeps the download smaller. Descriptions are read from each moneyline afterward.
-            'market_projection': 'card',
-        }, timeout=60)
-        hashes.append(sha256_bytes(response.content))
-        if len(response.content) > 8_000_000:
-            raise RuntimeError('Polymarket events response was too large to trust')
-        page = response.json()
-        if not isinstance(page, list):
-            raise RuntimeError('Polymarket events response was not a list')
-        events.extend(item for item in page if isinstance(item, dict))
-        if len(page) < 50:
-            break
-        offset += 50
-    return events, hashes
-
-
-def polymarket_candidates(client: Client, events):
-    candidates = []
-    details = []
-    skipped = Counter()
-    for event in events:
-        slug = str(event.get('slug') or '')
-        event_title = str(event.get('title') or '')
-        start = parse_time(event.get('startTime') or event.get('startDate'))
-        slug_date = None
-        slug_match = re.search(r'(\d{4}-\d{2}-\d{2})$', slug)
-        if slug_match:
-            try:
-                slug_date = date.fromisoformat(slug_match.group(1))
-            except ValueError:
-                slug_date = None
-        for market in event.get('markets') or []:
-            if not isinstance(market, dict):
-                kind = ''
-            else:
-                kind = str(market.get('sportsMarketType') or '')
-            if kind != 'moneyline':
-                skipped[kind or 'unknown'] += 1
-                continue
-            market_id = str(market.get('id') or '')
-            question = str(market.get('question') or event_title)
-            description = str(market.get('description') or '')
-            fee = {
-                'venue': 'polymarket_intl',
-                'fee_type': market.get('feeType'),
-                'fee_schedule': market.get('feeSchedule'),
-                'fees_enabled': market.get('feesEnabled'),
-            }
-            if not description and re.fullmatch(r'\d+', market_id):
-                detail_response = client.get_bytes(f'{GAMMA_API}/markets/{market_id}')
-                detail = detail_response.json()
-                if isinstance(detail, dict):
-                    description = str(detail.get('description') or '')
-                    fee = {
-                        'venue': 'polymarket_intl',
-                        'fee_type': detail.get('feeType'),
-                        'fee_schedule': detail.get('feeSchedule'),
-                        'fees_enabled': detail.get('feesEnabled'),
-                    }
-                    details.append({
-                        'id': market_id,
-                        'question': detail.get('question'),
-                        'description': description,
-                        'fee_type': detail.get('feeType'),
-                        'gameStartTime': detail.get('gameStartTime'),
-                    })
-            outcomes = [str(item).strip() for item in json_list(market.get('outcomes')) if str(item).strip()]
-            tokens = [str(item).strip() for item in json_list(market.get('clobTokenIds'))]
-            reason = classify_full_game(
-                title=event_title, question=question, market_type='moneyline', slug=slug,
-            )
-            ot_status, ot_reason = overtime_check(description, series_is_full_game=False)
-            if reason is None and ot_status != 'explicit':
-                reason = ot_reason
-            if reason is None and (len(outcomes) != 2 or len(tokens) != 2):
-                reason = 'moneyline did not have two outcome tokens'
-            if reason is None and any(normalize(item) in {'yes', 'no', 'over', 'under'} for item in outcomes):
-                reason = 'moneyline outcomes were not two teams'
-            teams = outcomes if reason is None or len(outcomes) == 2 else split_matchup(event_title)
-            if not teams:
-                teams = split_matchup(question) or split_matchup(event_title)
-            candidates.append({
-                'venue': 'polymarket_intl',
-                'market_id': market_id,
-                'event_id': str(event.get('id') or slug),
-                'title': question,
-                'teams': teams,
-                'outcomes': list(zip(outcomes, tokens)) if len(outcomes) == len(tokens) else [(name, None) for name in outcomes],
-                'start': start or parse_time(market.get('gameStartTime')),
-                'listed_date': slug_date,
-                'reject_reason': reason,
-                'fee': fee,
-                'ot_check': ot_status if reason is None else ot_status,
-                'slug': slug,
-                'accepting': market.get('acceptingOrders') is True and market.get('closed') is False,
-            })
-    return candidates, details, skipped
-
-
 def attach_candidates(slate, candidates):
     matched = []
     unmatched = []
@@ -945,76 +813,6 @@ def kalshi_rows(client: Client, matched, capture_clock, fee):
             fee_schedule=fee,
             ot_check='series',
         ))
-    return rows, errors, books
-
-
-def polymarket_rows(client: Client, matched, capture_clock):
-    rows = []
-    errors = []
-    books = {}
-    for candidate in matched:
-        game = candidate['game']
-        if candidate.get('accepting') is not True:
-            errors.append(f"{candidate['market_id']}: moneyline was not accepting orders")
-        for name, token in candidate.get('outcomes') or []:
-            side, reason = outcome_side(game, name)
-            if reason:
-                errors.append(f"{candidate['market_id']}: {reason}")
-                continue
-            payload = None
-            response = None
-            if not token or not re.fullmatch(r'\d{1,80}', token):
-                errors.append(f"{candidate['market_id']}: missing token for {name}")
-            else:
-                try:
-                    response = client.get_bytes(CLOB_BOOK, params={'token_id': token})
-                    payload = response.json()
-                except RuntimeError as exc:
-                    errors.append(f"{candidate['market_id']} {name}: {exc}")
-            captured = capture_clock()
-            bids = asks = None
-            provider_time = None
-            if isinstance(payload, dict):
-                bids = best_level(payload.get('bids'), 'bid')
-                asks = best_level(payload.get('asks'), 'ask')
-                provider_time = provider_stamp(payload.get('timestamp'))
-                if response is not None:
-                    books[token] = {'sha256': sha256_bytes(response.content), 'bytes': len(response.content)}
-            missing = None
-            if payload is None:
-                missing = 'order book request failed' if token else 'missing token'
-            elif not bids and not asks:
-                missing = 'order book had no bids or asks inside (0, 1)'
-            elif not asks:
-                missing = 'order book had no ask'
-            side_name, team_name = side
-            rows.append(blank_quote(
-                capture_utc=iso(captured),
-                provider_timestamp=provider_time,
-                game_id=game['game_id'],
-                scheduled_start_utc=iso(game['start']),
-                home=game['home'],
-                away=game['away'],
-                venue='polymarket_intl',
-                venue_market_id=f'{candidate["market_id"]}:{token}' if token else candidate['market_id'],
-                outcome=team_name,
-                side=side_name,
-                raw_price=asks[0] if asks else None,
-                price_format='probability' if asks else None,
-                implied_prob=probability_number(asks[0]) if asks else None,
-                best_bid=bids[0] if bids else None,
-                best_ask=asks[0] if asks else None,
-                bid_size=bids[1] if bids else None,
-                ask_size=asks[1] if asks else None,
-                minutes_to_start=minutes_to_start(game['start'], captured),
-                game_status=status_at(game['in_play'], game['start'], captured),
-                source='polymarket_intl',
-                observation='live',
-                venue_note=POLYMARKET_INTL_NOTE,
-                price_missing_reason=missing,
-                fee_schedule=candidate.get('fee'),
-                ot_check=candidate.get('ot_check'),
-            ))
     return rows, errors, books
 
 
@@ -1440,11 +1238,10 @@ def build_report(slate, rows, unmatched, errors, outside, extra):
             'draftkings': 'draftkings' in venues,
             'kalshi': 'kalshi' in venues,
             'polymarket_us': 'polymarket_us' in venues,
-            'polymarket_intl': 'polymarket_intl' in venues,
             'venues': venues,
         })
     samples = {}
-    for venue in ('draftkings', 'kalshi', 'polymarket_us', 'polymarket_intl'):
+    for venue in ('draftkings', 'kalshi', 'polymarket_us'):
         picked = [row for row in rows if row.get('venue') == venue][:2]
         samples[venue] = picked
     return {
@@ -1458,7 +1255,6 @@ def build_report(slate, rows, unmatched, errors, outside, extra):
         'draftkings_games': len(games_with(rows, 'draftkings')),
         'kalshi_games': len(games_with(rows, 'kalshi')),
         'polymarket_us_games': len(games_with(rows, 'polymarket_us')),
-        'polymarket_intl_games': len(games_with(rows, 'polymarket_intl')),
         'unmatched_count': len(unmatched),
         'unmatched_reasons': dict(Counter(item.get('reason') for item in unmatched)),
         'unmatched': unmatched,
@@ -1475,7 +1271,6 @@ def render_report(report) -> str:
         f"DraftKings prices: {report['draftkings_games']} of {report['slate_games']} games",
         f"Kalshi order books matched: {report['kalshi_games']} of {report['slate_games']} games",
         f"Polymarket US order books matched: {report.get('polymarket_us_games', 0)} of {report['slate_games']} games",
-        f"Polymarket international order books matched: {report.get('polymarket_intl_games', 0)} of {report['slate_games']} games",
         f"Priced quote rows: {report['priced_rows']}",
         f"Quote rows with a missing price: {report['rows_with_missing_price']}",
         f"Unmatched markets: {report['unmatched_count']}",
@@ -1490,7 +1285,6 @@ def render_report(report) -> str:
         flags.append('DK' if game['draftkings'] else 'no DK')
         flags.append('Kalshi' if game['kalshi'] else 'no Kalshi')
         flags.append('Polymarket US' if game.get('polymarket_us') else 'no Polymarket US')
-        flags.append('Polymarket intl' if game.get('polymarket_intl') else 'no Polymarket intl')
         lines.append(f"  {game['away']} at {game['home']}  {game['scheduled_start_utc']}  {', '.join(flags)}")
     if report['venues']:
         others = ', '.join(f'{name} {count}' for name, count in sorted(report['venues'].items()))
@@ -1507,9 +1301,6 @@ def render_report(report) -> str:
         lines.append('Errors:')
         for error in report['errors'][:25]:
             lines.append(f'  - {error}')
-    if report.get('polymarket_skipped'):
-        skipped = ', '.join(f'{name} {count}' for name, count in sorted(report['polymarket_skipped'].items()))
-        lines.append('Polymarket markets skipped as not moneylines: ' + skipped)
     if report.get('note'):
         lines.append(report['note'])
     return '\n'.join(lines)
@@ -1678,7 +1469,7 @@ def run_live(args, client=None, now=None):
         {'fixture_ids': [game['game_id'] for game in slate], 'generated_at': board.get('generated_at')},
     )]
     unmatched = []
-    extra = {'capture_utc': iso(now), 'polymarket_us_note': POLYMARKET_US_NOTE, 'polymarket_intl_note': POLYMARKET_INTL_NOTE}
+    extra = {'capture_utc': iso(now), 'polymarket_us_note': POLYMARKET_US_NOTE}
     series_cache_path = history / 'odds' / 'nba' / 'kalshi_series.json'
 
     try:
@@ -1751,65 +1542,11 @@ def run_live(args, client=None, now=None):
     except Exception as exc:
         errors.append(f'Polymarket US: {type(exc).__name__}: {exc}')
 
-    try:
-        sport, sports_bytes = discover_polymarket_nba(client)
-        window_start, window_end = slate_bounds(now)
-        fetch_start = window_start - timedelta(hours=8)
-        fetch_end = window_end + timedelta(hours=8)
-        events, hashes = polymarket_events(client, sport['series'], fetch_start, fetch_end)
-        candidates, details, skipped = polymarket_candidates(client, events)
-        matched, missed = attach_candidates(slate, candidates)
-        book_rows, book_errors, book_index = polymarket_rows(client, matched, utcnow)
-        rows.extend(book_rows)
-        errors.extend(book_errors)
-        unmatched.extend(missed)
-        moneyline_keys = [{
-            'id': item.get('market_id'),
-            'title': item.get('title'),
-            'slug': item.get('slug'),
-            'start': iso(item['start']) if item.get('start') else None,
-            'reject_reason': item.get('reject_reason'),
-        } for item in candidates]
-        raw_parts.append(('polymarket_sports', sports_bytes, {'sport': 'nba', 'series': sport.get('series')}))
-        # The events payload is mostly props. Keep its hash and the moneyline fields.
-        raw_parts.append(('polymarket_events', None, None))
-        extra['polymarket_event_sha256'] = hashes
-        extra['polymarket_series'] = sport.get('series')
-        extra['polymarket_skipped'] = dict(skipped)
-        raw_dir_note = {
-            'sha256': hashes,
-            'stored': None,
-            'reason': 'full events payload includes spreads, totals, and props; moneyline key fields are stored',
-            'key_fields': 'polymarket_moneylines.json.gz',
-        }
-        extra['polymarket_raw'] = raw_dir_note
-        extra['polymarket_moneyline_keys'] = moneyline_keys
-        extra['polymarket_books'] = book_index
-        extra['polymarket_details'] = details
-    except Exception as exc:
-        errors.append(f'Polymarket international: {type(exc).__name__}: {exc}')
-
     report = build_report(slate, rows, unmatched, errors, outside, extra)
     text = render_report(report)
     print(text, flush=True)
     write_step_summary(report)
-    # Polymarket's fat body is not stored. Write the moneyline key fields beside the other raw files.
-    report_path = save_snapshot(history, now, rows, unmatched, report, [
-        part for part in raw_parts if part[1] is not None
-    ])
-    if extra.get('polymarket_moneyline_keys') is not None:
-        stamp = now.astimezone(timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')
-        raw_dir = history / 'odds' / 'nba' / 'raw' / stamp
-        write_gzip_json(raw_dir / 'polymarket_moneylines.json.gz', {
-            'sha256': extra.get('polymarket_event_sha256'),
-            'moneylines': extra.get('polymarket_moneyline_keys'),
-            'books': extra.get('polymarket_books'),
-            'details': extra.get('polymarket_details'),
-        })
-        manifest_path = raw_dir / 'manifest.json'
-        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-        manifest['files']['polymarket_events'] = extra.get('polymarket_raw')
-        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    report_path = save_snapshot(history, now, rows, unmatched, report, raw_parts)
     print(f'Saved under {history} ({report_path.name})', flush=True)
     return 0
 
@@ -1825,7 +1562,7 @@ def run_historical(args, client=None):
         report = {
             'sport': 'nba', 'slate_games': 0, 'slate': [], 'priced_rows': 0,
             'rows_with_missing_price': 0, 'venues': {}, 'draftkings_games': 0,
-            'kalshi_games': 0, 'polymarket_us_games': 0, 'polymarket_intl_games': 0, 'unmatched_count': 0,
+            'kalshi_games': 0, 'polymarket_us_games': 0, 'unmatched_count': 0,
             'unmatched_reasons': {}, 'unmatched': [], 'errors': [], 'samples': {},
             'board_games_outside_today_tomorrow': [],
             'note': 'ODDS_API_KEY is not set. Historical DraftKings snapshot skipped.',

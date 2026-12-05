@@ -294,7 +294,7 @@ class ReportTest(unittest.TestCase):
             'slate': [{
                 'away': 'Boston Celtics', 'home': 'Detroit Pistons',
                 'scheduled_start_utc': '2026-12-06T00:30:00Z',
-                'draftkings': True, 'kalshi': False, 'polymarket_us': False, 'polymarket_intl': False,
+                'draftkings': True, 'kalshi': False, 'polymarket_us': False,
             'venues': ['draftkings'],
             }],
         }
