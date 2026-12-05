@@ -40,6 +40,47 @@ Run it by hand: on GitHub, open Actions, choose "Record model comparison", and c
 
 A paid Odds API key is optional. If the repository secret `ODDS_API_KEY` is set, you can type a past time in that box (for example `2026-12-01T00:00:00Z`) to ask The Odds API for the DraftKings prices it had at that moment. If the secret is not set, that extra request is skipped and the live picture still runs. The key is never written into the log.
 
+### Live Elo forecasts saved with each picture
+
+The same run asks the live site's NBA Elo for two home-win probabilities for every game. It does not recompute Elo in Python. `scripts/live_elo_forecast.mjs` loads `dist/models/hist_nba.json` and calls `seedHistoryAsync` and `preFeatures` in `dist/model/specialists.js`.
+
+**`verdict_live_elo_pick_engine` is the primary baseline** for evaluating Verdict's betting decisions. It is `preFeatures(...).elo_p` with the season argument the moneyline pick engine passes today. That argument is `specialistPreFeaturesSeason` applied to the pack season from `specialistPackSeason` in `dist/model/pipeline.js`. `loadPack` and `specialistPass` call those same functions. This pull request does not change what they return.
+
+**`verdict_live_elo_page` is a separate benchmark** for the ratings the page shows. `matchupStrength` reads each team's stored season, and `preFeatures` is called with that season. Home court is 100, or 0 when the game is marked neutral. The page text rounds the ratings to the nearest integer. The file keeps the raw rating and the raw probability.
+
+The pick-engine `model_version` ends with `engine_season_rule=specialist_passes_nfl_season_v1`. That marker stays with this season rule. A later change to the season argument should bump the marker in the same edit, so reports can split the rows from before and after. The page rows end with `page_season_rule=matchup_strength_stored_season_v1`.
+
+The research Elo in the feature files below (home court 55, a quarter pull back to 1500) is a different model. It is not used here.
+
+Rows are appended to `odds/nba/forecasts/YYYY-MM-DD.jsonl.gz` on the `odds-history` branch. The date is the Eastern date of the scheduled tip, the same date as the quote file. Two rows per game per run, one for each model name.
+
+| Field | Meaning |
+| --- | --- |
+| `game_id` | Same id as the quote rows. |
+| `forecast_captured_utc` | Collector clock when the probability was computed. Not the tip, and not a provider timestamp. |
+| `scheduled_start_utc` | Listed tip. |
+| `minutes_to_start` | Minutes from `forecast_captured_utc` to the tip, rounded the same way as the quote rows. |
+| `eligible_pregame` | True when `minutes_to_start` is at least 60. A later comparison should use rows where this is true and `status` is `ok`. A snapshot inside the last hour is kept and marked false. |
+| `model_name` | `verdict_live_elo_pick_engine` (primary) or `verdict_live_elo_page`. |
+| `model_version` | Git commit of `dist/model/specialists.js`, then the sha256 of that file, of `dist/models/hist_nba.json`, and of the ratings that replay produced, then the season-rule marker. A shallow checkout that cannot see the file's commit uses the checkout commit instead. |
+| `season_arg` | The season value passed to `preFeatures` for that row. |
+| `run_kind` | `manual` for a button run, `scheduled` when the Cloudflare timer sends that input, `cron` for the GitHub schedule. |
+| `run_id` | `GITHUB_RUN_ID` for an Actions run. Empty when the collector is started by hand on a machine. |
+| `code_commit` | `GITHUB_SHA`, the commit whose collector code ran. |
+| `home_win_prob` | Raw probability from `elo_p`. Not rounded. Null when the model has no forecast. |
+| `status` | `ok` or `missing`. |
+| `reason` | Why a row is missing. Null when the status is `ok`. Nothing is filled in. |
+| `home_abbr`, `away_abbr`, `home_elo`, `away_elo`, `home_court` | Ratings that went into that row's `elo_p`. Empty ratings when the status is `missing`. |
+
+A manual run can be started on this branch before it is merged. In Actions, open "Record model comparison", choose this branch, leave the time box empty, leave run kind on manual, and click Run workflow. That checkout writes to `odds-history`. The GitHub cron at :17 and :47 is `cron`. The Cloudflare timer at :07 and :37 sends `scheduled` after that worker is redeployed. Until that redeploy, those dispatches are `manual`.
+
+If the forecast step fails, the error is logged on the run and the price snapshot still saves. The first-seen final ledger is separate and is not rewritten by a forecast failure. Polymarket international is not collected.
+
+```sh
+node --test scripts/live_elo_forecast.test.mjs
+python scripts/test_collect_odds.py
+```
+
 ## NBA team features
 
 There are two feature sets. Every row carries `dataset` and `timing_basis`, and the files live in different folders. Do not stack them.
@@ -63,7 +104,7 @@ What the columns mean, once a result is allowed in:
 
 Prices stay in that dataset's `nba_quotes.csv`. Join on `dataset`, `game_id`, and `snapshot_at_utc`. Polymarket US is the exchange in the collector. Polymarket international is not collected.
 
-The site's own NBA Elo, in `dist/model/specialists.js`, is a different formula and is not changed here. `data/nba/elo_parity.txt` replays both formulas on the site's history file. That replay is not the verified feature file.
+The site's own NBA Elo, in `dist/model/specialists.js`, is a different formula and is not changed here. `data/nba/elo_parity.txt` replays both formulas on the site's history file. That replay is not the verified feature file. The odds collector saves both live Elo probabilities going forward in `odds/nba/forecasts/` on the `odds-history` branch. `verdict_live_elo_pick_engine` is the primary baseline. `verdict_live_elo_page` is the page benchmark. That file is not one of these feature sets.
 
 ```sh
 python scripts/build_nba_features.py --refresh

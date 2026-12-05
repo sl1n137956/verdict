@@ -17,10 +17,11 @@ export default {
     const { workflow_runs: runs } = await response.json();
     if (runs.some(run => run.status !== 'completed' || run.conclusion === 'success')) return;
 
+    // run_kind is a workflow input. Redeploy this worker only after that input is on main.
     const dispatch = await fetch(workflow + '/dispatches', {
       method: 'POST',
       headers: { ...headers, 'content-type': 'application/json' },
-      body: JSON.stringify({ref:'main'}),
+      body: JSON.stringify({ ref: 'main', inputs: { run_kind: 'scheduled' } }),
     });
     if (!dispatch.ok) throw new Error('GitHub collector dispatch failed: ' + dispatch.status);
     console.log('Dispatched the Verdict collector.');

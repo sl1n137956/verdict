@@ -15,9 +15,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Install feature dependencies
         run: pip install -r scripts/requirements-features.txt
       - name: Run feature and collector tests
         run: |
           python scripts/test_nba_features.py
           python scripts/test_collect_odds.py
+          node --test scripts/live_elo_forecast.test.mjs

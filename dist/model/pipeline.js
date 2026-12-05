@@ -11,6 +11,24 @@ import { applySegmentMove } from './learn.js';
 import { gameStrength, starsFromEdge, gamePlayable, playableText } from './strength.js';
 import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr, matchupStrength } from './specialists.js';
 
+/**
+ * Season stored on the specialist pack from specialists_v1.json.
+ * loadPack uses this. Do not replace it with the NBA season here.
+ */
+export function specialistPackSeason(specialists) {
+  return specialists?.nfl_static?.season || 2026;
+}
+
+/**
+ * Season argument specialistPass passes to preFeatures.
+ * Change SPECIALIST_SEASON_RULE in the same edit that changes this argument.
+ */
+export const SPECIALIST_SEASON_RULE = 'specialist_passes_nfl_season_v1';
+
+export function specialistPreFeaturesSeason(pack) {
+  return pack?.season || 2026;
+}
+
 function marketOffMain(market) {
   if (!market || market.alt || market.yes || market.milestone || market.main === false) return true;
   return /alternate|milestone|yes[-_ ]?only/i.test(`${market.id || ''} ${market.label || ''} ${market.key || ''}`);
@@ -273,7 +291,7 @@ function specialistPass(plays, games, ctx) {
     const away = teamAbbr(sport, game.away);
     if (!home || !away) continue;
     const day = Math.floor(Date.parse(game.startsAt) / 86400000);
-    const base = preFeatures(st, { h: home, a: away, day, season: pack.season || 2026, neutral: game.neutral ? 1 : 0 });
+    const base = preFeatures(st, { h: home, a: away, day, season: specialistPreFeaturesSeason(pack), neutral: game.neutral ? 1 : 0 });
     if (sport === 'nfl' && pack.nfl) {
       base.dome = pack.nfl.dome?.[home] || 0;
       base.div = pack.nfl.div?.[home] && pack.nfl.div[home] === pack.nfl.div?.[away] ? 1 : 0;
