@@ -43,11 +43,18 @@ HALF_LIFE_DAYS = 14.0
 CUTOFF_MINUTES = 60
 # One collector run stamps rows a few seconds apart. Half-hour runs stay separate.
 SNAPSHOT_CLUSTER = timedelta(minutes=5)
-# Results are treated as known at listed tip + this lag. ESPN does not publish
-# the actual tip or the moment the final was posted, so this is an approximation.
-RESULT_LAG = timedelta(hours=3)
 # Each new season, move 25% of the gap back to 1500 (keep 75%).
 SEASON_KEEP = 0.75
+
+# Two datasets. They are written to different directories and tagged on every row.
+# verified_timing is the only set for judging a live recommendation.
+VERIFIED = 'verified_timing'
+HISTORICAL = 'historical_research'
+OBSERVED = 'observed'
+ASSUMED = 'assumed_lag'
+# Exploratory only. Never copied into result_available_utc.
+DEFAULT_ASSUMED_LAG_HOURS = 6
+SENSITIVITY_LAG_HOURS = (6, 24)
 
 # Live site model, read from dist/model/specialists.js. Used only for the parity
 # report. NBA is ELO.nba = [20, 100]; season regression keeps 2/3 of the gap.
@@ -120,11 +127,17 @@ SKIP_STATUS = {
     'STATUS_SUSPENDED', 'STATUS_FORFEIT', 'STATUS_VACATED',
 }
 
+# result_available_utc is an observed first-seen time only. Blank means unknown.
 GAME_COLUMNS = [
-    'game_id', 'season', 'starts_at_utc', 'available_at_utc', 'game_date_local',
+    'game_id', 'season', 'starts_at_utc', 'game_date_local',
     'home_team', 'away_team', 'home_score', 'away_score', 'neutral',
+    'result_available_utc', 'result_available_source',
+]
+LEDGER_COLUMNS = [
+    'game_id', 'result_available_utc', 'result_available_source', 'home_score', 'away_score',
 ]
 FEATURE_COLUMNS = [
+    'dataset', 'timing_basis', 'assumed_lag_hours',
     'game_id', 'season', 'row_kind', 'cutoff_at_utc', 'snapshot_at_utc',
     'starts_at_utc', 'game_date_local', 'home_team', 'away_team', 'neutral',
     'home_elo', 'away_elo', 'elo_diff', 'home_elo_games', 'away_elo_games',
@@ -135,7 +148,8 @@ FEATURE_COLUMNS = [
     'home_injury_status', 'away_injury_status', 'home_expected_minutes', 'away_expected_minutes',
 ]
 QUOTE_COLUMNS = [
-    'game_id', 'snapshot_at_utc', 'venue', 'side',
+    'dataset', 'timing_basis', 'assumed_lag_hours',
+    'game_id', 'snapshot_at_utc', 'capture_utc', 'venue', 'side',
     'best_bid', 'best_ask', 'bid_size', 'ask_size', 'vig_free_implied_prob',
 ]
 FLOAT_COLUMNS = [
@@ -145,7 +159,7 @@ FLOAT_COLUMNS = [
     'best_bid', 'best_ask', 'bid_size', 'ask_size', 'vig_free_implied_prob',
 ]
 INT_COLUMNS = [
-    'season', 'neutral', 'home_elo_games', 'away_elo_games', 'home_form_games', 'away_form_games',
+    'season', 'neutral', 'assumed_lag_hours', 'home_elo_games', 'away_elo_games', 'home_form_games', 'away_form_games',
     'home_sos_games', 'away_sos_games', 'home_rest_games', 'away_rest_games',
     'home_b2b', 'away_b2b', 'b2b_diff',
 ]
@@ -269,14 +283,86 @@ def _diff(left, right):
     return left - right
 
 
+def gate_time(game: dict, dataset: str, assumed_lag_hours: float | None):
+    """When a final may be used. None means the result is excluded.
+
+    verified_timing reads only result_available_utc. historical_research adds
+    the assumed lag to the listed tip and does not write that clock time anywhere.
+    """
+    if dataset == VERIFIED:
+        stamp = game.get('result_available_utc')
+        return stamp if isinstance(stamp, datetime) else None
+    if dataset != HISTORICAL:
+        raise ValueError(f'unknown dataset {dataset}')
+    if assumed_lag_hours is None or float(assumed_lag_hours) <= 0:
+        raise ValueError('historical_research requires a positive assumed_lag_hours')
+    if game.get('home_score') is None or game.get('away_score') is None:
+        return None
+    return game['starts_at'] + timedelta(hours=float(assumed_lag_hours))
+
+
+def gate_usable(gate, cutoff: datetime, as_of: datetime | None) -> bool:
+    """A result is usable only strictly before the cutoff, and not after the run time."""
+    if gate is None:
+        return False
+    if gate >= cutoff:
+        return False
+    if as_of is not None and gate > as_of:
+        return False
+    return True
+
+
+def dataset_labels(dataset: str, assumed_lag_hours: float | None) -> dict:
+    if dataset == VERIFIED:
+        return {'dataset': VERIFIED, 'timing_basis': OBSERVED, 'assumed_lag_hours': None}
+    if dataset == HISTORICAL:
+        return {
+            'dataset': HISTORICAL,
+            'timing_basis': ASSUMED,
+            'assumed_lag_hours': int(assumed_lag_hours),
+        }
+    raise ValueError(f'unknown dataset {dataset}')
+
+
+def require_single_dataset(frame: pd.DataFrame) -> None:
+    """Refuse a frame that mixes the two timing datasets."""
+    if frame is None or len(frame) == 0:
+        return
+    if 'dataset' not in frame.columns or 'timing_basis' not in frame.columns:
+        raise RuntimeError('feature rows are missing dataset and timing_basis')
+    datasets = set(frame['dataset'].dropna().astype(str))
+    bases = set(frame['timing_basis'].dropna().astype(str))
+    if len(datasets) != 1 or len(bases) != 1:
+        raise RuntimeError(f'refusing to mix datasets {datasets} bases {bases}')
+    dataset = next(iter(datasets))
+    basis = next(iter(bases))
+    if dataset == VERIFIED:
+        if basis != OBSERVED:
+            raise RuntimeError('verified_timing rows must use timing_basis=observed')
+        if frame['assumed_lag_hours'].notna().any():
+            raise RuntimeError('verified_timing rows must not carry an assumed lag')
+    elif dataset == HISTORICAL:
+        if basis != ASSUMED:
+            raise RuntimeError('historical_research rows must use timing_basis=assumed_lag')
+        lags = set(int(value) for value in frame['assumed_lag_hours'].dropna().unique())
+        if len(lags) != 1:
+            raise RuntimeError(f'historical_research rows must share one assumed lag, got {lags}')
+    else:
+        raise RuntimeError(f'unknown dataset {dataset}')
+
+
 class RatingBook:
-    """Pregame Elo, with results applied only when their available_at is reached."""
+    """Pregame Elo. A result is applied only at its gate time."""
 
     def __init__(self):
         self.elo: dict[str, float] = {}
         self.season: dict[str, int] = {}
         self.games: dict[str, int] = {}
         self.history: dict[str, list] = defaultdict(list)
+        self.by_team = {}
+        self.dataset = VERIFIED
+        self.assumed_lag_hours = None
+        self.as_of = None
         self.skipped_neutral = 0
         self.skipped_multiplier = 0
         self.missing_snapshot = 0
@@ -304,12 +390,12 @@ class RatingBook:
             game['_snap'] = (home_elo, away_elo)
         home_form, home_form_n, home_sos, home_sos_n = form_and_sos(self.history[game['home']], cutoff)
         away_form, away_form_n, away_sos, away_sos_n = form_and_sos(self.history[game['away']], cutoff)
-        home_rest = game.get('home_rest')
-        away_rest = game.get('away_rest')
-        home_b2b = game.get('home_b2b')
-        away_b2b = game.get('away_b2b')
+        home_rest, home_b2b, home_rest_n = self._rest(game, game['home'], cutoff)
+        away_rest, away_b2b, away_rest_n = self._rest(game, game['away'], cutoff)
         local = game['local_date'].isoformat() if game.get('local_date') else None
+        labels = dataset_labels(self.dataset, self.assumed_lag_hours)
         return {
+            **labels,
             'game_id': game['game_id'],
             'season': game['season'],
             'row_kind': kind,
@@ -338,8 +424,8 @@ class RatingBook:
             'home_rest_days': home_rest,
             'away_rest_days': away_rest,
             'rest_diff': _diff(home_rest, away_rest),
-            'home_rest_games': 0 if home_rest is None else 1,
-            'away_rest_games': 0 if away_rest is None else 1,
+            'home_rest_games': home_rest_n,
+            'away_rest_games': away_rest_n,
             'home_b2b': home_b2b,
             'away_b2b': away_b2b,
             'b2b_diff': _diff(home_b2b, away_b2b),
@@ -380,50 +466,48 @@ class RatingBook:
             'starts_at': start, 'residual': -residual, 'opp_elo': home_elo,
         })
 
+    def _rest(self, game: dict, team: str, cutoff: datetime):
+        """Rest uses the previous game only when that result is already usable."""
+        earlier = [
+            other for other in self.by_team.get(team, [])
+            if (other['starts_at'], other['game_id']) < (game['starts_at'], game['game_id'])
+        ]
+        if not earlier:
+            return None, None, 0
+        previous = earlier[-1]
+        gate = gate_time(previous, self.dataset, self.assumed_lag_hours)
+        if not gate_usable(gate, cutoff, self.as_of):
+            return None, None, 0
+        if previous.get('local_date') is None or game.get('local_date') is None:
+            return None, None, 0
+        gap = (game['local_date'] - previous['local_date']).days
+        if gap < 0:
+            return None, None, 0
+        return gap, (1 if gap <= 1 else 0), 1
 
-def attach_rest(games: list[dict]):
-    """Rest and back-to-backs from scheduled venue-local dates.
 
-    rest_days is the calendar-date gap (1 means the previous game was yesterday).
-    b2b is 1 when that gap is 0 or 1. The first cached game for a team stays missing.
+def build_feature_frame(games: list[dict], quote_rows: list[dict] | None = None, *,
+                        dataset: str = VERIFIED, assumed_lag_hours: float | None = None,
+                        as_of: datetime | None = None):
+    """Feature rows and the quote table for one dataset.
+
+    A result enters a row only when its gate time is strictly before that row's
+    cutoff. Events at the same timestamp run predictions before results.
+    as_of is the run time. It drops information dated after the run. It does
+    not move a past cutoff forward.
     """
-    by_team = defaultdict(list)
-    for game in games:
-        by_team[game['home']].append((game, 'home'))
-        by_team[game['away']].append((game, 'away'))
-    for rows in by_team.values():
-        rows.sort(key=lambda item: (item[0]['starts_at'], item[0]['game_id']))
-        for index, (game, side) in enumerate(rows):
-            if index == 0:
-                game[f'{side}_rest'] = None
-                game[f'{side}_b2b'] = None
-                continue
-            previous = rows[index - 1][0]
-            current_day = game.get('local_date')
-            previous_day = previous.get('local_date')
-            if current_day is None or previous_day is None:
-                game[f'{side}_rest'] = None
-                game[f'{side}_b2b'] = None
-                continue
-            gap = (current_day - previous_day).days
-            if gap < 0:
-                game[f'{side}_rest'] = None
-                game[f'{side}_b2b'] = None
-                continue
-            game[f'{side}_rest'] = gap
-            game[f'{side}_b2b'] = 1 if gap <= 1 else 0
-
-
-def build_feature_frame(games: list[dict], quote_rows: list[dict] | None = None):
-    """Feature rows and the quote table. Results apply only at available_at.
-
-    Events at the same timestamp run predictions before results, so a result
-    whose available_at equals a cutoff does not enter that row.
-    """
+    if dataset == HISTORICAL and assumed_lag_hours is None:
+        assumed_lag_hours = DEFAULT_ASSUMED_LAG_HOURS
     prepared = [dict(game) for game in games]
-    attach_rest(prepared)
-    chosen, quote_stats = select_market_snapshots(prepared, quote_rows or [])
+    # The assumed clock time stays off the game dict so it cannot be saved as observed.
+    for game in prepared:
+        game.pop('available_at', None)
+    chosen, quote_stats = select_market_snapshots(prepared, quote_rows or [], as_of=as_of)
     by_id = {game['game_id']: game for game in prepared}
+    by_team = defaultdict(list)
+    for game in prepared:
+        by_team[game['home']].append(game)
+        by_team[game['away']].append(game)
     events = []
     for game in prepared:
         tip_cut = game['starts_at'] - timedelta(minutes=CUTOFF_MINUTES)
@@ -431,11 +515,18 @@ def build_feature_frame(games: list[dict], quote_rows: list[dict] | None = None)
         market = chosen.get(game['game_id'])
         if market:
             events.append((market['snapshot_at'], 0, 'market', game['game_id']))
-        if game.get('available_at') and game.get('home_score') is not None and game.get('away_score') is not None:
-            events.append((game['available_at'], 1, 'result', game['game_id']))
+        gate = gate_time(game, dataset, assumed_lag_hours)
+        # A result first seen after this run is not usable yet. Past cutoffs are
+        # unchanged: their own timestamp still has to fall before the cutoff.
+        if gate is not None and (as_of is None or gate <= as_of):
+            events.append((gate, 1, 'result', game['game_id']))
     events.sort(key=lambda item: (item[0], item[1], item[3], item[2]))
 
     book = RatingBook()
+    book.dataset = dataset
+    book.assumed_lag_hours = assumed_lag_hours
+    book.as_of = as_of
+    book.by_team = by_team
     rows = []
     for when, _order, kind, game_id in events:
         game = by_id[game_id]
@@ -446,7 +537,7 @@ def build_feature_frame(games: list[dict], quote_rows: list[dict] | None = None)
         rows.append(book.features(game, when, kind, snapshot_at))
 
     features = _typed_frame(rows, FEATURE_COLUMNS)
-    quotes = _typed_frame(quote_table(chosen), QUOTE_COLUMNS)
+    quotes = _typed_frame(quote_table(chosen, dataset, assumed_lag_hours), QUOTE_COLUMNS)
     stats = {
         'quotes': quote_stats,
         'missing_snapshot': book.missing_snapshot,
@@ -469,14 +560,17 @@ def _typed_frame(rows: list[dict], columns: list[str]) -> pd.DataFrame:
     return frame
 
 
-def quote_table(chosen: dict) -> list[dict]:
+def quote_table(chosen: dict, dataset: str, assumed_lag_hours: float | None) -> list[dict]:
+    labels = dataset_labels(dataset, assumed_lag_hours)
     rows = []
     for game_id, market in chosen.items():
         stamp = odds.iso(market['snapshot_at'])
         for quote in market['quotes']:
             rows.append({
+                **labels,
                 'game_id': game_id,
                 'snapshot_at_utc': stamp,
+                'capture_utc': odds.iso(quote['capture_utc']),
                 'venue': quote['venue'],
                 'side': quote['side'],
                 'best_bid': quote.get('best_bid'),
@@ -527,8 +621,12 @@ def row_implied(row: dict):
     return None
 
 
-def select_market_snapshots(games: list[dict], quote_rows: list[dict]):
-    """Latest snapshot at least 60 minutes before the start recorded on that snapshot."""
+def select_market_snapshots(games: list[dict], quote_rows: list[dict], as_of: datetime | None = None):
+    """Latest snapshot at least 60 minutes before the start recorded on that snapshot.
+
+    The clock is capture_utc, the time this collector saved the row.
+    provider_timestamp is ignored. A capture after as_of is ignored.
+    """
     stats = Counter()
     by_id = {game['game_id']: game for game in games}
     by_pair = defaultdict(list)
@@ -543,10 +641,14 @@ def select_market_snapshots(games: list[dict], quote_rows: list[dict]):
         if not isinstance(row, dict):
             stats['ignored_rows'] += 1
             continue
+        # provider_timestamp is intentionally not read.
         capture = odds.parse_time(row.get('capture_utc'))
         listed = odds.parse_time(row.get('scheduled_start_utc'))
         if capture is None or listed is None:
             stats['missing_time'] += 1
+            continue
+        if as_of is not None and capture > as_of:
+            stats['after_run'] += 1
             continue
         if capture > listed - timedelta(minutes=CUTOFF_MINUTES):
             stats['inside_60_minutes'] += 1
@@ -569,6 +671,7 @@ def select_market_snapshots(games: list[dict], quote_rows: list[dict]):
             starts[capture][game['game_id']] = 'bad'
             continue
         buckets[capture][game['game_id']].append({
+            'capture_utc': capture,
             'venue': str(row.get('venue') or '').strip(),
             'side': side,
             'best_bid': _prob(row.get('best_bid')),
@@ -832,12 +935,12 @@ def parse_event(event: dict, fallback_season: int):
     address = venue.get('address') if isinstance(venue, dict) else None
     city = address.get('city') if isinstance(address, dict) else None
     local_date, local_source = local_game_date(start, city, home_id, neutral)
-    available = start + RESULT_LAG if home_score is not None and away_score is not None else None
     return {
         'game_id': f'espn:nba:{event_id}',
         'season': season,
         'starts_at': start,
-        'available_at': available,
+        'result_available_utc': None,
+        'result_available_source': None,
         'local_date': local_date,
         'local_source': local_source,
         'city': city,
@@ -963,12 +1066,10 @@ def dedupe_games(parsed: list[dict]):
         if previous['home_score'] is None and game['home_score'] is not None:
             previous['home_score'] = game['home_score']
             previous['away_score'] = game['away_score']
-            previous['available_at'] = game['available_at']
         elif game['home_score'] is not None and previous['home_score'] is not None:
             if (previous['home_score'], previous['away_score']) != (game['home_score'], game['away_score']):
                 previous['home_score'] = None
                 previous['away_score'] = None
-                previous['available_at'] = None
                 stats['score_conflicts'] += 1
         if previous['neutral'] is None and game['neutral'] is not None:
             previous['neutral'] = game['neutral']
@@ -992,13 +1093,14 @@ def games_frame(games: list[dict]) -> pd.DataFrame:
             'game_id': game['game_id'],
             'season': int(game['season']),
             'starts_at_utc': odds.iso(game['starts_at']),
-            'available_at_utc': odds.iso(game['available_at']) if game.get('available_at') else '',
             'game_date_local': game['local_date'].isoformat() if game.get('local_date') else '',
             'home_team': game['home'],
             'away_team': game['away'],
             'home_score': '' if game.get('home_score') is None else int(game['home_score']),
             'away_score': '' if game.get('away_score') is None else int(game['away_score']),
             'neutral': '' if game.get('neutral') is None else int(game['neutral']),
+            'result_available_utc': odds.iso(game['result_available_utc']) if isinstance(game.get('result_available_utc'), datetime) else '',
+            'result_available_source': game.get('result_available_source') or '',
         })
     return pd.DataFrame(rows, columns=GAME_COLUMNS)
 
@@ -1014,24 +1116,28 @@ def load_games(path: Path) -> list[dict]:
             continue
         home_score = _whole_cell(getattr(row, 'home_score'))
         away_score = _whole_cell(getattr(row, 'away_score'))
-        # The lag is defined here, not trusted from an old file.
-        available = start + RESULT_LAG if home_score is not None and away_score is not None else None
-        local_text = getattr(row, 'game_date_local')
+        local_text = getattr(row, 'game_date_local', '')
         local = None
         if isinstance(local_text, str) and local_text.strip():
             local = date.fromisoformat(local_text.strip())
         neutral = _whole_cell(getattr(row, 'neutral'))
+        observed = odds.parse_time(getattr(row, 'result_available_utc', '') or '')
+        source = getattr(row, 'result_available_source', '') or ''
+        if isinstance(source, float) and math.isnan(source):
+            source = ''
         games.append({
             'game_id': str(row.game_id),
             'season': int(row.season),
             'starts_at': start,
-            'available_at': available,
             'local_date': local,
             'home': str(row.home_team),
             'away': str(row.away_team),
             'home_score': home_score,
             'away_score': away_score,
             'neutral': neutral,
+            # Only a timestamp this pipeline recorded. The old tip-plus-lag column is ignored.
+            'result_available_utc': observed,
+            'result_available_source': str(source).strip() or None,
         })
     games.sort(key=lambda game: (game['starts_at'], game['game_id']))
     return games
@@ -1055,6 +1161,166 @@ def write_frame(frame: pd.DataFrame, path: Path, columns: list[str]):
     path.parent.mkdir(parents=True, exist_ok=True)
     out = frame.reindex(columns=columns)
     out.to_csv(path, index=False, float_format='%.6f')
+
+
+def load_ledger(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    frame = pd.read_csv(path, dtype={'game_id': str, 'result_available_source': str})
+    rows = []
+    for record in frame.to_dict(orient='records'):
+        stamp = odds.parse_time(record.get('result_available_utc'))
+        source = str(record.get('result_available_source') or '').strip()
+        if not record.get('game_id') or stamp is None or not source or source == 'assumed_lag':
+            continue
+        rows.append({
+            'game_id': str(record['game_id']),
+            'result_available_utc': stamp,
+            'result_available_source': source,
+            'home_score': _whole_cell(record.get('home_score')),
+            'away_score': _whole_cell(record.get('away_score')),
+        })
+    return rows
+
+
+def merge_ledgers(parts: list[list[dict]]) -> list[dict]:
+    """Keep the earliest observed timestamp for each game. Never invent one."""
+    best = {}
+    for part in parts:
+        for row in part:
+            previous = best.get(row['game_id'])
+            if previous is None or row['result_available_utc'] < previous['result_available_utc']:
+                best[row['game_id']] = row
+    return [best[key] for key in sorted(best)]
+
+
+def observe_transitions(previous: list[dict], current: list[dict], as_of: datetime) -> list[dict]:
+    """Record a final only when this cache watched it change from unscored to final.
+
+    A game that is already final the first time it appears stays untimed. That
+    is the historical backfill. Stamping it with this run's clock would pretend
+    we knew the result on the day we first downloaded the old season.
+    """
+    prior = {game['game_id']: game for game in previous}
+    found = []
+    for game in current:
+        if game.get('home_score') is None or game.get('away_score') is None:
+            continue
+        old = prior.get(game['game_id'])
+        if old is None or old.get('home_score') is not None:
+            continue
+        found.append({
+            'game_id': game['game_id'],
+            'result_available_utc': as_of,
+            'result_available_source': 'feature_build_first_seen',
+            'home_score': game['home_score'],
+            'away_score': game['away_score'],
+        })
+    return found
+
+
+def apply_observations(games: list[dict], ledger: list[dict]) -> int:
+    """Copy observed timestamps onto games whose scores still match. Returns conflicts."""
+    by_id = {row['game_id']: row for row in ledger}
+    conflicts = 0
+    for game in games:
+        obs = by_id.get(game['game_id'])
+        if obs is None:
+            game['result_available_utc'] = None
+            game['result_available_source'] = None
+            continue
+        if obs.get('home_score') != game.get('home_score') or obs.get('away_score') != game.get('away_score'):
+            game['result_available_utc'] = None
+            game['result_available_source'] = None
+            conflicts += 1
+            continue
+        game['result_available_utc'] = obs['result_available_utc']
+        game['result_available_source'] = obs['result_available_source']
+    return conflicts
+
+
+def write_ledger(path: Path, ledger: list[dict]) -> None:
+    rows = [{
+        'game_id': row['game_id'],
+        'result_available_utc': odds.iso(row['result_available_utc']),
+        'result_available_source': row['result_available_source'],
+        'home_score': '' if row.get('home_score') is None else int(row['home_score']),
+        'away_score': '' if row.get('away_score') is None else int(row['away_score']),
+    } for row in ledger]
+    frame = pd.DataFrame(rows, columns=LEDGER_COLUMNS)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False)
+
+
+def dataset_dir(out_dir: Path, dataset: str, assumed_lag_hours: float | None) -> Path:
+    if dataset == VERIFIED:
+        return out_dir / 'verified_timing'
+    return out_dir / 'historical_research' / f'lag_{int(assumed_lag_hours)}h'
+
+
+def prior_final_counts(games: list[dict]) -> dict:
+    """How many earlier finals each side has on the schedule, ignoring timing."""
+    by_team = defaultdict(list)
+    for game in games:
+        by_team[game['home']].append(game)
+        by_team[game['away']].append(game)
+    counts = defaultdict(dict)
+    for team, rows in by_team.items():
+        rows.sort(key=lambda game: (game['starts_at'], game['game_id']))
+        seen = 0
+        for game in rows:
+            side = 'home' if game['home'] == team else 'away'
+            counts[game['game_id']][side] = seen
+            if game.get('home_score') is not None and game.get('away_score') is not None:
+                seen += 1
+    return counts
+
+
+def input_loss(features: pd.DataFrame, games: list[dict]) -> dict:
+    """Rows that have an earlier final on the schedule but the timing rule blocked it."""
+    counts = prior_final_counts(games)
+    schedule = features[features['row_kind'] == 'schedule'] if len(features) else features
+    elo_blocked = 0
+    form_blocked = 0
+    elo_partial = 0
+    form_partial = 0
+    for record in schedule.itertuples(index=False):
+        prior = counts.get(record.game_id, {})
+        home_prior = prior.get('home', 0)
+        away_prior = prior.get('away', 0)
+        home_elo_n = int(record.home_elo_games or 0)
+        away_elo_n = int(record.away_elo_games or 0)
+        home_form_n = int(record.home_form_games or 0)
+        away_form_n = int(record.away_form_games or 0)
+        if (home_prior > 0 and home_elo_n == 0) or (away_prior > 0 and away_elo_n == 0):
+            elo_blocked += 1
+        elif (home_prior > home_elo_n) or (away_prior > away_elo_n):
+            elo_partial += 1
+        home_form_missing = home_prior > 0 and _missing(record.home_form)
+        away_form_missing = away_prior > 0 and _missing(record.away_form)
+        if home_form_missing or away_form_missing:
+            form_blocked += 1
+        elif (home_prior > 0 and home_form_n < min(10, home_prior)) or (away_prior > 0 and away_form_n < min(10, away_prior)):
+            form_partial += 1
+    return {
+        'schedule_rows': int(len(schedule)),
+        'elo_blocked': elo_blocked,
+        'elo_partial': elo_partial,
+        'form_blocked': form_blocked,
+        'form_partial': form_partial,
+    }
+
+
+def finals_without_observation(games: list[dict]) -> dict:
+    by_season = {}
+    for game in games:
+        if game.get('home_score') is None or game.get('away_score') is None:
+            continue
+        bucket = by_season.setdefault(int(game['season']), {'finals': 0, 'missing_observed_time': 0})
+        bucket['finals'] += 1
+        if not isinstance(game.get('result_available_utc'), datetime):
+            bucket['missing_observed_time'] += 1
+    return dict(sorted(by_season.items()))
 
 
 def seasons_to_fetch(cached: list[dict], years: list[int], refresh: bool, refresh_all: bool) -> list[int]:
@@ -1234,13 +1500,15 @@ def parity_report(hist_path: Path, our_games: list[dict], features: pd.DataFrame
         f'  Mean signed home Elo gap (research minus site): {float(np.mean(signed)):.2f}',
         f'  Mean absolute home win-probability gap, each model using its own home court: {_mae(win_gap):.4f}',
         '',
-        'Feature-file schedule rows versus the site formula on those same 200 games:',
+        'Verified feature rows versus the site formula on those same 200 games:',
         f'  Overlapping rows compared: {compared}',
         f'  History games in that window missing from the ESPN cache: {missing_from_cache}',
         f'  History games in that window whose final score differs from ESPN: {score_mismatch}',
-        f'  Mean absolute home Elo gap (feature file minus site): {_mae(feature_home):.2f}',
+        '  Verified rows use a result only when result_available_utc was recorded.',
+        '  Until a final is first seen by this pipeline, those rows stay at the 1500 start.',
+        '  The number below is that gap. It is not the formula difference printed above.',
+        f'  Mean absolute home Elo gap (verified feature file minus site): {_mae(feature_home):.2f}',
         f'  Mean absolute away Elo gap: {_mae(feature_away):.2f}',
-        '  This second gap includes the 60-minute cutoff, the 3-hour result lag, and any score differences.',
         '',
         f'Full history overlap with the ESPN cache: {in_both} games share an ESPN id.',
         f'  History games with no ESPN cache row: {hist_only}',
@@ -1263,7 +1531,7 @@ def parity_report(hist_path: Path, our_games: list[dict], features: pd.DataFrame
 
 def form_report(features: pd.DataFrame) -> str:
     schedule = features[features['row_kind'] == 'schedule'] if len(features) else features
-    lines = ['Form missingness (schedule rows). Form is NaN only when that team has no completed game before the cutoff.']
+    lines = ['verified_timing form missingness. Form is blank when no earlier result has an observed timestamp.']
     if not len(schedule):
         lines.append('  No schedule rows.')
         return '\n'.join(lines)
@@ -1419,15 +1687,21 @@ def run(args) -> int:
         games = cached
         print(f'Using cached schedule {games_path} ({len(games)} games). Pass --refresh to update the current season.', flush=True)
 
-    # Rebuild availability from the frozen lag so a cache rewrite stays consistent.
-    for game in games:
-        if game.get('home_score') is not None and game.get('away_score') is not None:
-            game['available_at'] = game['starts_at'] + RESULT_LAG
-        else:
-            game['available_at'] = None
+    as_of = odds.parse_time(args.as_of) if args.as_of else datetime.now(timezone.utc)
+    if as_of is None:
+        print('The run time was not a valid ISO timestamp.', file=sys.stderr)
+        return 1
+
+    ledger_parts = [load_ledger(out_dir / 'result_first_seen.csv')]
+    odds_path = Path(args.odds_history) if args.odds_history else None
+    if odds_path is not None and odds_path.exists():
+        ledger_parts.append(load_ledger(odds_path / 'odds' / 'nba' / 'finals_first_seen.csv'))
+    fresh = observe_transitions(cached, games, as_of)
+    ledger = merge_ledgers(ledger_parts + [fresh])
+    conflicts = apply_observations(games, ledger)
+    write_ledger(out_dir / 'result_first_seen.csv', ledger)
 
     coverage = cache_coverage(games)
-    odds_path = Path(args.odds_history) if args.odds_history else None
     if odds_path is None:
         odds_note = 'No odds-history directory was passed. Market rows were not built.'
         quote_rows, quote_files = [], 0
@@ -1439,27 +1713,52 @@ def run(args) -> int:
         if quote_files == 0:
             odds_note = 'The odds-history checkout has no odds/nba/quotes files yet. The quote table is headers only.'
         else:
-            odds_note = f'Read {len(quote_rows)} quote rows from {quote_files} odds/nba/quotes files.'
+            odds_note = f'Read {len(quote_rows)} quote rows from {quote_files} odds/nba/quotes files. Closing lines were not read.'
 
-    features, quotes, build_stats = build_feature_frame(games, quote_rows)
-    banned = forbidden_feature_columns(features)
-    if banned:
-        print(f'Refusing to write feature columns that carry scores or prices: {banned}', file=sys.stderr)
-        return 1
+    specs = [(VERIFIED, None)] + [(HISTORICAL, hours) for hours in SENSITIVITY_LAG_HOURS]
+    built = []
+    verified_features = None
+    verified_quotes = None
+    verified_stats = None
+    for dataset, hours in specs:
+        features, quotes, build_stats = build_feature_frame(
+            games, quote_rows, dataset=dataset, assumed_lag_hours=hours, as_of=as_of,
+        )
+        banned = forbidden_feature_columns(features)
+        if banned:
+            print(f'Refusing to write feature columns that carry scores or prices: {banned}', file=sys.stderr)
+            return 1
+        require_single_dataset(features)
+        require_single_dataset(quotes)
+        if dataset == HISTORICAL and features['result_available_utc'].notna().any() if 'result_available_utc' in features.columns else False:
+            print('Refusing to write an assumed lag into result_available_utc.', file=sys.stderr)
+            return 1
+        features = features.sort_values(['starts_at_utc', 'game_id', 'cutoff_at_utc', 'row_kind']).reset_index(drop=True)
+        folder = dataset_dir(out_dir, dataset, hours)
+        write_frame(features, folder / 'nba_features.csv', FEATURE_COLUMNS)
+        write_frame(quotes, folder / 'nba_quotes.csv', QUOTE_COLUMNS)
+        label = VERIFIED if dataset == VERIFIED else f'{HISTORICAL} assumed_lag={int(hours)}h'
+        built.append((label, features))
+        if dataset == VERIFIED:
+            verified_features, verified_quotes, verified_stats = features, quotes, build_stats
 
-    features = features.sort_values(['starts_at_utc', 'game_id', 'cutoff_at_utc', 'row_kind']).reset_index(drop=True)
+    for legacy in (out_dir / 'nba_features.csv', out_dir / 'nba_quotes.csv'):
+        if legacy.exists():
+            legacy.unlink()
     write_frame(games_frame(games), games_path, GAME_COLUMNS)
-    write_frame(features, out_dir / 'nba_features.csv', FEATURE_COLUMNS)
-    write_frame(quotes, out_dir / 'nba_quotes.csv', QUOTE_COLUMNS)
 
-    parity = parity_report(Path(args.hist), games, features)
+    parity = parity_report(Path(args.hist), games, verified_features)
     (out_dir / 'elo_parity.txt').write_text(parity, encoding='utf-8')
     summary = '\n'.join([
-        build_summary(games, features, quotes, coverage, quote_files, odds_note, build_stats),
+        build_summary(games, verified_features, verified_quotes, coverage, quote_files, odds_note, verified_stats),
+        f'  Newly observed finals this run: {len(fresh)}. Score conflicts with the ledger: {conflicts}.',
+        f'  Run time used only as an upper bound and as the clock for a newly flipped final: {odds.iso(as_of)}.',
         '',
-        form_report(features),
+        timing_report(games, built),
         '',
-        sample_rows(features, as_of=datetime.now(timezone.utc)),
+        form_report(verified_features),
+        '',
+        sample_rows(verified_features, as_of=as_of),
         '',
         parity,
     ])
@@ -1468,6 +1767,32 @@ def run(args) -> int:
     print(summary, flush=True)
     (out_dir / 'build_report.txt').write_text(summary, encoding='utf-8')
     return 0
+
+
+def timing_report(games: list[dict], built: list[tuple[str, pd.DataFrame]]) -> str:
+    missing = finals_without_observation(games)
+    total_final = sum(bucket['finals'] for bucket in missing.values())
+    total_missing = sum(bucket['missing_observed_time'] for bucket in missing.values())
+    lines = [
+        'Finals lacking an observed result_available_utc',
+        f'  {total_missing} of {total_final} finals have no recorded first-seen time.',
+    ]
+    for season, bucket in missing.items():
+        lines.append(
+            f"  Season {season}: {bucket['missing_observed_time']} of {bucket['finals']} finals lack an observed timestamp."
+        )
+    lines.append('  verified_timing excludes every one of those results. The time is left blank. It is not filled with a lag.')
+    lines.append('')
+    lines.append('Prediction rows that lose inputs because the timing rule blocks an earlier final:')
+    for label, features in built:
+        loss = input_loss(features, games)
+        lines.append(
+            f"  {label}: {loss['elo_blocked']} of {loss['schedule_rows']} schedule rows lose Elo inputs "
+            f"on a side that has an earlier final; {loss['elo_partial']} lose some but not all; "
+            f"{loss['form_blocked']} lose form entirely on such a side; {loss['form_partial']} keep a shorter form."
+        )
+    lines.append('  historical_research lag hours are an assumption (availability_basis=assumed_lag). They are not observed times.')
+    return '\n'.join(lines)
 
 
 def parse_args(argv):
@@ -1479,6 +1804,7 @@ def parse_args(argv):
     parser.add_argument('--refresh', action='store_true', help='Refetch the current season, and any target season missing from the cache.')
     parser.add_argument('--refresh-all', action='store_true', help='Refetch every target season.')
     parser.add_argument('--today', default='', help='Eastern date YYYY-MM-DD used to choose seasons. Default is today.')
+    parser.add_argument('--as-of', default='', help='Run time as an ISO timestamp. Default is now. Caps information; does not move past cutoffs.')
     return parser.parse_args(argv)
 
 

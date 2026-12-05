@@ -1348,6 +1348,104 @@ def save_snapshot(history: Path, capture: datetime, rows, unmatched, report, raw
     return report_path
 
 
+FINALS_COLUMNS = ['game_id', 'result_available_utc', 'result_available_source', 'home_score', 'away_score']
+FINALS_SOURCE = 'odds_collector_first_seen'
+
+
+def _whole_final_score(raw):
+    if isinstance(raw, dict):
+        raw = raw.get('value', raw.get('displayValue'))
+    if raw is None or raw == '':
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if value != value or value < 0:
+        return None
+    rounded = int(value)
+    if rounded != value:
+        return None
+    return rounded
+
+
+def finals_from_espn(payload):
+    """Finals on one scoreboard. The caller supplies the observation time."""
+    records = []
+    for event in (payload or {}).get('events') or []:
+        if not isinstance(event, dict) or not re.fullmatch(r'\d{1,12}', str(event.get('id') or '')):
+            continue
+        competition = None
+        for row in event.get('competitions') or []:
+            if str(row.get('id')) == str(event.get('id')):
+                competition = row
+                break
+        if competition is None and event.get('competitions'):
+            competition = event['competitions'][0]
+        if not isinstance(competition, dict):
+            continue
+        status = (competition.get('status') or {}).get('type') or {}
+        if not (status.get('completed') or status.get('name') == 'STATUS_FINAL'):
+            continue
+        competitors = competition.get('competitors') or []
+        away = next((row for row in competitors if row.get('homeAway') == 'away'), None)
+        home = next((row for row in competitors if row.get('homeAway') == 'home'), None)
+        if not isinstance(away, dict) or not isinstance(home, dict):
+            continue
+        home_score = _whole_final_score(home.get('score'))
+        away_score = _whole_final_score(away.get('score'))
+        if home_score is None or away_score is None:
+            continue
+        records.append({
+            'game_id': f'espn:nba:{event["id"]}',
+            'home_score': home_score,
+            'away_score': away_score,
+        })
+    return records
+
+
+def record_first_seen_finals(history: Path, capture: datetime, records: list) -> int:
+    """Append finals this run is seeing for the first time. Never rewrite an earlier stamp.
+
+    capture is this collector run's clock. It is not the listed tip and not a provider timestamp.
+    """
+    path = Path(history) / 'odds' / 'nba' / 'finals_first_seen.csv'
+    rows = []
+    seen = set()
+    if path.exists():
+        with path.open(newline='', encoding='utf-8') as handle:
+            for row in csv.DictReader(handle):
+                if not row.get('game_id'):
+                    continue
+                rows.append(row)
+                seen.add(row['game_id'])
+    added = 0
+    stamp = iso(capture)
+    for record in records:
+        game_id = record.get('game_id')
+        if not game_id or game_id in seen:
+            continue
+        rows.append({
+            'game_id': game_id,
+            'result_available_utc': stamp,
+            'result_available_source': FINALS_SOURCE,
+            'home_score': record['home_score'],
+            'away_score': record['away_score'],
+        })
+        seen.add(game_id)
+        added += 1
+    if added == 0 and path.exists():
+        return 0
+    if added == 0:
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('w', newline='', encoding='utf-8') as handle:
+        writer = csv.DictWriter(handle, fieldnames=FINALS_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return added
+
+
 def espn_games(payload):
     games = []
     for event in (payload or {}).get('events') or []:
@@ -1541,6 +1639,18 @@ def run_live(args, client=None, now=None):
             extra['polymarket_us_paging'] = 'Stopped requesting later league events after the slate window.'
     except Exception as exc:
         errors.append(f'Polymarket US: {type(exc).__name__}: {exc}')
+
+    try:
+        observed = []
+        day = now.astimezone(EASTERN).date()
+        for offset in (-1, 0, 1):
+            slate_day = day + timedelta(days=offset)
+            espn = client.get_bytes(ESPN_SCOREBOARD, params={'dates': slate_day.strftime('%Y%m%d'), 'limit': '100'}).json()
+            observed.extend(finals_from_espn(espn))
+        noted = record_first_seen_finals(history, now, observed)
+        extra['finals_first_seen'] = noted
+    except Exception as exc:
+        errors.append(f'Finals first-seen: {type(exc).__name__}: {exc}')
 
     report = build_report(slate, rows, unmatched, errors, outside, extra)
     text = render_report(report)

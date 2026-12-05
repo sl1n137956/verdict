@@ -37,6 +37,9 @@ jobs:
           else
             echo "odds-history branch is absent. Quote rows will be empty."
           fi
+          # Same cutoff rules as a local run. The script does not read closing_lines.csv.
+          # Past rows stay gated by their own cutoff. The clock only records a newly
+          # flipped final and drops anything dated after the run.
           python scripts/build_nba_features.py "${args[@]}"
       - name: Save feature tables
         run: |

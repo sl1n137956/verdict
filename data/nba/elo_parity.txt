@@ -17,13 +17,15 @@ Last 200 franchise games in the history file, 2026-10-29T00:00:00Z through 2026-
   Mean signed home Elo gap (research minus site): 1.50
   Mean absolute home win-probability gap, each model using its own home court: 0.0519
 
-Feature-file schedule rows versus the site formula on those same 200 games:
+Verified feature rows versus the site formula on those same 200 games:
   Overlapping rows compared: 200
   History games in that window missing from the ESPN cache: 0
   History games in that window whose final score differs from ESPN: 0
-  Mean absolute home Elo gap (feature file minus site): 32.32
-  Mean absolute away Elo gap: 31.92
-  This second gap includes the 60-minute cutoff, the 3-hour result lag, and any score differences.
+  Verified rows use a result only when result_available_utc was recorded.
+  Until a final is first seen by this pipeline, those rows stay at the 1500 start.
+  The number below is that gap. It is not the formula difference printed above.
+  Mean absolute home Elo gap (verified feature file minus site): 130.45
+  Mean absolute away Elo gap: 131.85
 
 Full history overlap with the ESPN cache: 4205 games share an ESPN id.
   History games with no ESPN cache row: 0
