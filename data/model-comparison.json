@@ -2240,12 +2240,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-05",
+      "mode": "forward",
+      "time": "2026-12-05T16:36:53.399Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 207.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-06T00:30:00.000Z",
+          "gameId": "nba:bostonceltics-detroitpistons:2026-12-06",
+          "recordedAt": "2026-12-05T16:36:53.399Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "0dd27ebdefc3cf665aaa66ccdd400e45d6844e23",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 207.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-06T00:30:00.000Z",
+          "gameId": "nba:bostonceltics-detroitpistons:2026-12-06",
+          "recordedAt": "2026-12-05T16:36:53.399Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "0dd27ebdefc3cf665aaa66ccdd400e45d6844e23",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T16:07:38.648Z",
-  "lastGradingAt": "2026-12-05T16:07:38.652Z",
+  "lastCaptureAt": "2026-12-05T16:37:41.077Z",
+  "lastGradingAt": "2026-12-05T16:37:41.105Z",
   "lastGradingRun": {
-    "at": "2026-12-05T16:07:38.652Z",
+    "at": "2026-12-05T16:37:41.105Z",
     "successful": true,
     "settled": 0
   }
