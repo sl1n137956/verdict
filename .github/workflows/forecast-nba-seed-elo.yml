@@ -1,0 +1,52 @@
+name: Forecast NBA seed Elo
+
+# Runs after the odds snapshot is already saved. A failure here does not
+# roll back or block that snapshot. This workflow does not collect odds.
+on:
+  workflow_run:
+    workflows: ["Record model comparison"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verdict-nba-seed-forecasts
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install forecast dependencies
+        run: pip install -r scripts/requirements-features.txt
+      - name: Append forecasts for the latest snapshot
+        run: |
+          set -euo pipefail
+          STAGE="${RUNNER_TEMP}/odds-history"
+          rm -rf "$STAGE"
+          if ! git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then
+            echo "odds-history branch is absent. Nothing to forecast."
+            exit 0
+          fi
+          git fetch --depth=1 origin odds-history
+          git worktree add --detach "$STAGE" FETCH_HEAD
+          python scripts/forecast_nba_seed_elo.py --history-dir "$STAGE"
+          git -C "$STAGE" add odds/nba/forecasts
+          if git -C "$STAGE" diff --cached --quiet; then
+            echo "Forecasts unchanged."
+            exit 0
+          fi
+          git -C "$STAGE" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record NBA seed Elo forecasts"
+          git -C "$STAGE" push origin HEAD:odds-history
