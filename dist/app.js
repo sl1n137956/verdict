@@ -7,6 +7,8 @@ import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-u
 import {
   buildConversationalReply, parseReplyFollowUp, renderConversationalReply, renderReplyPills, renderStatusBubble, replySuggestions, verdictHeading,
 } from './chat-reply.js';
+import { isPredictionQuestion } from './prediction-research.js';
+import { answerVenueQuotes } from './venue-quotes.js';
 import { calendarDay, gamesForQuestion, resolveQuestionDay } from './local-day.js';
 import { quoteAgeForGame, quoteAgeHtml } from './quote-age.js';
 import { formatOdds, impliedProbability } from './engine.js';
@@ -651,13 +653,25 @@ function currentReplyPills() {
       ? ['Matchup breakdown', 'Moneyline', 'Spread', 'Game total'] : ['Moneyline', 'Spread', 'Game total'];
     return labels.map(label => ({ label, ask: contextualResearchQuestion(label, answer) }));
   }
-  if (answer.ticket || answer.esportsScope) {
-    return [2, 3].map(count => ({
-      label: `${count}-leg parlay`, ask: `Build a ${count}-leg parlay ${answer.esportsScope || ''}`.trim(),
-    }));
-  }
   const entries = matchupEntries(answer.related);
-  return replySuggestions({ entry: entries[0] }).slice(0, 3);
+  const entry = entries[0] || answer.focusMatchupEntry;
+  if (answer.esportsScope) {
+    return [
+      { label: 'Overnight esports', ask: `Wake and cash ${answer.esportsScope}` },
+      { label: 'Overnight CS2', ask: 'Wake and cash CS2' },
+      { label: '2-leg esports parlay', ask: `Build a 2-leg parlay ${answer.esportsScope}` },
+    ].filter(pill => pill.ask.toLowerCase() !== latest.question.toLowerCase());
+  }
+  if (entry) {
+    const pills = replySuggestions({ entry }).filter(pill => pill.kind !== latest.followUp?.kind || !pill.kind).slice(0, 3);
+    if (entry.market.type !== 'player-prop') {
+      const { away, home } = entry.game;
+      pills.push({ label: 'Compare prices', ask: `Compare Kalshi, Polymarket and DraftKings for ${away.name} vs ${home.name} ${entry.market.type}` });
+    }
+    return pills;
+  }
+  if (answer.ticket) return welcomeActions.filter(pill => pill.label !== 'Build a parlay');
+  return welcomeActions.filter(pill => pill.ask.toLowerCase() !== latest.question.toLowerCase());
 }
 
 function updateReplyPills() {
@@ -1348,6 +1362,10 @@ function resolveResearchTurn(turn, previousAnswer, offline, forecast, skipPropNa
       .filter(({ sport }) => !requestedSports.size || requestedSports.has(sport))
       .map(({ fetchedAt }) => fetchedAt).sort()[0] ?? null;
   };
+  if (isPredictionQuestion(question) && !interpretation.ambiguity?.length
+    && !/\b(?:parlays?|props?|injuries|payout)\b/i.test(question)) {
+    return answerVenueQuotes(question, { interpretation, games }).then(finish);
+  }
   if (interpretation.teamOnly || interpretation.parlayShorthand || explicitParlaySize(question) != null || interpretation.ambiguity?.length) return finish(null);
   const previousEntry = previousMatchup(previousAnswer) ?? previousAnswer?.focusMatchupEntry;
   const chipKind = turn.followUp?.kind || parseChipQuestion(question) || parseReplyFollowUp(question);
@@ -1766,13 +1784,16 @@ function modelLedgerHtml() {
     }
   }
   const days = {};
+  const simulatedPlays = [];
   const monthReview = merged.filter(play => ledgerDayKey(play)?.startsWith(month) && playInTrack(play));
   const marketPlays = monthReview.filter(play => decisionOf(play) === 'Bet');
   for (const [day, plays] of groups) {
     if (!day.startsWith(month)) continue;
     const summary = summarizeModelPlays(plays.filter(play => decisionOf(play) === 'Bet'));
     const simulated = filter === 'all' && !summary.count;
-    const reviewSummary = simulated ? summarizeModelPlays(plays.filter(play => play.result)) : null;
+    const reviewedResults = simulated ? plays.filter(play => play.result) : [];
+    simulatedPlays.push(...reviewedResults);
+    const reviewSummary = simulated ? summarizeModelPlays(reviewedResults) : null;
     days[day] = { summary, reviewSummary, reviewed: plays.length };
   }
   for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
@@ -1798,6 +1819,7 @@ function modelLedgerHtml() {
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
     days,
     periodSummary: summarizeModelPlays(marketPlays),
+    simulatedSummary: filter === 'all' && simulatedPlays.length ? summarizeModelPlays(simulatedPlays) : null,
     filters: [
       ['all', `Live reviews · ${monthReview.length}`, filter === 'all'],
       ['good', `Picks only · ${marketPlays.length}`, filter === 'good'],

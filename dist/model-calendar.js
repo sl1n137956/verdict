@@ -246,7 +246,7 @@ export function summaryLabel(summary) {
   return { record, units, extra, line, tone, aria: line };
 }
 
-export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine, periodSummary, layout }) {
+export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, openDay, days, filters, periodLine, periodSummary, simulatedSummary, layout }) {
   const metrics = periodSummary ? (() => {
     const { wins, losses, pending, pushes, roi, staked } = periodSummary;
     const { units, tone } = summaryLabel(periodSummary);
@@ -257,6 +257,10 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       <div><dt>Pending picks</dt><dd>${pending}</dd></div>
     </dl>`;
   })() : '';
+  const simulated = simulatedSummary ? summaryLabel(simulatedSummary) : null;
+  const simulatedMetric = simulated && simulatedSummary.staked ? `<dl class="ledger-metrics" aria-label="Simulated monthly results">
+    <div class="${simulated.tone}"><dt>Simulated profit / loss</dt><dd>${escape(simulated.units)}</dd></div>
+  </dl>` : '';
   const cells = monthCells(monthKey).map(day => {
     if (!day) return '<div class="ledger-day is-pad"></div>';
     const info = days[day] ?? {};
@@ -309,6 +313,7 @@ export function renderLedgerCalendar({ scope, title, note, monthKey, todayKey, o
       <button type="button" class="button compact" data-cal-scope="${scope}" data-cal-nav="next" aria-label="Next month">Next</button>
     </div>
     ${metrics}
+    ${simulatedMetric}
     ${periodLine ? `<p class="ledger-period">This month · ${escape(periodLine)}</p>` : ''}
     ${Object.keys(days).length ? '' : '<p class="ledger-agenda-empty">No recorded days for this month and filter.</p>'}
     <div class="ledger-grid" role="grid" aria-label="${escape(monthTitle(monthKey))}">

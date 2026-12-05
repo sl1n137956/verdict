@@ -83,9 +83,10 @@ async function build(outputRoot, pages = false) {
 
   const workerPath = join(outputRoot, pages ? '_worker.js' : 'dist/server/index.js');
   const manifestOutput = join(outputRoot, manifestPath);
-  const [source, predictionSource, matchupSource, espnSource] = await Promise.all([
+  const [source, predictionSource, kalshiSource, matchupSource, espnSource] = await Promise.all([
     readFile(join(projectRoot, 'worker/index.js'), 'utf8'),
     readFile(join(projectRoot, 'worker/polymarket.js'), 'utf8'),
+    readFile(join(projectRoot, 'worker/kalshi.js'), 'utf8'),
     readFile(join(clientRoot, 'matchup-context.js'), 'utf8'),
     readFile(join(clientRoot, 'espn-board.js'), 'utf8'),
   ]);
@@ -94,6 +95,7 @@ async function build(outputRoot, pages = false) {
     `const ${entry} = (() => {\n${code.replace(/^export (?=(?:async )?function |const )/gm, '')}\nreturn ${entry};\n})();\n`;
   const bundle = `const EMBEDDED_ASSETS = ${JSON.stringify(assets)};\n`
     + scopedSource('fetchPolymarket', predictionSource)
+    + scopedSource('fetchKalshi', kalshiSource)
     + scopedSource('handleMatchupContext', matchupSource)
     + scopedSource('attachEspnScoreboard', espnSource)
     + inlineGraph(join(clientRoot, 'player-props.js'), 'playerProps')

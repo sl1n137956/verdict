@@ -193,7 +193,9 @@ async function servePredictions(url) {
       || teams.some(team => !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’&()-]{1,69}$/u.test(team))) {
     return error('Choose a supported sport and up to two valid team names.', 400);
   }
-  const key = [sport, ...teams.map(team => team.toLowerCase()).sort()].join('|');
+  const provider = url.searchParams.get('provider') || 'polymarket';
+  if (!['kalshi', 'polymarket'].includes(provider)) return error('Choose a supported provider.', 400);
+  const key = [provider, sport, ...teams.map(team => team.toLowerCase()).sort()].join('|');
   const cached = predictionSnapshots.get(key);
   if (cached?.expiresAt > Date.now()) return snapshotResponse(cached.body);
   if (cached?.refreshing) return error('The prediction board is refreshing.', 503, 2);
@@ -204,7 +206,8 @@ async function servePredictions(url) {
   }
   predictionSnapshots.set(key, { refreshing: true });
   try {
-    const snapshot = await fetchPolymarket(sport, { signal: AbortSignal.timeout(9_000), teams: teams.length ? teams : undefined });
+    const load = provider === 'kalshi' ? fetchKalshi : fetchPolymarket;
+    const snapshot = await load(sport, { signal: AbortSignal.timeout(9_000), teams: teams.length ? teams : undefined });
     if (!Array.isArray(snapshot?.markets) || !Number.isFinite(Date.parse(snapshot.fetchedAt))) {
       return error('The prediction provider returned an unreadable snapshot.', 502);
     }
@@ -212,7 +215,7 @@ async function servePredictions(url) {
     predictionSnapshots.set(key, { body, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
     return snapshotResponse(body);
   } catch (cause) {
-    console.warn('Polymarket read failed', cause.message);
+    console.warn('Prediction feed read failed', provider, cause.message);
     return error('The prediction provider is temporarily unavailable.', 502);
   } finally {
     if (predictionSnapshots.get(key)?.refreshing) predictionSnapshots.delete(key);

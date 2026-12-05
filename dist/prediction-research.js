@@ -62,7 +62,7 @@ function dayOf(timestamp, timeZone) {
   return calendarDay(timestamp, timeZone);
 }
 
-function getMarketRequest(value) {
+export function getMarketRequest(value) {
   const raw = text(value);
   const query = words(raw);
   const side = /\b(?:over|above|more than)\b/.test(query) && !/\b(?:under|below|less than)\b/.test(query) ? 'over'
