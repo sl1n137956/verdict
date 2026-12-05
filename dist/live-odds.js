@@ -13,7 +13,14 @@ export const LIVE_SPORTS = [
   { id: 'mma', label: 'MMA' },
   { id: 'tennis', label: 'Tennis' },
 ];
-const sportIds = new Set(LIVE_SPORTS.map(({ id }) => id));
+export const ESPORTS = [
+  { id: 'cs2', label: 'Counter-Strike 2' },
+  { id: 'lol', label: 'League of Legends' },
+  { id: 'dota2', label: 'Dota 2' },
+  { id: 'valorant', label: 'Valorant' },
+];
+const supportedSports = [...LIVE_SPORTS, ...ESPORTS];
+const sportIds = new Set(supportedSports.map(({ id }) => id));
 const preferredBooks = [
   'fanduel', 'draftkings', 'betmgm', 'caesars', 'fanatics', 'bet365',
   'hardrock', 'betrivers', 'circa', 'thescore', 'pinnacle',
@@ -269,7 +276,7 @@ function fixtureDetails(fixture, sport) {
   return {
     id: upstreamId.replace(/\|/g, '%7C'),
     sport,
-    league: clean(fixture.sport_title) || LIVE_SPORTS.find(({ id }) => id === sport).label,
+    league: clean(fixture.sport_title) || supportedSports.find(({ id }) => id === sport).label,
     away,
     home,
     startsAt,

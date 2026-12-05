@@ -169,6 +169,20 @@ function injuryItems(context) {
   }).filter(item => item.player);
 }
 
+function teamInjuryGroups(game, context) {
+  const items = injuryItems(context);
+  const remaining = new Set(items);
+  const groups = ['away', 'home'].map(side => {
+    const team = teamDetail(context, game, side);
+    const labels = [game[side].name, team?.name, team?.shortName, team?.code].filter(Boolean).map(name => name.toLowerCase());
+    const rows = items.filter(item => labels.includes(item.team.toLowerCase()));
+    rows.forEach(item => remaining.delete(item));
+    return { name: game[side].name, rows, unavailable: context.matched === false || context.detailsAvailable === false };
+  });
+  if (remaining.size) groups.push({ name: 'Team unconfirmed', rows: [...remaining] });
+  return groups;
+}
+
 function injuryPhrase(item) {
   const status = item.status ? item.status.toLowerCase() : 'listed';
   const detail = item.detail ? ` (${item.detail})` : '';
@@ -255,11 +269,11 @@ function formLine(entry, context) {
   return records.length ? `${records.join('. ')}.${margins.length ? ` Average margin: ${margins.join(', ')}.` : ''}` : '';
 }
 
-function injuryLine(context, injuries) {
-  if (!context || context.matched === false) return 'ESPN injury reports are not available for this matchup.';
-  if (context.detailsAvailable === false && !injuries.length) return 'ESPN injury reports are not available for this matchup.';
-  if (!injuries.length) return 'ESPN lists no current injuries for these teams.';
-  return `${injuries.slice(0, 3).map(injuryPhrase).join('. ')}.`;
+function recentTeamGroups(game, context) {
+  return context ? ['away', 'home'].flatMap(side => {
+    const recent = scoredRecent(teamDetail(context, game, side)).slice(0, 5);
+    return recent.length ? [{ name: game[side].name, recent }] : [];
+  }) : [];
 }
 
 function loggedPropBullets(entry) {
@@ -330,7 +344,7 @@ function gameReply(entry, entries, answer, context) {
   const splits = context ? homeRoadLine(entry, context) : '';
   if (form) bullets.push({ head: 'Form', text: form });
   if (splits) bullets.push({ head: 'Home/Road', text: splits });
-  if (context) bullets.push({ head: 'Injuries', text: injuryLine(context, injuries) });
+  if (entry.reason && !/requested draftkings side/i.test(entry.reason)) bullets.push({ head: 'Price read', text: entry.reason });
   bullets.push({ head: 'Main risk', text: riskLine(answer, injuries) });
   if (answer.replyFocus === 'risk') {
     const notable = injuries.find(item => /out|doubtful|questionable/i.test(item.status));
@@ -353,11 +367,9 @@ function gameReply(entry, entries, answer, context) {
     lead: takeaway(selectionTitle(entry), modelChance(answer, entry), isLean(answer)),
     price: priceClause(entry),
     bullets: bullets.slice(0, 5),
+    injuries: context ? teamInjuryGroups(entry.game, context) : null,
     close,
-    recentTeams: context ? ['away', 'home'].flatMap(side => {
-      const recent = scoredRecent(teamDetail(context, entry.game, side)).slice(0, 5);
-      return recent.length ? [{ name: entry.game[side].name, recent }] : [];
-    }) : [],
+    recentTeams: recentTeamGroups(entry.game, context),
   };
 }
 
@@ -375,15 +387,16 @@ function fallbackReply(answer) {
 export function buildConversationalReply({ answer = {}, entry = null, entries = [], context = null } = {}) {
   if (answer.matchup) {
     const game = answer.matchup;
-    const injuries = context ? injuryItems(context) : [];
     const bullets = [
       { head: 'Recent form', text: context ? formLine({ game }, context) : '' },
       { head: 'Home and away', text: context ? homeRoadLine({ game }, context) : '' },
-      { head: 'Injuries', text: context ? injuryLine(context, injuries) : '' },
+
     ].filter(point => point.text);
     return {
       lead: `${game.away.name} at ${game.home.name}`,
       bullets,
+      injuries: context ? teamInjuryGroups(game, context) : null,
+      recentTeams: recentTeamGroups(game, context),
       close: bullets.length ? (game.inPlay ? 'In progress.' : whenLabel(game)) : 'Team form and injury details are unavailable for this matchup.',
     };
   }
@@ -393,14 +406,8 @@ export function buildConversationalReply({ answer = {}, entry = null, entries = 
   const list = (entries?.length ? entries : entry ? [entry] : []).filter(item => item?.game && item?.market && item?.option);
   const primary = list[0] || null;
   if (!primary?.game?.away?.name || !primary?.game?.home?.name) return fallbackReply(answer);
-  if (answer?.ticket && list.length > 1) {
-    const reply = gameReply(primary, list, answer, context);
-    return {
-      ...reply,
-      lead: takeaway(`${list.length}-leg parlay`, null, isLean(answer)),
-      price: '',
-      close: 'Every leg has to hit. ' + callLine(answer),
-    };
+  if ((answer.ticket || answer.esports) && list.length) {
+    return { lead: answer.title, close: answer.summary };
   }
   if (primary.market?.type === 'player-prop') return propReply(primary, list, answer, context);
   return gameReply(primary, list, answer, context);
@@ -427,7 +434,7 @@ export function verdictHeading(answer, entry) {
   };
 }
 
-export function renderConversationalReply(reply, { id, open = false, actions = [], league = '' } = {}) {
+export function renderConversationalReply(reply, { league = '', injuriesOpen = false } = {}) {
   const bullets = (reply?.bullets || []).filter(bullet => bullet?.head && bullet?.text).slice(0, 5);
   const bulletList = rows => rows.length
     ? `<ul class="chat-reply-points">${rows.map(bullet => `<li><strong>${escape(bullet.head)}:</strong> ${escape(bullet.text)}</li>`).join('')}</ul>`
@@ -439,15 +446,18 @@ export function renderConversationalReply(reply, { id, open = false, actions = [
     ? `<ul class="chat-reply-points">${reply.schedule.map(game => `<li>${escape(game)}</li>`).join('')}</ul>` : '';
   const recent = reply?.recentTeams?.length
     ? `<div class="form-team-grid chat-recent-results">${reply.recentTeams.map(recentTeamCard).join('')}</div>` : '';
-  const fold = id != null && bullets.map(bullet => bullet.text).join(' ').length > 320;
-  const risk = bullets.find(bullet => /risk/i.test(bullet.head));
-  const visible = fold && risk ? [...bullets.filter(bullet => bullet !== risk).slice(0, 2), risk] : bullets.slice(0, fold ? 3 : 5);
-  const extra = fold || more.length || recent ? `<details data-chat-details="${escape(id)}"${open ? ' open' : ''}>
-    <summary><span>${fold ? 'Show more' : 'Recent scores'}</span><span>Show less</span></summary>${fold ? bulletList(bullets.filter(bullet => !visible.includes(bullet))) + close : ''}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}${recent}</details>` : '';
+  const injuries = reply?.injuries ? `<details class="chat-injuries" data-matchup-panel="injuries"${injuriesOpen ? ' open' : ''}>
+    <summary>Injuries</summary>
+    ${reply.injuries.map(({ name, rows, unavailable }) => `<section class="form-team-card">
+      <header class="form-team-head"><strong>${escape(name)}</strong></header>
+      ${rows.length ? `<ul class="form-games">${rows.map(row => {
+        const tone = /\bout\b/i.test(row.status) ? 'is-out' : /questionable|doubtful/i.test(row.status) ? 'is-watch' : 'is-neutral';
+        return `<li class="chat-injury-row"><span>${escape(row.player)}${row.detail ? `<small>${escape(row.detail)}</small>` : ''}</span><span class="form-status ${tone}">${escape(row.status || 'Listed')}</span></li>`;
+      }).join('')}</ul>` : `<p class="form-empty">${unavailable ? 'Injury report unavailable.' : 'No injuries listed.'}</p>`}
+    </section>`).join('')}</details>` : '';
   const sport = league ? `<p class="chat-reply-league">${escape(league)}</p>` : '';
   const priceLimit = reply?.priceLimit ? `<p class="chat-reply-close"><strong>Price limit:</strong> ${escape(reply.priceLimit).replace(/(?:[+−-]\d{3,}|\d+(?:\.\d+)?[%¢])/g, value => `<strong>${value}</strong>`)}</p>` : '';
-  const choices = actions.length ? `<div class="chat-reply-actions" role="group" aria-label="Matchup options">${renderReplyPills(actions)}</div>` : '';
-  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${schedule}${bulletList(visible)}${fold ? '' : close}${priceLimit}${extra}${choices}</div>`;
+  return `<div class="chat-reply chat-bubble">${sport}<p class="chat-reply-lead"><strong>${escape(reply?.lead || '')}</strong></p>${price}${schedule}${bulletList(bullets)}${close}${priceLimit}${more.map(text => `<p class="chat-reply-close">${escape(text)}</p>`).join('')}${recent}${injuries}</div>`;
 }
 
 const STARTERS = [

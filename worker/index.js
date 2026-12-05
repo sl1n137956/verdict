@@ -1,5 +1,6 @@
 const BOARD_ORIGIN = 'https://oddslink.app';
 const SPORTS = new Set(['nba', 'nfl', 'mlb', 'nhl', 'soccer', 'ncaaf', 'ncaab', 'wnba', 'mma', 'tennis']);
+const ESPORTS = new Set(['cs2', 'lol', 'dota2', 'valorant']);
 const CACHE_SECONDS = 25;
 const TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -78,7 +79,7 @@ async function espnOnlyBoard(sport) {
 
 async function serveOdds(url) {
   const [sport, ...duplicates] = url.searchParams.getAll('sport');
-  if (!SPORTS.has(sport) || duplicates.length) {
+  if ((!SPORTS.has(sport) && !ESPORTS.has(sport)) || duplicates.length) {
     return error('Choose a supported sport for the odds board.', 400);
   }
 

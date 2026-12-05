@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeResearch, answerWithoutOdds } from '../dist/research.js';
 import { contextualResearchQuestion, interpretResearch } from '../dist/research-language.js';
-import { explicitParlaySize } from '../dist/research-parlay.js';
+import { explicitParlaySize, researchParlay } from '../dist/research-parlay.js';
+import { answerEsports, esportsRequest, overnightEsportsGames } from '../dist/esports-research.js';
 import { createModelLearning, filesForSports } from '../dist/model/store.js';
 import { answerModelQuestion, parseAsk, rankIntent } from '../dist/model/ask.js';
 
@@ -292,4 +293,39 @@ test('six-man shorthand builds six legs or reports insufficient matchups', () =>
     assert.equal(short.title, 'Fewer matchups than requested');
     assert.match(short.summary, /at most 5/);
   }
+});
+
+test('explicit practice parlay sizes from two to six keep every requested leg', () => {
+  const games = Array.from({ length: 6 }, (_, index) => {
+    const away = `Away ${index}`;
+    const home = `Home ${index}`;
+    return game(String(index), away, home, [moneyline(away, home, -120, 110)]);
+  });
+  for (const count of [2, 3, 4, 5, 6]) {
+    const answer = researchParlay(`Build me a ${count} leg`, { games, books });
+    assert.equal(answer.related.length, count);
+    assert.equal(new Set(answer.related.map(leg => leg.game.id)).size, count);
+    assert.equal(new Set(answer.related.map(leg => leg.best.book.id)).size, 1);
+  }
+});
+
+test('wake and cash scopes esports to the next local overnight window', async () => {
+  const now = Date.parse('2026-12-05T04:00:00Z');
+  const zone = 'America/Los_Angeles';
+  const starts = ['07:59', '08:00', '13:59', '14:00'].map(clock => `2026-12-05T${clock}:00Z`);
+  const games = starts.map((startsAt, index) => ({
+    ...game(String(index), 'Away', 'Home', [moneyline('Away', 'Home', 130, -155)]),
+    startsAt, sport: 'cs2',
+  }));
+  games[1].markets[0].options[0].odds.pinnacle = 100;
+  games[1].markets[0].options[1].odds.pinnacle = -110;
+  assert.deepEqual(overnightEsportsGames(games, now, zone).map(item => item.id), ['1', '2']);
+  const request = esportsRequest('wake and cash');
+  assert.deepEqual(request.titles.map(item => item.id), ['cs2', 'lol', 'dota2', 'valorant']);
+  const result = await answerEsports('wake and cash', esportsRequest('wake and cash cs2'), {
+    now, zone, load: async () => ({ sport:'cs2', fetchedAt:new Date(now).toISOString(), games, books }),
+  });
+  assert.deepEqual(result.related.map(item => item.game.id), ['1']);
+  assert.match(result.summary, /12:00 a.m.–6:00 a.m. local time/);
+  assert.equal(result.lean, true);
 });

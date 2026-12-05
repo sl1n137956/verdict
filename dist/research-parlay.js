@@ -32,7 +32,7 @@ function requestedLegCount(query, raw) {
 export function explicitParlaySize(question) {
   const raw = normalize(question);
   const query = words(raw);
-  return /\b(?:parlays?|combos?|accumulators?)\b/.test(query) ? requestedLegCount(query, raw) : null;
+  return requestedLegCount(query, raw);
 }
 
 function requestedStake(raw) {
@@ -125,7 +125,7 @@ function choiceFor(game, book, { types, side, line, mode }, namedSelection) {
     if (!types.size && !['moneyline', 'spread', 'total'].includes(market.type)) continue;
     if (!types.size && namedSelection && !['moneyline', 'spread'].includes(market.type)) continue;
     for (const option of market.options ?? []) {
-      if (side && ['total', 'player-prop'].includes(market.type) && option.side !== side) continue;
+      if (side && ['total', 'player-prop'].includes(market.type) && (option.side ?? option.id) !== side) continue;
       if (line != null && ['total', 'player-prop'].includes(market.type) && Number(option.line ?? market.line) !== line) continue;
       if (namedSelection && ['moneyline', 'spread'].includes(market.type) && option.id !== namedSelection) continue;
       const odds = Number(option.odds?.[book.id]);
@@ -142,7 +142,7 @@ function choiceFor(game, book, { types, side, line, mode }, namedSelection) {
 export function researchParlay(question, { games = [], books = [] } = {}, { sport, gameIds, marketTypes, bookId, now = Date.now() } = {}) {
   const raw = normalize(question);
   const query = words(raw);
-  if (!/\b(?:parlays?|combos?|accumulators?)\b/.test(query)) return null;
+  if (!/\b(?:parlays?|combos?|accumulators?)\b/.test(query) && requestedLegCount(query, raw) === null) return null;
   const asksForBasket = /\b(?:make|build|pick|suggest|find|create|give me)\b/.test(query)
     || /\b(?:best|good|safest|safer|suggested|conservative)(?: \w+){0,2} parlays?\b/.test(query);
   if (/\b(?:what is|what are|what does|why is|how do|how does|define|explain|calculate|convert|how much|what would)\b/.test(query)

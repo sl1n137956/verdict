@@ -81,24 +81,24 @@ const shoppingAnswer = {
   modelLabel: 'Games model',
 };
 
-test('game replies are conversational bubbles with real matchup bullets and a show more toggle', () => {
+test('game replies are conversational bubbles with visible recent form and a separate injury toggle', () => {
   const reply = buildConversationalReply({ answer: shoppingAnswer, entry: moneyline, entries: [moneyline], context });
   const html = renderConversationalReply(reply, { id: 4 });
-  const open = renderConversationalReply(reply, { open: true, id: 4 });
+  const open = renderConversationalReply(reply, { injuriesOpen: true });
 
   assert.match(html, /<strong>Chiefs ML is a modest lean at 55\.7%\.<\/strong>/);
   assert.match(html, /DraftKings has -125\./);
   assert.match(html, /<strong>Matchup:<\/strong> Kansas City Chiefs at Buffalo Bills, moneyline\./);
   assert.match(html, /<strong>Form:<\/strong> Chiefs went 4–1 in the last 5\. Bills went 1–1 in the last 2\./);
   assert.match(html, /<strong>Home\/Road:<\/strong> Chiefs are 5-3 on the road\. Bills are 6-2 at home\./);
-  assert.match(html, /<strong>Injuries:<\/strong> Travis Kelce is questionable \(knee\)\./);
+  assert.match(html, /<summary>Injuries<\/summary>/);
+  assert.match(html, /Travis Kelce<small>knee<\/small>/);
   assert.match(html, /<strong>Main risk:<\/strong>/);
   assert.match(html, /class="chat-reply chat-bubble"/);
-  assert.match(html, /data-chat-details="4"/);
-  assert.match(html, /Recent scores/);
-  assert.match(html, /Show less/);
+  assert.match(html, /chat-recent-results/);
+  assert.doesNotMatch(html, /Show more/);
   assert.equal(html.includes('chat-more'), false);
-  assert.match(open, /data-chat-details="4" open/);
+  assert.match(open, /data-matchup-panel="injuries" open/);
   assert.match(html, /form-result is-win/);
   assert.match(html, /Raiders<\/span><span class="form-score">27–20/);
   assert.equal(html.includes('matchup-card'), false);
@@ -231,15 +231,16 @@ test('the Verdict chat template keeps pills above the composer and out of pick c
   assert.equal(css.includes('dashed'), false);
 });
 
-test('matchup bubbles show the league, model price limit, and inline actions', () => {
+test('matchup bubbles show the league, model price limit, with suggestions rendered separately', () => {
   const entry = { ...moneyline, modelProbability: .54, playableText: 'Playable down to -135' };
   const heading = verdictHeading({ lean: true }, entry);
-  const html = renderConversationalReply(heading, { league: 'NFL', actions: replySuggestions({ entry }).slice(0, 3) });
+  const html = renderConversationalReply(heading, { league: 'NFL' });
   assert.match(html, /class="chat-reply-league">NFL/);
   assert.match(html, /Price limit/);
   assert.match(html, /worse than <strong>-135<\/strong>/);
   assert.match(html, /above <strong>57.4¢<\/strong> before fees/);
-  assert.match(html, /data-follow-kind="spread"/);
+  assert.doesNotMatch(html, /data-follow-kind/);
+  assert.match(renderReplyPills(replySuggestions({ entry })), /data-follow-kind="spread"/);
 });
 
 test('the Today’s games starter renders a schedule without betting-lookup copy', () => {

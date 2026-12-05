@@ -121,8 +121,6 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 }
 
 .chat-suggestions:empty { display: none; }
-.chat-reply-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.chat-reply-actions .chat-pill { min-height: 44px; }
 
 .chat-suggestions::-webkit-scrollbar { display: none; }
 
@@ -440,4 +438,19 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 .chat-thread { container: verdict-thread / inline-size; }
 @container verdict-thread (min-width: 40rem) {
   .chat-recent-results.form-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.chat-leg-breakdowns { display:grid; gap:12px; margin-block-start:12px; }
+.chat-leg-breakdowns > section { min-width:0; }
+.chat-leg-breakdowns .chat-reply { width:100%; }
+.chat-leg-breakdowns .chat-recent-results { grid-template-columns:minmax(0,1fr); }
+.chat-legs { margin:0 0 12px; }
+.chat-suggestions .chat-pill { min-height:40px; }
+.chat-injuries { margin-block-start:12px; }
+.chat-injuries > summary { cursor:pointer; font-weight:600; }
+.chat-injuries .form-team-card { margin-block-start:8px; }
+.chat-injury-row { display:flex; justify-content:space-between; align-items:start; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+.chat-injury-row small { display:block; color:var(--mut); }
+@container verdict-thread (min-width: 48rem) {
+  .chat-leg-breakdowns { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
