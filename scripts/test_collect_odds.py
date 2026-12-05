@@ -372,7 +372,10 @@ class LiveEloForecastTest(unittest.TestCase):
                 late['game_id'], 'missing', 0.5, 'history has no Elo rating for one of these teams',
             )
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('GITHUB_RUN_ID', None)
+            os.environ.pop('GITHUB_SHA', None)
+            os.environ.pop('FORECAST_RUN_KIND', None)
             history = Path(tmp)
             errors = []
             rows = odds.record_live_elo_forecasts(history, [early, late], errors, runner=runner, clock=capture)
