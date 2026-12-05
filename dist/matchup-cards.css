@@ -252,14 +252,18 @@
 .matchup-team-text > small:not(.matchup-team-rank) { flex-basis: 100%; }
 .matchup-team-text > .matchup-team-rank { color: var(--card-accent); }
 
+.matchup-ring, .odds-win-ring {
+  padding: 7px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  background: conic-gradient(from -90deg, #55c997 0% var(--chance, 0%), #d74959 var(--chance, 0%) 100%);
+}
+
 .matchup-ring {
   display: grid;
   place-items: center;
   width: 5.55rem;
   aspect-ratio: 1;
-  padding: .32rem;
   border-radius: 50%;
-  background: conic-gradient(from -90deg, var(--pick-track) var(--chance, 0%), #d9e2f5 0);
   font-variant-numeric: tabular-nums;
 }
 
@@ -778,7 +782,6 @@ table.matchup-books {
 
 .is-pick-compact .matchup-ring {
   width: 4.85rem;
-  background: conic-gradient(from -90deg, #168657 var(--chance), #d74959 0);
   box-shadow: 0 0 16px rgba(54, 182, 136, .18);
 }
 

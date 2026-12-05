@@ -206,12 +206,9 @@
   column-gap: clamp(6px, 2vw, 13px);
 }
 .odds-win-ring {
-  position: relative;
   display: grid;
   width: clamp(3.375rem, 12vw, 4.375rem);
   aspect-ratio: 1;
-  padding: 6px;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--card);
   font-variant-numeric: tabular-nums;
@@ -224,31 +221,11 @@
   text-align: center;
   line-height: 1.15;
 }
-.odds-win-ring:not(.is-unpriced)::before,
-.odds-win-ring:not(.is-unpriced)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  mask: radial-gradient(circle closest-side, transparent calc(100% - var(--arc-width) - .5px), #000 calc(100% - var(--arc-width) + .5px));
-}
-.odds-win-ring::before {
-  --arc-width: 6px;
-  background: conic-gradient(from -90deg, transparent var(--chance), #d74959 var(--chance));
-}
-.odds-win-ring::after {
-  --arc-width: 7px;
-  background: conic-gradient(from -90deg, #55c997 var(--chance), transparent var(--chance));
-}
 .odds-win-ring strong { font-size: .95rem; font-weight: 800; }
 .odds-win-ring small { font-size: .65rem; color: var(--muted); }
-.odds-win-ring.is-unpriced, .matchup-dialog .matchup-ring.is-unpriced {
+.odds-win-ring.is-unpriced, .matchup-ring.is-unpriced {
   background: var(--line2);
   box-shadow: none;
-}
-.matchup-dialog .matchup-ring {
-  background: conic-gradient(from -90deg, #168657 var(--chance), #d74959 0);
 }
 .odds-team-records { display: flex; flex-wrap: wrap; gap: .32rem; }
 .odds-team-records > span {
