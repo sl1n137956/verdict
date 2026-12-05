@@ -40,6 +40,36 @@ Run it by hand: on GitHub, open Actions, choose "Record model comparison", and c
 
 A paid Odds API key is optional. If the repository secret `ODDS_API_KEY` is set, you can type a past time in that box (for example `2026-12-01T00:00:00Z`) to ask The Odds API for the DraftKings prices it had at that moment. If the secret is not set, that extra request is skipped and the live picture still runs. The key is never written into the log.
 
+## NBA team features
+
+There are two feature sets. Every row carries `dataset` and `timing_basis`, and the files live in different folders. Do not stack them.
+
+**verified_timing** (`data/nba/verified_timing/`) is the only set for judging a live recommendation. A final counts only when this pipeline recorded the first time it saw the game as final. That clock is `result_available_utc` on `data/nba/games.csv`, with `result_available_source` saying who recorded it (`odds_collector_first_seen` or `feature_build_first_seen`). If the timestamp is blank, the score is ignored for Elo, form, strength of schedule, and rest. The blank is not filled in.
+
+**historical_research** (`data/nba/historical_research/lag_6h/` and `lag_24h/`) is exploratory. Older ESPN scores have no observed availability time. `timing_basis` is `assumed_lag` and `assumed_lag_hours` is 6 or 24. The lag is an assumption: listed tip plus that many hours. It is never written into `result_available_utc`. The 24-hour run is a sensitivity check on the 6-hour default. Neither file is a live recommendation.
+
+A schedule row's cutoff is 60 minutes before the listed tip. A result is used only when its gate time is strictly before that cutoff, and not after the run's own clock. The run clock does not move a past cutoff later. Quotes use `capture_utc` only, the moment the collector saved the row. A provider timestamp is ignored. A quote has to be at or before the row's cutoff, and at least 60 minutes before the tip written on that snapshot. Closing lines are not read.
+
+The daily rebuild and the odds collector append a first-seen row only when they watch a game change from unscored to final, or when the collector's live scoreboard shows a final it has not recorded before. A season that is already final the first time it is downloaded stays untimed. That is why verified Elo does not move on the historical backfill.
+
+What the columns mean, once a result is allowed in:
+
+- **Elo.** Start 1500. Home court is 55, and 0 at a neutral site. K is 20. Blowouts move the rating more, with the FiveThirtyEight NBA margin multiplier. These constants stay frozen. `elo_diff` does not itself include the 55.
+- **Season reset.** At the first rated game of a new season, the rating moves a quarter of the way back to 1500, using only results the dataset has already allowed.
+- **Form.** Decay-weighted average of (actual margin minus Elo-expected margin) over the last 10 allowed games. Half-life is 14 days. Expected margin is 0.035 points per Elo.
+- **Strength of schedule.** Plain mean pregame Elo of those same opponents.
+- **Rest and back-to-back.** The local-date gap to the previous game, and only if that previous result is already allowed. A gap of 1 is yesterday. The flag is on when the gap is 0 or 1.
+- **Injuries.** The injury columns are in the file and blank. Nothing is backfilled.
+
+Prices stay in that dataset's `nba_quotes.csv`. Join on `dataset`, `game_id`, and `snapshot_at_utc`. Polymarket US is the exchange in the collector. Polymarket international is not collected.
+
+The site's own NBA Elo, in `dist/model/specialists.js`, is a different formula and is not changed here. `data/nba/elo_parity.txt` replays both formulas on the site's history file. That replay is not the verified feature file.
+
+```sh
+python scripts/build_nba_features.py --refresh
+python scripts/test_nba_features.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.
