@@ -117,6 +117,8 @@ Three rating files were frozen before any verified game is scored. They are not 
 
 - **new_elo_seed24** is the primary baseline. It replays the research Elo on the 24-hour assumed-lag history. The lag is an assumption, not an observed result time. The file says so.
 - **new_elo_seed6** is a check. It uses the 6-hour assumption. Its included games are its own list. A game already in that list is not applied again if a real timestamp shows up later.
+
+Two Dec 4, 2026 finals are in the 6-hour seed and not in the frozen 24-hour seed: `espn:nba:401909450` (Philadelphia at Atlanta) and `espn:nba:401909451` (San Antonio at Dallas). Both were already final before the first-seen ledger existed, so neither has `result_available_utc`. The 24-hour seed can never apply them. The seed files are not edited to say this. See `data/nba/seeds/NOTES.md`.
 - **new_elo_1500** is a check. Every team starts at 1500 and no historical game is included.
 
 A better early score does not promote a check. The 24-hour seed stays the baseline.
@@ -125,7 +127,7 @@ Each file records the freeze time, the data cutoff, the git commit and the sched
 
 Going forward, a separate forecast step reads the latest odds snapshot and moves a seed only when a final has an observed `result_available_utc` strictly before that snapshot. The odds collector is not changed by this step. If the forecast step fails, the snapshot that was already saved stays saved. Forecasts are appended under `odds/nba/forecasts/` on the `odds-history` branch, in the same daily files as the live Elo rows. The file date is the Eastern date of the listed tip. `model_name` is `new_elo_seed24`, `new_elo_seed6`, or `new_elo_1500`.
 
-Logistic regression and a shallow boosted tree were also fit once, on the 24-hour assumed-lag rows. A game is in that fit only when the listed tip plus 24 hours is before the freeze, which is when that assumed clock would have released the result. Travel is not one of their inputs. Recent form on a verified game stays blank until an observed final exists. Those models are judged on verified games after the freeze, not on the history they were fit to.
+Logistic regression was fit once, on the 24-hour assumed-lag rows, and it is the only challenger in this round. A game is in that fit only when the listed tip plus 24 hours is before the freeze, which is when that assumed clock would have released the result. Travel is not an input. Recent form on a verified game stays blank until an observed final exists. Logistic regression is judged on verified games after the freeze, not on the history it was fit to. A shallow boosted tree was fit on the same rows and saved. It is not in this round's comparison.
 
 ```sh
 python scripts/compare_nba_models.py
@@ -133,7 +135,9 @@ python scripts/compare_nba_models.py --mode historical --lag 24
 python scripts/benchmark_draftkings.py --history-dir /path/to/odds-history
 ```
 
-The historical command is exploratory. It does not include the live site Elo, and it does not change the baseline. The verified command scores the 24-hour seed, the two checks, logistic regression, and the boosted tree on games after the freeze. Saved live Elo is added only on the games that have a `verdict_live_elo_pick_engine` forecast. That is the probability the collector stored. The page rating, `verdict_live_elo_page`, is not part of the comparison. Games are not dropped just because that saved forecast is missing. Live Elo is never recomputed for a past game.
+The historical command is exploratory. It compares the Elo on that assumed-lag file with logistic regression. It does not include the live site Elo, it does not change the research baseline, and it does not establish a winner between logistic regression and Elo.
+
+The verified command scores the 24-hour seed against logistic regression on games after the freeze. The 6-hour seed and the 1500 control stay checks. `verdict_live_elo_pick_engine` is the primary live baseline for evaluating betting decisions, and only on the games where that saved forecast exists. `verdict_live_elo_page` is a separate benchmark, the forecast users see, scored on its own games with its own count. Neither live probability is recomputed. Games are not dropped from the 24-hour seed comparison just because a live forecast is missing.
 
 The DraftKings report keeps a game only when both moneyline sides were captured at least 60 minutes before tip. The vig is removed from those two prices. A small sample cannot show a pricing edge.
 

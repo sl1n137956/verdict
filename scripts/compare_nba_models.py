@@ -4,15 +4,18 @@
 Verified mode scores games that tipped after the seed was frozen. It uses the
 last saved snapshot that was still at least 60 minutes before tip.
 
-The primary baseline is always the frozen 24-hour seed. The 6-hour seed and
-the 1500 control are checks. A better score does not promote a check.
+The research baseline is the frozen 24-hour seed. The 6-hour seed and the
+1500 control are checks. A better score does not promote a check. Logistic
+regression is the only challenger in this round. The boosted tree is saved
+and is not scored.
 
-Live Elo is the saved pregame forecast. This script does not recompute it.
+verdict_live_elo_pick_engine is the saved forecast used as the live baseline
+for betting decisions. verdict_live_elo_page is a separate benchmark, the
+forecast users see. Neither probability is recomputed.
 
 Historical mode (--mode historical --lag 6 or --lag 24) is exploratory. It
-uses three models only: the Elo already on that assumed-lag file, logistic
-regression, and a shallow boosted tree. It does not use live Elo and it is
-not a readiness test.
+compares the Elo on that assumed-lag file with logistic regression. It does
+not use live Elo, and it does not establish a winner.
 
 Usage:
     python scripts/compare_nba_models.py
@@ -38,12 +41,21 @@ import nba_seed_elo as seeds
 
 
 PROB_CLIP = 1e-6
-# Saved by the odds collector. The page rating is a different row and is not used here.
+# Saved pick-engine probability. This is the live baseline for betting decisions.
 LIVE_MODEL_DEFAULT = 'verdict_live_elo_pick_engine'
+# Saved page probability. A separate benchmark, not the betting baseline.
+PAGE_MODEL = 'verdict_live_elo_page'
 EXPLORATORY_BANNER = (
     'EXPLORATORY historical research. timing_basis is assumed_lag. '
     'This is not the verified readiness test, and live Elo is not included. '
-    'The frozen 24-hour seed stays the primary baseline for verified games.'
+    'The frozen 24-hour seed stays the research baseline for verified games.'
+)
+NO_WINNER_SENTENCE = (
+    'This historical run does not establish a winner between logistic regression and Elo.'
+)
+BOOSTING_DROPPED = (
+    'A shallow boosted tree was fit on the same assumed-timing rows and saved. '
+    'It is not in this round\'s comparison.'
 )
 
 
@@ -297,7 +309,7 @@ def verified_report(games: list[dict], features: pd.DataFrame, forecasts: list[d
     later, earlier = after_freeze(games, frozen_utc)
     feature_rows = last_eligible_features(features)
     feature_ids = set(feature_rows['game_id'].astype(str)) if len(feature_rows) else set()
-    _elo_on_row, logistic_probs, tree_probs = _probs_from_features(feature_rows, logistic, boosting)
+    _elo_on_row, logistic_probs, _tree_probs = _probs_from_features(feature_rows, logistic, boosting)
     # The Elo on the verified feature row is not the frozen seed. Do not score it.
     saved = {
         variant: last_saved_forecasts(forecasts, later, {variant})
@@ -310,91 +322,66 @@ def verified_report(games: list[dict], features: pd.DataFrame, forecasts: list[d
     }
     live_probs = {game_id: item['probability'] for game_id, item in live.items()}
 
-    def has_three(game) -> bool:
+    def in_primary(game) -> bool:
         game_id = game['game_id']
-        return (
-            game_id in seed_probs[seeds.PRIMARY_VARIANT]
-            and game_id in logistic_probs
-            and game_id in tree_probs
-        )
+        return game_id in seed_probs[seeds.PRIMARY_VARIANT] and game_id in logistic_probs
 
-    common = [game for game in later if has_three(game)]
-    four = [game for game in common if game['game_id'] in live_probs]
+    common = [game for game in later if in_primary(game)]
+    pick_games = [game for game in common if game['game_id'] in live_probs]
+    page = last_saved_forecasts(forecasts, later, {PAGE_MODEL})
+    page_probs = {game_id: item['probability'] for game_id, item in page.items()}
+    page_games = [game for game in later if game['game_id'] in page_probs]
     live_label = next(iter(live_model_names)) if len(live_model_names) == 1 else 'live_elo'
-    roles = {
-        seeds.PRIMARY_VARIANT: 'primary_baseline',
-        'new_elo_seed6': 'check',
-        'new_elo_1500': 'check',
-        'logistic': 'frozen_model',
-        'boosting': 'frozen_model',
-        live_label: 'saved_forecast',
-    }
 
     def pack(name, role, subset, table):
         labels = [1 if game['home_score'] > game['away_score'] else 0 for game in subset if game['game_id'] in table]
         probs = [table[game['game_id']] for game in subset if game['game_id'] in table]
         return _metric_row(name, role, labels, probs)
 
-    own_games = {
-        seeds.PRIMARY_VARIANT: [game for game in later if game['game_id'] in seed_probs[seeds.PRIMARY_VARIANT]],
-        'new_elo_seed6': [game for game in later if game['game_id'] in seed_probs['new_elo_seed6']],
-        'new_elo_1500': [game for game in later if game['game_id'] in seed_probs['new_elo_1500']],
-        'logistic': [game for game in later if game['game_id'] in logistic_probs and game['game_id'] in feature_ids],
-        'boosting': [game for game in later if game['game_id'] in tree_probs and game['game_id'] in feature_ids],
+    primary_tables = {
+        seeds.PRIMARY_VARIANT: ('primary_baseline', seed_probs[seeds.PRIMARY_VARIANT]),
+        'logistic': ('challenger', logistic_probs),
+        'new_elo_seed6': ('check', seed_probs['new_elo_seed6']),
+        'new_elo_1500': ('check', seed_probs['new_elo_1500']),
     }
-    per_model = [
-        pack(name, roles[name], own_games[name], {
-            seeds.PRIMARY_VARIANT: seed_probs[seeds.PRIMARY_VARIANT],
-            'new_elo_seed6': seed_probs['new_elo_seed6'],
-            'new_elo_1500': seed_probs['new_elo_1500'],
-            'logistic': logistic_probs,
-            'boosting': tree_probs,
-        }[name])
-        for name in own_games
-    ]
-    three_tables = {
-        seeds.PRIMARY_VARIANT: seed_probs[seeds.PRIMARY_VARIANT],
-        'new_elo_seed6': seed_probs['new_elo_seed6'],
-        'new_elo_1500': seed_probs['new_elo_1500'],
-        'logistic': logistic_probs,
-        'boosting': tree_probs,
-    }
-    three = [pack(name, roles[name], common, three_tables[name]) for name in three_tables]
-    four_tables = dict(three_tables)
-    four_tables[live_label] = live_probs
-    four_rows = [pack(name, roles[name], four, four_tables[name]) for name in four_tables]
+    primary_rows = [pack(name, role, common, table) for name, (role, table) in primary_tables.items()]
+    pick_rows = [pack(live_label, 'primary live baseline', pick_games, live_probs)]
+    page_rows = [pack(PAGE_MODEL, 'forecast users see', page_games, page_probs)]
+    reserved = set(seeds.ALL_VARIANTS) | set(live_model_names) | {PAGE_MODEL}
     other_names = sorted({
         str(row.get('model_name') or '')
         for row in forecasts
-        if str(row.get('model_name') or '')
-        and str(row.get('model_name')) not in seeds.ALL_VARIANTS
-        and str(row.get('model_name')) not in live_model_names
+        if str(row.get('model_name') or '') and str(row.get('model_name')) not in reserved
     })
     return {
         'mode': 'verified',
         'exploratory': False,
         'baseline_statement': seeds.PRIMARY_BASELINE_STATEMENT,
         'primary_baseline': seeds.PRIMARY_VARIANT,
+        'live_baseline': live_label,
+        'page_benchmark': PAGE_MODEL,
+        'challenger': 'logistic',
+        'boosting_in_comparison': False,
         'checks': list(seeds.CHECK_VARIANTS),
         'auto_promoted': False,
         'seed_frozen_utc': odds.iso(seeds.as_utc(frozen_utc)),
         'finals_after_freeze': len(later),
         'finals_before_freeze_not_scored': earlier,
         'games_with_feature_row': len(feature_ids & {game['game_id'] for game in later}),
-        'n_three_model': len(common),
-        'n_four_model': len(four),
+        'n_primary': len(common),
+        'n_pick_engine': len(pick_games),
+        'n_page': len(page_games),
+        'seed24_never_applied': list(seeds.SEED24_NEVER_APPLIED),
         'live_model_names': sorted(live_model_names),
         'ignored_forecast_names': other_names,
-        'per_model': per_model,
-        'three_model': three,
-        'four_model': four_rows,
+        'primary': primary_rows,
+        'pick_engine': pick_rows,
+        'page': page_rows,
         'by_month': {
             'primary_baseline': _by_month(common, seed_probs[seeds.PRIMARY_VARIANT]),
             'logistic': _by_month(common, logistic_probs),
-            'boosting': _by_month(common, tree_probs),
         },
         'convergence': _convergence(later, seed_probs),
-        'bootstrap': block_bootstrap(common, tree_probs, logistic_probs),
         'live_elo_recomputed': False,
     }
 
@@ -421,11 +408,11 @@ def _convergence(games: list[dict], seed_probs: dict) -> list[dict]:
 
 
 def historical_report(frame: pd.DataFrame, games: list[dict], lag: int) -> dict:
-    """Exploratory split on one assumed-lag file. Three models. No live Elo."""
+    """Exploratory split on one assumed-lag file. Elo and logistic only. No live Elo."""
     labeled = models.labeled_schedule(frame, games, lag=lag)
     train, test = models.exploratory_split(labeled)
-    logistic, boosting, _params = models.fit_pair(train)
-    elo_probs, logistic_probs, tree_probs = _probs_from_features(test, logistic, boosting)
+    logistic, _boosting, _params = models.fit_pair(train)
+    elo_probs, logistic_probs, _tree_probs = _probs_from_features(test, logistic, _boosting)
     test_games = []
     for row in test.itertuples(index=False):
         start = row.starts_at
@@ -440,9 +427,7 @@ def historical_report(frame: pd.DataFrame, games: list[dict], lag: int) -> dict:
         })
     common = [
         game for game in test_games
-        if game['game_id'] in elo_probs
-        and game['game_id'] in logistic_probs
-        and game['game_id'] in tree_probs
+        if game['game_id'] in elo_probs and game['game_id'] in logistic_probs
     ]
 
     def pack(name, table):
@@ -454,29 +439,28 @@ def historical_report(frame: pd.DataFrame, games: list[dict], lag: int) -> dict:
         'mode': 'historical_research',
         'exploratory': True,
         'banner': EXPLORATORY_BANNER,
+        'no_winner': NO_WINNER_SENTENCE,
         'baseline_statement': seeds.PRIMARY_BASELINE_STATEMENT,
         'primary_baseline': seeds.PRIMARY_VARIANT,
         'auto_promoted': False,
+        'boosting_in_comparison': False,
         'dataset': feat.HISTORICAL,
         'timing_basis': feat.ASSUMED,
         'assumed_lag_hours': int(lag),
         'inputs_used_assumed_timing': True,
         'train_games': int(len(train)),
         'test_games': int(len(test)),
-        'n_three_model': len(common),
-        'n_four_model': 0,
+        'n_primary': len(common),
         'live_elo_included': False,
         'models': [
             pack(f'new_elo_assumed_lag_{int(lag)}h', elo_probs),
             pack('logistic', logistic_probs),
-            pack('boosting', tree_probs),
         ],
         'by_month': {
             'new_elo': _by_month(common, elo_probs),
             'logistic': _by_month(common, logistic_probs),
-            'boosting': _by_month(common, tree_probs),
         },
-        'bootstrap': block_bootstrap(common, tree_probs, logistic_probs),
+        'seed24_never_applied': list(seeds.SEED24_NEVER_APPLIED),
     }
 
 
@@ -487,12 +471,24 @@ def _fmt(value) -> str:
 
 
 def _format_metrics(rows: list[dict]) -> list[str]:
-    lines = ['model                          role               games   log loss    brier']
+    lines = ['model                                role                      games   log loss    brier']
     for row in rows:
         lines.append(
-            f"{row['model']:<30} {row['role']:<18} {row['games']:>5}   {_fmt(row['log_loss']):>8}   {_fmt(row['brier']):>8}"
+            f"{row['model']:<36} {row['role']:<24} {row['games']:>5}   {_fmt(row['log_loss']):>8}   {_fmt(row['brier']):>8}"
         )
     return lines
+
+
+def seed24_gap_lines() -> list[str]:
+    """The two Dec 4 finals that the frozen 24-hour seed can never apply."""
+    ids = ', '.join(seeds.SEED24_NEVER_APPLIED)
+    return [
+        'Two Dec 4, 2026 finals are in the 6-hour seed and not in the frozen 24-hour seed: '
+        + ids + '.',
+        'espn:nba:401909450 is Philadelphia at Atlanta. espn:nba:401909451 is San Antonio at Dallas.',
+        'Both were already final before the first-seen ledger existed, so they have no '
+        'result_available_utc. The 24-hour seed can never apply them. The seed files are unchanged.',
+    ]
 
 
 def _format_bootstrap(result: dict) -> list[str]:
@@ -517,33 +513,44 @@ def render_verified(report: dict) -> str:
         '',
         report['baseline_statement'],
         'A check that scores better early is still a check.',
+        f"{report['live_baseline']} is the primary live baseline for evaluating betting decisions. "
+        'It is the saved forecast. It is not recomputed.',
+        f"{PAGE_MODEL} is a separate benchmark, the forecast users see. "
+        'It is scored on its own games. It is not recomputed, and it is not the betting baseline.',
+        'Logistic regression is the only challenger in this round.',
+        BOOSTING_DROPPED,
         '',
         f"Seed frozen at {report['seed_frozen_utc']}.",
         f"Finals before that time, not scored: {report['finals_before_freeze_not_scored']}.",
         f"Finals after that time: {report['finals_after_freeze']}.",
         f"Of those, with a verified feature row at least 60 minutes before tip: {report['games_with_feature_row']}.",
-        f"Three-model games (24-hour seed, logistic, and boosting all present): {report['n_three_model']}.",
-        f"Four-model games (those plus a saved live Elo forecast): {report['n_four_model']}.",
-        'Games without a saved live Elo forecast stay in the three-model count.',
-        'Live Elo is the saved pregame forecast. It is not recomputed.',
-        'Logistic and boosting were frozen on assumed-timing history before these games. Form on a verified game stays blank until an observed final exists.',
+        f"Primary comparison games (24-hour seed and logistic): {report['n_primary']}.",
+        f"Of those, with a saved {report['live_baseline']} forecast: {report['n_pick_engine']}.",
+        f"Page Elo games, its own subset: {report['n_page']}.",
+        'Games without a saved pick-engine forecast stay in the primary count.',
+        'Form on a verified game stays blank until an observed final exists.',
         '',
-        'Each model on the games where that model has an eligible forecast:',
     ]
-    lines.extend(_format_metrics(report['per_model']))
+    lines.extend(seed24_gap_lines())
     lines.append('')
-    lines.append('Same three-model games, including the checks:')
-    lines.extend(_format_metrics(report['three_model']))
+    lines.append('Primary comparison, including the checks:')
+    lines.extend(_format_metrics(report['primary']))
     lines.append('')
-    lines.append('Four-model subset (saved live Elo required):')
-    if report['n_four_model'] == 0:
-        lines.append('No games in this subset yet.')
+    lines.append(f"Pick-engine subset ({report['n_pick_engine']} games):")
+    if report['n_pick_engine'] == 0:
+        lines.append('No saved pick-engine forecast on a primary-comparison game yet.')
     else:
-        lines.extend(_format_metrics(report['four_model']))
+        lines.extend(_format_metrics(report['pick_engine']))
     lines.append('')
-    lines.append('By month, on the three-model games:')
+    lines.append(f"Page benchmark, forecast users see ({report['n_page']} games):")
+    if report['n_page'] == 0:
+        lines.append('No saved page forecast on a final after the freeze yet.')
+    else:
+        lines.extend(_format_metrics(report['page']))
+    lines.append('')
+    lines.append('By month, on the primary comparison:')
     if not report['by_month']['primary_baseline']:
-        lines.append('No three-model games yet, so there is no monthly split.')
+        lines.append('No primary-comparison games yet, so there is no monthly split.')
     else:
         for label, rows in report['by_month'].items():
             lines.append(f'  {label}:')
@@ -561,12 +568,9 @@ def render_verified(report: dict) -> str:
                 f"24h vs 1500 {row['mean_abs_seed24_minus_1500']:.4f}  "
                 f"6h vs 1500 {row['mean_abs_seed6_minus_1500']:.4f}"
             )
-    lines.append('')
-    lines.extend(_format_bootstrap(report['bootstrap']))
     if report['ignored_forecast_names']:
         lines.append('')
-        lines.append('Forecast names that were not treated as live Elo: ' + ', '.join(report['ignored_forecast_names']))
-        lines.append('Pass --live-model with the collector\'s model name to include them.')
+        lines.append('Forecast names left out of this report: ' + ', '.join(report['ignored_forecast_names']))
     lines.append('')
     return '\n'.join(lines)
 
@@ -582,10 +586,14 @@ def render_historical(report: dict) -> str:
         '',
         f"Dataset {report['dataset']}, timing_basis {report['timing_basis']}, assumed lag {report['assumed_lag_hours']} hours.",
         f"Training games (earlier): {report['train_games']}.",
-        f"Scored games (later): {report['n_three_model']} of {report['test_games']}.",
+        f"Scored games (later): {report['n_primary']} of {report['test_games']}.",
         'Live Elo is not in this report.',
+        report['no_winner'],
+        BOOSTING_DROPPED,
         '',
     ]
+    lines.extend(seed24_gap_lines())
+    lines.append('')
     lines.extend(_format_metrics(report['models']))
     lines.append('')
     lines.append('By month, on the scored games:')
@@ -597,7 +605,7 @@ def render_historical(report: dict) -> str:
         for row in rows:
             lines.append(f"    {row['month']}  games {row['games']}  log loss {_fmt(row['log_loss'])}  brier {_fmt(row['brier'])}")
     lines.append('')
-    lines.extend(_format_bootstrap(report['bootstrap']))
+    lines.append(report['no_winner'])
     lines.append('')
     return '\n'.join(lines)
 

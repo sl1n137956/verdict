@@ -128,6 +128,20 @@ class SeedRules(unittest.TestCase):
         self.assertIn('seen', moved['included_game_ids'])
         self.assertNotIn('silent', moved['included_game_ids'])
 
+    def test_dec4_finals_never_move_the_24_hour_seed(self):
+        frozen = at(2026, 12, 5, 12)
+        state = seeds.replay_assumed([], 'new_elo_seed24', frozen)
+        state['seed_version'] = 'fixture'
+        stamped = [
+            game(game_id, at(2026, 12, 5), 'bos', 'nyk', 120, 100, available=at(2026, 12, 5, 18))
+            for game_id in seeds.SEED24_NEVER_APPLIED
+        ]
+        after = seeds.advance(state, stamped, at(2026, 12, 6))
+        self.assertEqual(after['teams']['bos']['elo'], state['teams']['bos']['elo'])
+        for game_id in seeds.SEED24_NEVER_APPLIED:
+            self.assertNotIn(game_id, after['included_game_ids'])
+        self.assertEqual(seeds.SEED24_NEVER_APPLIED, ('espn:nba:401909450', 'espn:nba:401909451'))
+
     def test_included_game_is_not_applied_again(self):
         frozen = at(2026, 1, 10, 12)
         early = game('early', at(2026, 1, 1), 'bos', 'nyk', 130, 100)
@@ -261,7 +275,7 @@ class ComparisonRules(unittest.TestCase):
         report = self._report(forecasts)
         self.assertGreaterEqual(report['finals_before_freeze_not_scored'], 1)
         self.assertEqual(report['finals_after_freeze'], 1)
-        primary = next(row for row in report['per_model'] if row['model'] == 'new_elo_seed24')
+        primary = next(row for row in report['primary'] if row['model'] == 'new_elo_seed24')
         self.assertEqual(primary['games'], 1)
         rendered = compare.render_verified(report)
         self.assertIn('not scored', rendered)
@@ -284,9 +298,15 @@ class ComparisonRules(unittest.TestCase):
             frozen_utc=self.frozen,
             live_model_names={compare.LIVE_MODEL_DEFAULT},
         )
-        live = next(row for row in report['four_model'] if row['model'] == 'verdict_live_elo_pick_engine')
+        live = next(row for row in report['pick_engine'] if row['model'] == 'verdict_live_elo_pick_engine')
+        page = next(row for row in report['page'] if row['model'] == 'verdict_live_elo_page')
         self.assertAlmostEqual(live['log_loss'], compare.log_loss([1], [0.62]))
-        self.assertIn('verdict_live_elo_page', report['ignored_forecast_names'])
+        self.assertEqual(page['role'], 'forecast users see')
+        self.assertEqual(page['games'], 1)
+        self.assertAlmostEqual(page['log_loss'], compare.log_loss([1], [0.11]))
+        self.assertNotIn('verdict_live_elo_page', report['ignored_forecast_names'])
+        self.assertEqual(report['n_page'], 1)
+        self.assertEqual(report['n_pick_engine'], 1)
 
     def test_live_elo_is_the_saved_forecast_only(self):
         forecasts = [
@@ -299,15 +319,17 @@ class ComparisonRules(unittest.TestCase):
             ),
         ]
         report = self._report(forecasts)
-        self.assertEqual(report['n_three_model'], 1)
-        self.assertEqual(report['n_four_model'], 1)
+        self.assertEqual(report['n_primary'], 1)
+        self.assertEqual(report['n_pick_engine'], 1)
         self.assertFalse(report['live_elo_recomputed'])
-        live = next(row for row in report['four_model'] if row['model'] == 'live_elo')
+        self.assertFalse(report['boosting_in_comparison'])
+        live = next(row for row in report['pick_engine'] if row['model'] == 'live_elo')
+        self.assertEqual(live['role'], 'primary live baseline')
         self.assertAlmostEqual(live['log_loss'], compare.log_loss([1], [0.62]))
         self.assertNotAlmostEqual(live['log_loss'], compare.log_loss([1], [0.11]))
         without_live = self._report(forecasts[:-1])
-        self.assertEqual(without_live['n_three_model'], 1)
-        self.assertEqual(without_live['n_four_model'], 0)
+        self.assertEqual(without_live['n_primary'], 1)
+        self.assertEqual(without_live['n_pick_engine'], 0)
 
     def test_a_better_check_is_not_promoted(self):
         forecasts = [
@@ -316,8 +338,9 @@ class ComparisonRules(unittest.TestCase):
             self._forecast('new_elo_1500', 'after', 0.90, self.after['starts_at']),
         ]
         report = self._report(forecasts)
-        seed24 = next(row for row in report['three_model'] if row['model'] == 'new_elo_seed24')
-        seed6 = next(row for row in report['three_model'] if row['model'] == 'new_elo_seed6')
+        seed24 = next(row for row in report['primary'] if row['model'] == 'new_elo_seed24')
+        seed6 = next(row for row in report['primary'] if row['model'] == 'new_elo_seed6')
+        self.assertNotIn('boosting', [row['model'] for row in report['primary']])
         self.assertLess(seed6['log_loss'], seed24['log_loss'])
         self.assertEqual(report['primary_baseline'], 'new_elo_seed24')
         self.assertEqual(report['checks'], ['new_elo_seed6', 'new_elo_1500'])
@@ -335,8 +358,8 @@ class ComparisonRules(unittest.TestCase):
             self._forecast('new_elo_1500', 'after', 0.55, self.after['starts_at']),
         ]
         report = self._report(forecasts)
-        self.assertEqual(report['n_three_model'], 0)
-        primary = next(row for row in report['per_model'] if row['model'] == 'new_elo_seed24')
+        self.assertEqual(report['n_primary'], 0)
+        primary = next(row for row in report['primary'] if row['model'] == 'new_elo_seed24')
         self.assertEqual(primary['games'], 0)
 
     def test_dataset_labels_are_refused_when_mixed(self):
@@ -359,16 +382,19 @@ class ComparisonRules(unittest.TestCase):
         self.assertTrue(report['exploratory'])
         self.assertEqual(report['timing_basis'], feat.ASSUMED)
         self.assertFalse(report['live_elo_included'])
-        self.assertEqual(report['n_four_model'], 0)
         self.assertEqual(report['primary_baseline'], 'new_elo_seed24')
         self.assertFalse(report['auto_promoted'])
+        self.assertFalse(report['boosting_in_comparison'])
         names = [row['model'] for row in report['models']]
-        self.assertEqual(names, ['new_elo_assumed_lag_24h', 'logistic', 'boosting'])
+        self.assertEqual(names, ['new_elo_assumed_lag_24h', 'logistic'])
         text = compare.render_historical(report)
         self.assertIn('EXPLORATORY', text)
         self.assertIn('assumed_lag', text)
         self.assertIn(seeds.PRIMARY_BASELINE_STATEMENT, text)
+        self.assertIn(compare.NO_WINNER_SENTENCE, text)
         self.assertNotIn('live_elo', text)
+        self.assertIn('espn:nba:401909450', text)
+        self.assertIn('espn:nba:401909451', text)
 
 
 class ForecastAndDraftKings(unittest.TestCase):
@@ -533,6 +559,7 @@ class FrozenFiles(unittest.TestCase):
         only_in_6 = set(documents['new_elo_seed6']['included_game_ids']) - set(documents['new_elo_seed24']['included_game_ids'])
         only_in_24 = set(documents['new_elo_seed24']['included_game_ids']) - set(documents['new_elo_seed6']['included_game_ids'])
         self.assertEqual(only_in_24, set())
+        self.assertEqual(only_in_6, set(seeds.SEED24_NEVER_APPLIED))
         by_id = {row['game_id']: row for row in games}
         for game_id in only_in_6:
             tip = by_id[game_id]['starts_at']

@@ -27,6 +27,15 @@ import collect_odds as odds
 
 PRIMARY_VARIANT = 'new_elo_seed24'
 CHECK_VARIANTS = ('new_elo_seed6', 'new_elo_1500')
+
+# Dec 4, 2026 finals (local date). They are in the 6-hour seed and not in the
+# frozen 24-hour seed. Both were already final before the first-seen ledger
+# existed, so they have no result_available_utc. The 24-hour seed can never
+# apply them. The seed files themselves are not edited for this list.
+SEED24_NEVER_APPLIED = (
+    'espn:nba:401909450',
+    'espn:nba:401909451',
+)
 ALL_VARIANTS = (PRIMARY_VARIANT, 'new_elo_seed6', 'new_elo_1500')
 
 # Fixed sentence. Reports and seed files repeat it so a better early score
@@ -292,6 +301,8 @@ def advance(state: dict, games: list[dict], cutoff: datetime, as_of: datetime | 
     for game in games:
         game_id = str(game.get('game_id') or '')
         if not game_id or game_id in included or game_id in pending:
+            continue
+        if state.get('variant') == PRIMARY_VARIANT and game_id in SEED24_NEVER_APPLIED:
             continue
         if game.get('home_score') is None or game.get('away_score') is None:
             continue
