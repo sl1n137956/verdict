@@ -1,0 +1,61 @@
+NBA feature build
+  Seasons: 2024 (1319 games, 1319 final), 2025 (1321 games, 1321 final), 2026 (1322 games, 1322 final), 2027 (1226 games, 327 final)
+  Games in cache: 5188 (4289 with a final score, 18 neutral-site).
+  Local dates using the Eastern fallback: 0.
+  Games with no neutral-site flag: 0.
+  Feature rows: 5197 (5188 schedule, 9 market).
+  Quote rows: 270.
+  Rating updates skipped for a missing neutral flag: 0.
+  Rating updates skipped for a non-positive margin denominator: 0.
+  Results that arrived before their own schedule snapshot: 0.
+  Read 270 quote rows from 2 odds/nba/quotes files.
+  Odds quote files read: 2. Market games: 9.
+  Quote venues: draftkings 18, kalshi 18, polymarket_us 18, ballybet 6, betano 6, betfred 6, betopenly 6, bet365 6, 1xbet 6, 888sport 6, thescore 6, thunderpick 6, betmgm 6, betr 6, caesars 6, bwin 6, betvictor 6, betrivers 6, fliff 6, fanduel 6, fanatics 6, cloudbet 6, paddypower 6, rainbet 6, ladbrokes 6, bovada 6, williamhill 6, sportbet 6, unibet 6, stake 6, rebet 6, shuffle 6, skybet 6, bet105 4, betonline 4, circa 4, betus 4, betway 4, hardrock 4, sbobet 4, lowvig 4, pinnacle 4
+  polymarket_intl is not in the saved snapshots.
+
+Form missingness (schedule rows). Form is NaN only when that team has no completed game before the cutoff.
+  Season 2024: 1319 games, 1.1% with home or away form missing, 11.8% with fewer than 10 form games on a side.
+  Season 2025: 1321 games, 0.0% with home or away form missing, 0.0% with fewer than 10 form games on a side.
+  Season 2026: 1322 games, 0.0% with home or away form missing, 0.0% with fewer than 10 form games on a side.
+  Season 2027: 1226 games, 0.0% with home or away form missing, 0.0% with fewer than 10 form games on a side.
+  All schedule rows: 0.3% with any form missing (15 of 5188).
+
+Sample schedule rows (no scores, no prices):
+  game_id=espn:nba:401909938 season=2027 cutoff_at_utc=2026-11-07T21:00:00Z game_date_local=2026-11-07 home_team=ind away_team=den neutral=1 home_elo=1357.10 away_elo=1573.71 elo_diff=-216.60 home_elo_games=296 away_elo_games=285 home_form=-1.33 away_form=-0.74 form_diff=-0.59 home_form_games=10 away_form_games=10 home_sos=1442.42 away_sos=1526.29 sos_diff=-83.88 home_rest_days=3.0 away_rest_days=3.0 home_b2b=0 away_b2b=0
+  game_id=espn:nba:401909451 season=2027 cutoff_at_utc=2026-12-05T01:30:00Z game_date_local=2026-12-04 home_team=dal away_team=sas neutral=0 home_elo=1469.09 away_elo=1702.55 elo_diff=-233.45 home_elo_games=291 away_elo_games=293 home_form=-2.34 away_form=-1.69 form_diff=-0.65 home_form_games=10 away_form_games=10 home_sos=1534.76 away_sos=1465.10 sos_diff=69.67 home_rest_days=2.0 away_rest_days=2.0 home_b2b=0 away_b2b=0
+  game_id=espn:nba:401909450 season=2027 cutoff_at_utc=2026-12-04T23:00:00Z game_date_local=2026-12-04 home_team=atl away_team=phi neutral=0 home_elo=1567.26 away_elo=1573.73 elo_diff=-6.47 home_elo_games=276 away_elo_games=288 home_form=3.13 away_form=-1.06 form_diff=4.19 home_form_games=10 away_form_games=10 home_sos=1526.72 away_sos=1468.56 sos_diff=58.16 home_rest_days=2.0 away_rest_days=2.0 home_b2b=0 away_b2b=0
+Sample market row (joins to nba_quotes.csv on game_id and snapshot_at_utc):
+  snapshot_at_utc=2026-12-05T10:37:49Z row_kind=market game_id=espn:nba:401909452 season=2027 cutoff_at_utc=2026-12-05T10:37:49Z game_date_local=2026-12-05 home_team=det away_team=bos neutral=0 home_elo=1629.47 away_elo=1631.82 elo_diff=-2.35 home_elo_games=287 away_elo_games=305 home_form=-0.22 away_form=-0.68 form_diff=0.46 home_form_games=10 away_form_games=10 home_sos=1495.94 away_sos=1480.09 sos_diff=15.85 home_rest_days=3.0 away_rest_days=3.0 home_b2b=0 away_b2b=0
+
+Elo parity
+
+Verdict's live NBA Elo is dist/model/specialists.js, seeded from dist/models/hist_nba.json.
+That code uses K 20, home court 100, a one-third pull back to 1500 at a new season,
+and a log margin multiplier: ln(|margin|+1) * 2.2 / (|elo diff| * 0.001 + 2.2).
+This research file uses the frozen constants: K 20, home court 55, a 25% pull back to 1500,
+and the FiveThirtyEight NBA margin multiplier. The site model was not changed.
+
+History file through 20261124: 4213 games, 8 exhibition games left out of both replays.
+Exhibition games in that file use non-franchise names, so leaving them out does not move franchise ratings.
+Both formulas were replayed on the remaining games in listed-tip order, with no 3-hour lag.
+That isolates the formula. It is not the lagged rating stored on the feature rows.
+
+Last 200 franchise games in the history file, 2026-10-29T00:00:00Z through 2026-11-25T03:00:00Z.
+  Mean absolute home Elo gap (research minus site): 33.09
+  Mean absolute away Elo gap: 32.67
+  Mean signed home Elo gap (research minus site): 1.50
+  Mean absolute home win-probability gap, each model using its own home court: 0.0519
+
+Feature-file schedule rows versus the site formula on those same 200 games:
+  Overlapping rows compared: 200
+  History games in that window missing from the ESPN cache: 0
+  History games in that window whose final score differs from ESPN: 0
+  Mean absolute home Elo gap (feature file minus site): 32.32
+  Mean absolute away Elo gap: 31.92
+  This second gap includes the 60-minute cutoff, the 3-hour result lag, and any score differences.
+
+Full history overlap with the ESPN cache: 4205 games share an ESPN id.
+  History games with no ESPN cache row: 0
+  Shared games whose final score differs: 0
+ESPN lists 18 final games on or before the history file's last tip that the history file does not contain.
+Those games stay in the feature file. The formula replay above does not use them, because it follows the history file.

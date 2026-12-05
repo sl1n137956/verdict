@@ -1,0 +1,32 @@
+Elo parity
+
+Verdict's live NBA Elo is dist/model/specialists.js, seeded from dist/models/hist_nba.json.
+That code uses K 20, home court 100, a one-third pull back to 1500 at a new season,
+and a log margin multiplier: ln(|margin|+1) * 2.2 / (|elo diff| * 0.001 + 2.2).
+This research file uses the frozen constants: K 20, home court 55, a 25% pull back to 1500,
+and the FiveThirtyEight NBA margin multiplier. The site model was not changed.
+
+History file through 20261124: 4213 games, 8 exhibition games left out of both replays.
+Exhibition games in that file use non-franchise names, so leaving them out does not move franchise ratings.
+Both formulas were replayed on the remaining games in listed-tip order, with no 3-hour lag.
+That isolates the formula. It is not the lagged rating stored on the feature rows.
+
+Last 200 franchise games in the history file, 2026-10-29T00:00:00Z through 2026-11-25T03:00:00Z.
+  Mean absolute home Elo gap (research minus site): 33.09
+  Mean absolute away Elo gap: 32.67
+  Mean signed home Elo gap (research minus site): 1.50
+  Mean absolute home win-probability gap, each model using its own home court: 0.0519
+
+Feature-file schedule rows versus the site formula on those same 200 games:
+  Overlapping rows compared: 200
+  History games in that window missing from the ESPN cache: 0
+  History games in that window whose final score differs from ESPN: 0
+  Mean absolute home Elo gap (feature file minus site): 32.32
+  Mean absolute away Elo gap: 31.92
+  This second gap includes the 60-minute cutoff, the 3-hour result lag, and any score differences.
+
+Full history overlap with the ESPN cache: 4205 games share an ESPN id.
+  History games with no ESPN cache row: 0
+  Shared games whose final score differs: 0
+ESPN lists 18 final games on or before the history file's last tip that the history file does not contain.
+Those games stay in the feature file. The formula replay above does not use them, because it follows the history file.

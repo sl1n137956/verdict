@@ -40,6 +40,49 @@ Run it by hand: on GitHub, open Actions, choose "Record model comparison", and c
 
 A paid Odds API key is optional. If the repository secret `ODDS_API_KEY` is set, you can type a past time in that box (for example `2026-12-01T00:00:00Z`) to ask The Odds API for the DraftKings prices it had at that moment. If the secret is not set, that extra request is skipped and the live picture still runs. The key is never written into the log.
 
+## NBA team features
+
+`data/nba/nba_features.csv` is one row per NBA game at a prediction cutoff. It is the team information you would have had before the game. It does not contain the final score, and it does not contain the betting line. Prices, when any have been saved, live in `data/nba/nba_quotes.csv`. Join the two files on `game_id` and `snapshot_at_utc`.
+
+The schedule comes from ESPN's public NBA team schedule on `site.api.espn.com`, the same site the odds board already uses for the scoreboard. Preseason is left out. All-Star games are left out because they are not games between the 30 franchises. Team ids are the stable short ids from the odds collector (`bos`, `gsw`, `nyk`), not the abbreviations ESPN changes from year to year.
+
+Each season in the file is the year that season ends. The build keeps that season, the three before it, and rebuilds from the cached `data/nba/games.csv` unless you pass `--refresh`.
+
+Time rule. A schedule row is taken 60 minutes before the listed tip. A final score is treated as known only at that listed tip plus 3 hours. ESPN does not publish the actual tip or the minute the final was posted, so the 3 hours is a stand-in. A result that becomes known at the exact cutoff, or later, is not used in that row. Only one row is written per game per cutoff. If the odds-history branch has a snapshot at least 60 minutes before the tip recorded on that snapshot, the game also gets a market row at the snapshot time. Prices saved within five minutes of each other are one snapshot, because one collection run stamps its rows a few seconds apart. The row's time is the latest of those stamps. A later run, such as the next half hour, replaces it. The schedule row is still there. Right now that branch may have few snapshots, or none; the quote file is then just a header and the count is in the build report.
+
+What the columns mean:
+
+- **Elo.** Each team starts at 1500. Home court is 55 Elo points, and it is not added at a neutral site. K is 20. A blowout moves the rating more than a close win, using the FiveThirtyEight NBA margin multiplier, `((margin + 3) ^ 0.8) / (7.5 + 0.006 * the winner's pregame Elo gap, home court included)`. The gap term keeps a win the favorite was supposed to get from moving the rating as much. `elo_diff` is home Elo minus away Elo and does not itself include the 55.
+- **Season reset.** At the first rated game of a new season, a team's rating moves a quarter of the way back to 1500. These constants are frozen. This file does not tune them.
+- **Form.** For each of the last 10 completed games, take that team's score margin minus the margin Elo expected (`0.035` points per Elo, home court included, and no home court at a neutral site). Average those leftovers with a 14-day half-life. A game twice as old counts half as much. If the team has no completed game yet, form is blank. The count columns say how many games went into the number.
+- **Strength of schedule.** The plain average of those same opponents' Elo at the start of each of those games.
+- **Rest and back-to-back.** The gap in venue-local calendar dates since the team's previous scheduled game. A gap of 1 means they played yesterday. The back-to-back flag is on when the gap is 0 or 1. The first game in the cache is blank, because the earlier schedule is not in the file.
+- **Neutral.** 1 when ESPN marks the site neutral. Home court is 0 for that game.
+- **Injuries.** `home_injury_status`, `away_injury_status`, `home_expected_minutes`, and `away_expected_minutes` are in the file and left blank. Nothing is filled in from old news. They stay blank until an injury snapshot is saved going forward.
+
+The quote table keeps the venue, the side, the best bid and ask, the sizes, and a vig-free probability. The vig-free number is written only when both sides of that venue have a price; it is each side's implied probability divided by the two-side total. A sportsbook row often has no bid or ask. Those cells stay blank.
+
+The Elo shown on the site is a different formula: home court 100, a one-third pull back to 1500, and a log margin multiplier, in `dist/model/specialists.js`. This pipeline does not change that model. `data/nba/elo_parity.txt` says how far the two disagree on the history file the site already ships.
+
+Known approximations:
+
+- The 3-hour wait is not the real posting time. A game that tips much later than listed can be treated as final a little early.
+- Rest uses the schedule ESPN returns at build time, not a copy of the schedule as it looked before each tip. A postponed game that was later moved shows up on its final date.
+- A venue city this file does not recognize uses Eastern time for the local date, and the build report counts those games.
+- A market row uses the collector's capture time, and the tip written on that snapshot. It does not use a later correction.
+- Ratings before the first cached season start at 1500. There is no earlier history in this file.
+- Games ESPN marks postponed, canceled, or forfeited are left out. The site history file is also missing 18 mid-April games that ESPN does list. This file keeps those.
+- Feature rows whose cutoff is still in the future only know results that are already final. Rebuild closer to tip to pick up the games in between.
+
+Run it:
+
+```sh
+python scripts/build_nba_features.py --refresh
+python scripts/test_nba_features.py
+```
+
+A daily GitHub Action rebuilds the files from this same script. It does not add a new server. If the `odds-history` branch exists, that run reads it. If it does not, the quote file stays empty and the build still finishes.
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.

@@ -1,0 +1,50 @@
+name: Build NBA features
+on:
+  workflow_dispatch:
+  schedule:
+    # Once a day, after the previous night's games are past the 3-hour result lag.
+    - cron: '30 11 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: verdict-nba-features
+  cancel-in-progress: false
+jobs:
+  features:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install feature dependencies
+        run: pip install -r scripts/requirements-features.txt
+      - name: Rebuild NBA features from the ESPN schedule
+        run: |
+          set -euo pipefail
+          args=(--refresh --games data/nba/games.csv --out-dir data/nba --hist dist/models/hist_nba.json)
+          if git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then
+            STAGE="${RUNNER_TEMP}/odds-history"
+            git fetch --depth=1 origin odds-history
+            git worktree add --detach "$STAGE" FETCH_HEAD
+            args+=(--odds-history "$STAGE")
+          else
+            echo "odds-history branch is absent. Quote rows will be empty."
+          fi
+          python scripts/build_nba_features.py "${args[@]}"
+      - name: Save feature tables
+        run: |
+          git add data/nba
+          if git diff --cached --quiet; then
+            echo "NBA features unchanged."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Rebuild NBA pregame features"
+          git pull --rebase origin main
+          git push origin HEAD:main
