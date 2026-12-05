@@ -23,7 +23,7 @@ import hashlib
 import json
 import sys
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -209,16 +209,43 @@ def _capture(row: dict, key: str):
     return odds.parse_time(row.get(key))
 
 
-def draftkings_close(quotes: list[dict], start, window_minutes: int) -> dict | None:
-    """Last two-sided DraftKings quote in the freshness window before tip."""
-    start = seeds.as_utc(start)
-    window_open = start - timedelta(minutes=int(window_minutes))
+CLOSE_MISSING = 'close_missing'
+CLOSE_BUCKETS = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 25), (25, 30))
+
+
+def _moment(value):
+    if isinstance(value, datetime):
+        return seeds.as_utc(value)
+    return odds.parse_time(value)
+
+
+def tip_time(game: dict):
+    """Earlier of scheduled tip and recorded actual tip. Otherwise the one that exists."""
+    scheduled = _moment(game.get('starts_at') or game.get('scheduled_start_utc') or game.get('scheduled_tip_utc'))
+    actual = None
+    for key in ('actual_tip_utc', 'actual_start_utc', 'actual_tip'):
+        actual = _moment(game.get(key))
+        if actual is not None:
+            break
+    if scheduled is not None and actual is not None:
+        return scheduled if scheduled <= actual else actual
+    return scheduled or actual
+
+
+def draftkings_close(quotes: list[dict], tip, window_minutes: int) -> dict | None:
+    """Last two-sided DraftKings snapshot in [tip - window, tip).
+
+    Both sides have to share one capture_utc. A quote exactly `window` minutes
+    before tip counts. A quote at or after tip does not.
+    """
+    tip = seeds.as_utc(tip)
+    window_open = tip - timedelta(minutes=int(window_minutes))
     by_capture = defaultdict(list)
     for quote in quotes:
         if str(quote.get('venue') or '').strip().lower() != 'draftkings':
             continue
         capture = _capture(quote, 'capture_utc')
-        if capture is None or capture < window_open or capture >= start:
+        if capture is None or capture < window_open or capture >= tip:
             continue
         by_capture[capture].append(quote)
     found = None
@@ -235,12 +262,14 @@ def draftkings_close(quotes: list[dict], start, window_minutes: int) -> dict | N
         split = paper.no_vig(paper.draftkings_implied(home[-1]), paper.draftkings_implied(away[-1]))
         if split is None:
             continue
+        minutes = Decimal(str((tip - capture).total_seconds())) / Decimal(60)
         found = {
             'capture': capture,
             'home': home[-1],
             'away': away[-1],
             'p_home': split[0],
             'p_away': split[1],
+            'minutes_before_tip': minutes,
         }
     return found
 
@@ -596,8 +625,9 @@ def _prepare_game(game, quote_rows, forecast_rows, rule):
     pick = selection['forecasts'].get(PICK)
     seed = selection['forecasts'].get(seeds.PRIMARY_VARIANT)
     page = selection['forecasts'].get(PAGE)
-    close = draftkings_close(quote_rows, game['starts_at'], rule['close_window_minutes_before_tip'])
-    latest, two_sided = _last_dk_capture(quote_rows, game['starts_at'])
+    tip = tip_time(game)
+    close = draftkings_close(quote_rows, tip, rule['close_window_minutes_before_tip']) if tip is not None else None
+    latest, two_sided = _last_dk_capture(quote_rows, tip if tip is not None else game['starts_at'])
     last_novig = None
     if two_sided is not None:
         home = [
@@ -635,6 +665,7 @@ def _prepare_game(game, quote_rows, forecast_rows, rule):
         'seed_probability': None if seed is None else seed['probability'],
         'page_probability': None if page is None else page['probability'],
         'label': label,
+        'tip': tip,
         'close': close,
         'last_dk': latest,
         'last_two_sided': two_sided,
@@ -645,9 +676,16 @@ def _prepare_game(game, quote_rows, forecast_rows, rule):
     }
 
 
+def _stamp_close(row: dict, close: dict | None) -> None:
+    if close is None:
+        return
+    row['close_capture_utc'] = odds.iso(close['capture'])
+    row['close_minutes_before_tip'] = _fmt(close['minutes_before_tip'])
+
+
 def _comparable_close(pick_row, close) -> tuple[Decimal | None, Decimal | None, str | None]:
     if close is None:
-        return None, None, 'no DraftKings two-sided quote in the 30 minutes before tip'
+        return None, None, CLOSE_MISSING
     entry_ot = pick_row['ot']
     close_ot = ot_label(close['home'])
     away_ot = ot_label(close['away'])
@@ -700,6 +738,7 @@ def _ledger_shell(rule, game, slate_id, prepared) -> dict:
         'p_close_win': None,
         'p_close_loss': None,
         'close_capture_utc': None,
+        'close_minutes_before_tip': None,
         'reasons': [],
         'blend_weight': None,
         'comparisons': [],
@@ -856,8 +895,7 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                         row['clv_reason'] = value_reason
                         row['p_close_win'] = p_win
                         row['p_close_loss'] = p_loss
-                        if prepared['close'] is not None:
-                            row['close_capture_utc'] = odds.iso(prepared['close']['capture'])
+                        _stamp_close(row, prepared['close'])
                 elif settled['result'] in {'push', 'void'}:
                     row['clv_reason'] = 'closing value is only for a two-outcome win or loss'
                 else:
@@ -871,8 +909,7 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                         row['clv_reason'] = value_reason
                         row['p_close_win'] = p_win
                         row['p_close_loss'] = p_loss
-                        if prepared['close'] is not None:
-                            row['close_capture_utc'] = odds.iso(prepared['close']['capture'])
+                        _stamp_close(row, prepared['close'])
             row['comparisons'] = comparisons
             row['pick_probability'] = _fmt(prepared['pick_probability'])
             row['seed_probability'] = _fmt(prepared['seed_probability'])
@@ -961,6 +998,46 @@ def clv_table(rows: list[dict]) -> dict:
         'by_venue': by_venue,
         'settled_with_close': len(settled_closed),
         'weeks_with_close': len(weeks),
+    }
+
+
+def _bucket(minutes: Decimal) -> str:
+    for low, high in CLOSE_BUCKETS[:-1]:
+        if Decimal(low) <= minutes < Decimal(high):
+            return f'{low} to {high}'
+    return '25 to 30'
+
+
+def _timing(minutes: list[Decimal]) -> dict:
+    histogram = {f'{low} to {high}': 0 for low, high in CLOSE_BUCKETS}
+    if not minutes:
+        return {'count': 0, 'min': None, 'median': None, 'max': None, 'histogram': histogram}
+    ordered = sorted(minutes)
+    count = len(ordered)
+    if count % 2:
+        median = ordered[count // 2]
+    else:
+        median = (ordered[count // 2 - 1] + ordered[count // 2]) / Decimal(2)
+    for value in ordered:
+        histogram[_bucket(value)] += 1
+    return {'count': count, 'min': ordered[0], 'median': median, 'max': ordered[-1], 'histogram': histogram}
+
+
+def close_timing(rows: list[dict]) -> dict:
+    """Minutes before tip for usable closes on paper picks, overall and by venue."""
+    picks = [
+        row for row in rows
+        if row.get('role', 'paper') == 'paper'
+        and row.get('action') == 'pick'
+        and row.get('close_minutes_before_tip') is not None
+    ]
+    by_venue = {}
+    for venue in VENUES:
+        group = [Decimal(row['close_minutes_before_tip']) for row in picks if row.get('venue') == venue]
+        by_venue[venue] = _timing(group)
+    return {
+        'overall': _timing([Decimal(row['close_minutes_before_tip']) for row in picks]),
+        'by_venue': by_venue,
     }
 
 
@@ -1086,7 +1163,7 @@ def missing_close_report(built: dict, rule: dict) -> dict:
     move = rule['volatile_move']
     for prepared in built['considered']:
         game = prepared['game']
-        start = seeds.as_utc(game['starts_at'])
+        start = prepared.get('tip') or seeds.as_utc(game['starts_at'])
         close = prepared['close']
         latest = prepared['last_dk']
         two_sided = prepared['last_two_sided']
@@ -1159,6 +1236,7 @@ def summarize(built: dict) -> dict:
         'rows': rows,
         'roi': returns,
         'clv': closes,
+        'close_timing': close_timing(rows),
         'scores': scores,
         'bootstrap': boots,
         'drawdowns': paths,
@@ -1168,6 +1246,26 @@ def summarize(built: dict) -> dict:
         'weights': built['weights'],
         'ignored_international': built['ignored_international'],
     }
+
+
+def _render_timing(timing: dict | None) -> list[str]:
+    if not timing:
+        return []
+    lines = ['Minutes before tip for each usable close on a paper pick. Buckets are 5 minutes.']
+
+    def one(label, block):
+        lines.append(
+            f"  {label}: count {block['count']}, min {_num(block['min'])}, "
+            f"median {_num(block['median'])}, max {_num(block['max'])}."
+        )
+        for name, count in block['histogram'].items():
+            lines.append(f"    {name} minutes: {count}.")
+
+    one('overall', timing['overall'])
+    lines.append('  By venue of the pick:')
+    for venue, block in timing['by_venue'].items():
+        one(venue, block)
+    return lines
 
 
 def _num(value) -> str:
@@ -1193,7 +1291,9 @@ def render_report(summary: dict) -> str:
         f"Rule {rule['backtest_rule_version']}. Paper selection rule {rule['paper_rule_version']}.",
         'The buffer is 2 percentage points. The stake is one flat unit of '
         f"{rule['stake_contracts']} contracts. Every execution is simulated.",
-        f"The closing window is the last {rule['close_window_minutes_before_tip']} minutes before the listed tip.",
+        'Tip time is the earlier of the scheduled tip and a recorded actual tip, when both exist.',
+        f"The close is the last DraftKings two-sided snapshot from {rule['close_window_minutes_before_tip']} "
+        'minutes before that tip up to, but not including, the tip. Both sides come from that one snapshot.',
         f"Forward test starts at {odds.iso(rule['effective'])}.",
         f"Rule file sha256: {rule['sha256']}.",
         'This run reads that rule and does not change it. A later change is a new version. '
@@ -1217,6 +1317,7 @@ def render_report(summary: dict) -> str:
         lines.append(
             f"  {venue}: picks {block['picks']}, with a usable close {block['with_close']}, share {_num(block['share'])}."
         )
+    lines.extend(_render_timing(summary.get('close_timing')))
     lines.append('')
     lines.append(
         'Return is separate. It is net settled units divided by the number of settled picks that were not voided. '

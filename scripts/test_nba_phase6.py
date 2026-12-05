@@ -214,7 +214,7 @@ class LedgerRules(unittest.TestCase):
         self.assertEqual(pick['stake_contracts'], '100')
         self.assertEqual(pick['result'], 'win')
         self.assertIsNone(pick['clv_per_unit'])
-        self.assertIn('30 minutes', pick['clv_reason'])
+        self.assertEqual(pick['clv_reason'], 'close_missing')
         table = backtest.roi_table(built['ledger'])
         self.assertGreater(table['picks'], 0)
         self.assertEqual(table['net_units'], sum(row['net_per_unit'] for row in built['ledger'] if row['result'] == 'win'))
@@ -383,6 +383,70 @@ class LedgerRules(unittest.TestCase):
         rescored = backtest.build_ledger(games, quotes, forecasts, None, None, newer)
         self.assertEqual([row['game_id'] for row in rescored['ledger']], ['after'])
         self.assertEqual(rescored['ledger'][0]['backtest_rule_version'], 'nba_moneyline_backtest_v2')
+
+
+class CloseWindow(unittest.TestCase):
+    def test_boundary_actual_tip_and_same_snapshot(self):
+        tip = at(2026, 3, 2, 2, 0)
+        on_edge = tip - timedelta(minutes=30)
+        paired = [dk(on_edge, tip, 'home', '0.60'), dk(on_edge, tip, 'away', '0.40')]
+        close = backtest.draftkings_close(paired, tip, 30)
+        self.assertIsNotNone(close)
+        self.assertEqual(close['capture'], on_edge)
+        self.assertEqual(close['minutes_before_tip'], Decimal(30))
+
+        at_tip = [dk(tip, tip, 'home', '0.60'), dk(tip, tip, 'away', '0.40')]
+        self.assertIsNone(backtest.draftkings_close(at_tip, tip, 30))
+
+        actual = tip - timedelta(minutes=20)
+        sample = {'starts_at': tip, 'actual_tip_utc': actual}
+        self.assertEqual(backtest.tip_time(sample), actual)
+        after_actual = [
+            dk(tip - timedelta(minutes=10), tip, 'home', '0.60'),
+            dk(tip - timedelta(minutes=10), tip, 'away', '0.40'),
+        ]
+        self.assertIsNone(backtest.draftkings_close(after_actual, backtest.tip_time(sample), 30))
+        before_actual = [
+            dk(tip - timedelta(minutes=25), tip, 'home', '0.55'),
+            dk(tip - timedelta(minutes=25), tip, 'away', '0.45'),
+        ]
+        found = backtest.draftkings_close(before_actual, backtest.tip_time(sample), 30)
+        self.assertEqual(found['capture'], tip - timedelta(minutes=25))
+
+        split = [
+            dk(tip - timedelta(minutes=10), tip, 'home', '0.60'),
+            dk(tip - timedelta(minutes=12), tip, 'away', '0.40'),
+        ]
+        self.assertIsNone(backtest.draftkings_close(split, tip, 30))
+        together = split + [
+            dk(tip - timedelta(minutes=8), tip, 'home', '0.52'),
+            dk(tip - timedelta(minutes=8), tip, 'away', '0.48'),
+        ]
+        latest = backtest.draftkings_close(together, tip, 30)
+        self.assertEqual(latest['capture'], tip - timedelta(minutes=8))
+        only_scheduled = {'starts_at': tip}
+        self.assertEqual(backtest.tip_time(only_scheduled), tip)
+        only_actual = {'actual_tip_utc': actual}
+        self.assertEqual(backtest.tip_time(only_actual), actual)
+
+    def test_histogram_buckets_include_the_30_minute_edge(self):
+        rows = [
+            {'role': 'paper', 'action': 'pick', 'venue': 'kalshi', 'close_minutes_before_tip': '30'},
+            {'role': 'paper', 'action': 'pick', 'venue': 'kalshi', 'close_minutes_before_tip': '5'},
+            {'role': 'paper', 'action': 'pick', 'venue': 'draftkings', 'close_minutes_before_tip': '4'},
+            {'role': 'paper', 'action': 'pick', 'venue': 'kalshi', 'clv_reason': 'close_missing'},
+        ]
+        timing = backtest.close_timing(rows)
+        self.assertEqual(timing['overall']['count'], 3)
+        self.assertEqual(timing['overall']['min'], Decimal(4))
+        self.assertEqual(timing['overall']['max'], Decimal(30))
+        self.assertEqual(timing['overall']['median'], Decimal(5))
+        self.assertEqual(timing['overall']['histogram']['0 to 5'], 1)
+        self.assertEqual(timing['overall']['histogram']['5 to 10'], 1)
+        self.assertEqual(timing['overall']['histogram']['25 to 30'], 1)
+        self.assertEqual(timing['by_venue']['kalshi']['count'], 2)
+        self.assertEqual(timing['by_venue']['draftkings']['count'], 1)
+        self.assertEqual(timing['by_venue']['polymarket_us']['count'], 0)
 
 
 class UncertaintyAndReview(unittest.TestCase):

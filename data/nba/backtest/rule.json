@@ -9,6 +9,8 @@
   "flat_unit": "1",
   "decision_minutes_before_tip": 60,
   "close_window_minutes_before_tip": 30,
+  "tip_time_rule": "earlier of scheduled tip and recorded actual_tip_utc when both exist; otherwise the one that exists",
+  "close_rule": "last DraftKings moneyline snapshot with both sides at the same capture_utc, and tip_time - 30 min <= capture_utc < tip_time",
   "effective_utc": "2026-12-05T11:29:09Z",
   "bands": [
     ["0", "0.4"],
@@ -29,5 +31,5 @@
   "worse_entry": ["0.01", "0.02"],
   "depth_haircut": "0.5",
   "volatile_move": "0.05",
-  "note": "Frozen before any backtest return was computed. The report reads this file and does not change it. One flat unit per pick. A later change is a new version, scored only on games decided after that version, and older rows become research."
+  "note": "Frozen before any backtest return was computed. Version v1. Tip time is the earlier of the scheduled tip and a recorded actual tip when both exist. The close is the last DraftKings moneyline snapshot with both sides captured together, from 30 minutes before that tip up to but not including the tip. A missing close stays in the return and is left out of closing value. The report reads this file and does not change it."
 }
