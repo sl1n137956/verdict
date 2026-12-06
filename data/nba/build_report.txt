@@ -1,45 +1,46 @@
 NBA feature build
-  Seasons: 2024 (1319 games, 1319 final), 2025 (1321 games, 1321 final), 2026 (1322 games, 1322 final), 2027 (1226 games, 327 final)
-  Games in cache: 5188 (4289 with a final score, 18 neutral-site).
+  Seasons: 2024 (1319 games, 1319 final), 2025 (1321 games, 1321 final), 2026 (1322 games, 1322 final), 2027 (1230 games, 329 final)
+  Games in cache: 5192 (4291 with a final score, 18 neutral-site).
   Local dates using the Eastern fallback: 0.
   Games with no neutral-site flag: 0.
-  Feature rows: 5197 (5188 schedule, 9 market).
-  Quote rows: 272.
+  Feature rows: 5201 (5192 schedule, 9 market).
+  Quote rows: 432.
   Rating updates skipped for a missing neutral flag: 0.
   Rating updates skipped for a non-positive margin denominator: 0.
   Results that arrived before their own schedule snapshot: 0.
-  Read 5400 quote rows from 2 odds/nba/quotes files. Closing lines were not read.
+  Read 17655 quote rows from 2 odds/nba/quotes files. Closing lines were not read.
   Odds quote files read: 2. Market games: 9.
-  Quote venues: draftkings 18, kalshi 18, polymarket_us 18, ballybet 6, betano 6, betfred 6, betopenly 6, bet365 6, 1xbet 6, 888sport 6, thescore 6, thunderpick 6, betmgm 6, betr 6, caesars 6, bwin 6, betvictor 6, betrivers 6, fliff 6, fanduel 6, fanatics 6, cloudbet 6, hardrock 6, rainbet 6, ladbrokes 6, bovada 6, williamhill 6, stake 6, unibet 6, paddypower 6, rebet 6, sportbet 6, skybet 6, shuffle 6, betonline 4, bet105 4, betus 4, betway 4, circa 4, sbobet 4, lowvig 4, pinnacle 4
+  Quote venues: draftkings 18, kalshi 18, polymarket_us 18, ballybet 10, betano 10, betmgm 10, betopenly 10, bet105 10, 1xbet 10, 888sport 10, shuffle 10, skybet 10, betonline 10, betr 10, bwin 10, bovada 10, betvictor 10, betrivers 10, fliff 10, caesars 10, fanatics 10, cloudbet 10, fanduel 10, paddypower 10, ladbrokes 10, betway 10, unibet 10, thunderpick 10, sportbet 10, lowvig 10, pinnacle 10, rainbet 10, rebet 10, sbobet 10, williamhill 10, thescore 10, betfred 8, bet365 8, hardrock 8, circa 8, betus 8, stake 8
   polymarket_intl is not in the saved snapshots.
-  Newly observed finals this run: 0. Score conflicts with the ledger: 0.
-  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-05T19:28:10Z.
+  Quote rows inside 60 minutes: 825.
+  Newly observed finals this run: 2. Score conflicts with the ledger: 0.
+  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-06T19:28:36Z.
 
 Finals lacking an observed result_available_utc
-  4287 of 4289 finals have no recorded first-seen time.
+  4287 of 4291 finals have no recorded first-seen time.
   Season 2024: 1319 of 1319 finals lack an observed timestamp.
   Season 2025: 1321 of 1321 finals lack an observed timestamp.
   Season 2026: 1322 of 1322 finals lack an observed timestamp.
-  Season 2027: 325 of 327 finals lack an observed timestamp.
+  Season 2027: 325 of 329 finals lack an observed timestamp.
   verified_timing excludes every one of those results. The time is left blank. It is not filled with a lag.
 
 Prediction rows that lose inputs because the timing rule blocks an earlier final:
-  verified_timing: 5160 of 5188 schedule rows lose Elo inputs on a side that has an earlier final; 13 lose some but not all; 5160 lose form entirely on such a side; 13 keep a shorter form.
-  historical_research assumed_lag=6h: 0 of 5188 schedule rows lose Elo inputs on a side that has an earlier final; 0 lose some but not all; 0 lose form entirely on such a side; 0 keep a shorter form.
-  historical_research assumed_lag=24h: 0 of 5188 schedule rows lose Elo inputs on a side that has an earlier final; 1255 lose some but not all; 0 lose form entirely on such a side; 33 keep a shorter form.
+  verified_timing: 5117 of 5192 schedule rows lose Elo inputs on a side that has an earlier final; 60 lose some but not all; 5117 lose form entirely on such a side; 60 keep a shorter form.
+  historical_research assumed_lag=6h: 0 of 5192 schedule rows lose Elo inputs on a side that has an earlier final; 0 lose some but not all; 0 lose form entirely on such a side; 0 keep a shorter form.
+  historical_research assumed_lag=24h: 0 of 5192 schedule rows lose Elo inputs on a side that has an earlier final; 1261 lose some but not all; 0 lose form entirely on such a side; 33 keep a shorter form.
   historical_research lag hours are an assumption (availability_basis=assumed_lag). They are not observed times.
 
 verified_timing form missingness. Form is blank when no earlier result has an observed timestamp.
   Season 2024: 1319 games, 100.0% with home or away form missing, 100.0% with fewer than 10 form games on a side.
   Season 2025: 1321 games, 100.0% with home or away form missing, 100.0% with fewer than 10 form games on a side.
   Season 2026: 1322 games, 100.0% with home or away form missing, 100.0% with fewer than 10 form games on a side.
-  Season 2027: 1226 games, 98.9% with home or away form missing, 100.0% with fewer than 10 form games on a side.
-  All schedule rows: 99.7% with any form missing (5175 of 5188).
+  Season 2027: 1230 games, 95.1% with home or away form missing, 100.0% with fewer than 10 form games on a side.
+  All schedule rows: 98.8% with any form missing (5132 of 5192).
 
 Sample schedule rows (no scores, no prices):
   game_id=espn:nba:401909938 season=2027 cutoff_at_utc=2026-11-07T21:00:00Z game_date_local=2026-11-07 home_team=ind away_team=den neutral=1 home_elo=1500.00 away_elo=1500.00 elo_diff=0.00 home_elo_games=0 away_elo_games=0 home_form= away_form= form_diff= home_form_games=0 away_form_games=0 home_sos= away_sos= sos_diff= home_rest_days= away_rest_days= home_b2b=<NA> away_b2b=<NA>
 Sample market row (joins to nba_quotes.csv on game_id and snapshot_at_utc):
-  snapshot_at_utc=2026-12-05T19:19:02Z row_kind=market game_id=espn:nba:401909452 season=2027 cutoff_at_utc=2026-12-05T19:19:02Z game_date_local=2026-12-05 home_team=det away_team=bos neutral=0 home_elo=1500.00 away_elo=1500.00 elo_diff=0.00 home_elo_games=0 away_elo_games=0 home_form= away_form= form_diff= home_form_games=0 away_form_games=0 home_sos= away_sos= sos_diff= home_rest_days= away_rest_days= home_b2b=<NA> away_b2b=<NA>
+  snapshot_at_utc=2026-12-05T23:07:45Z row_kind=market game_id=espn:nba:401909452 season=2027 cutoff_at_utc=2026-12-05T23:07:45Z game_date_local=2026-12-05 home_team=det away_team=bos neutral=0 home_elo=1500.00 away_elo=1500.00 elo_diff=0.00 home_elo_games=0 away_elo_games=0 home_form= away_form= form_diff= home_form_games=0 away_form_games=0 home_sos= away_sos= sos_diff= home_rest_days= away_rest_days= home_b2b=<NA> away_b2b=<NA>
 
 Elo parity
 
