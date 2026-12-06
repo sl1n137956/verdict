@@ -5457,12 +5457,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T06:37:39.020Z",
+      "sport": "nba",
+      "quoted": 7,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 2.5,
+          "odds": -117,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-06T23:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-orlandomagic:2026-12-06",
+          "recordedAt": "2026-12-06T06:37:39.020Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "2a0e8790e074db58b51757b95c60512b354abb3b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5151,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -2.5,
+          "odds": -103,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-06T23:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-orlandomagic:2026-12-06",
+          "recordedAt": "2026-12-06T06:37:39.020Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "2a0e8790e074db58b51757b95c60512b354abb3b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4849,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T06:07:38.482Z",
-  "lastGradingAt": "2026-12-06T06:07:38.709Z",
+  "lastCaptureAt": "2026-12-06T06:37:41.308Z",
+  "lastGradingAt": "2026-12-06T06:37:41.455Z",
   "lastGradingRun": {
-    "at": "2026-12-06T06:07:38.709Z",
+    "at": "2026-12-06T06:37:41.455Z",
     "successful": true,
     "settled": 0
   }
