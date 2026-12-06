@@ -370,12 +370,18 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
 @media (max-width: 560px) {
   .layout:has(> .content-research) {
     display:grid;
-    inset-block-end:0;
-    height:var(--research-viewport, auto);
+    inset:0;
+    height:auto;
     grid-template-columns:minmax(0, 1fr);
-    grid-template-rows:minmax(0, 1fr) auto;
+    grid-template-rows:minmax(0, 1fr);
+    padding-block-end:calc(50px + max(5px, env(safe-area-inset-bottom)));
   }
-  .content-research + .mobile-nav { position:static; }
+  #app[data-research-keyboard] .layout:has(> .content-research) {
+    inset:var(--research-viewport-top, 0px) 0 auto;
+    height:var(--research-viewport, 100dvh);
+    padding-block-end:0;
+  }
+  #app[data-research-keyboard] .content-research + .mobile-nav { display:none; }
   .content-research .main-grid { padding:8px 10px; }
   .chat-empty, .chat-log { padding: 16px 12px 22px; }
   .chat-log:not(:empty) { gap: 17px; }

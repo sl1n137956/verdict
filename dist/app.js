@@ -2349,8 +2349,11 @@ $dialog.addEventListener('close', () => {
 });
 const keyboardViewport = window.visualViewport;
 const syncComposerViewport = () => {
-  if (state.page !== 'research' || document.activeElement?.id !== 'research-question'
-    || !keyboardViewport || keyboardViewport.scale !== 1 || window.innerWidth > 560) {
+  const keyboardOpen = state.page === 'research' && document.activeElement?.id === 'research-question'
+    && keyboardViewport?.scale === 1 && window.innerWidth <= 560
+    && window.innerHeight - keyboardViewport.height > 100;
+  $app.toggleAttribute('data-research-keyboard', keyboardOpen);
+  if (!keyboardOpen) {
     $app.style.removeProperty('--research-viewport');
     $app.style.removeProperty('--research-viewport-top');
     return;
