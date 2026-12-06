@@ -5742,12 +5742,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T08:58:21.109Z",
+      "sport": "nfl",
+      "quoted": 12,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 17.5,
+          "odds": -119,
+          "sport": "nfl",
+          "home": "Denver Broncos",
+          "away": "Miami Dolphins",
+          "startsAt": "2026-12-06T21:05:00.000Z",
+          "gameId": "espn:nfl:401873103",
+          "recordedAt": "2026-12-06T08:58:21.109Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "305567364bc042bfd28725e36e4ddc12e3df40c4",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5195,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -17.5,
+          "odds": -101,
+          "sport": "nfl",
+          "home": "Denver Broncos",
+          "away": "Miami Dolphins",
+          "startsAt": "2026-12-06T21:05:00.000Z",
+          "gameId": "espn:nfl:401873103",
+          "recordedAt": "2026-12-06T08:58:21.109Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "305567364bc042bfd28725e36e4ddc12e3df40c4",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4805,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T08:37:39.956Z",
-  "lastGradingAt": "2026-12-06T08:37:40.083Z",
+  "lastCaptureAt": "2026-12-06T08:58:35.677Z",
+  "lastGradingAt": "2026-12-06T08:58:35.901Z",
   "lastGradingRun": {
-    "at": "2026-12-06T08:37:40.083Z",
+    "at": "2026-12-06T08:58:35.901Z",
     "successful": true,
     "settled": 0
   }
