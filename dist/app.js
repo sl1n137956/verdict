@@ -2081,7 +2081,7 @@ function render() {
     <div class="sidebar-bottom"><span class="meta">Live prices</span></div></aside>
     <div class="content${chat ? ' content-research' : ''}"><header class="topbar">${heading}<div class="top-actions">${refresh}${chat ? '' : `<span class="desktop-only status ${boardData() && !state.errors.has(state.sport) ? 'is-live' : ''}">OddsLink</span>`}${themeToggle()}</div></header>
     <div class="main-grid wide"><main id="main" tabindex="-1">${body}</main></div></div>
-    <nav class="mobile-nav" aria-label="Workspace">${navButtons()}</nav></div>`;
+    </div><nav class="mobile-nav" aria-label="Workspace">${navButtons()}</nav>`;
   const thread = $app.querySelector('#chat-thread');
   if (thread && scrollTop !== undefined) thread.scrollTop = scrollTop;
   if (thread) resizeComposer($app.querySelector('#research-question'));

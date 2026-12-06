@@ -381,7 +381,7 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
     height:var(--research-viewport, 100dvh);
     padding-block-end:0;
   }
-  #app[data-research-keyboard] .content-research + .mobile-nav { display:none; }
+  #app[data-research-keyboard]:has(.content-research) > .mobile-nav { display:none; }
   .content-research .main-grid { padding:8px 10px; }
   .chat-empty, .chat-log { padding: 16px 12px 22px; }
   .chat-log:not(:empty) { gap: 17px; }
