@@ -5938,12 +5938,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T11:07:28.495Z",
+      "sport": "nfl",
+      "quoted": 12,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 38.5,
+          "odds": -106,
+          "sport": "nfl",
+          "home": "Arizona Cardinals",
+          "away": "Philadelphia Eagles",
+          "startsAt": "2026-12-06T21:05:00.000Z",
+          "gameId": "espn:nfl:401873104",
+          "recordedAt": "2026-12-06T11:07:28.495Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c0a7e6b5c04939d5fc00c9ee373570e429b9b5fb",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4924,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 38.5,
+          "odds": -113,
+          "sport": "nfl",
+          "home": "Arizona Cardinals",
+          "away": "Philadelphia Eagles",
+          "startsAt": "2026-12-06T21:05:00.000Z",
+          "gameId": "espn:nfl:401873104",
+          "recordedAt": "2026-12-06T11:07:28.495Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c0a7e6b5c04939d5fc00c9ee373570e429b9b5fb",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5076,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T10:37:40.604Z",
-  "lastGradingAt": "2026-12-06T10:37:40.701Z",
+  "lastCaptureAt": "2026-12-06T11:07:39.124Z",
+  "lastGradingAt": "2026-12-06T11:07:39.266Z",
   "lastGradingRun": {
-    "at": "2026-12-06T10:37:40.701Z",
+    "at": "2026-12-06T11:07:39.266Z",
     "successful": true,
     "settled": 0
   }
