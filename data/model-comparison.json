@@ -5693,12 +5693,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T08:07:37.475Z",
+      "sport": "nba",
+      "quoted": 7,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 218.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "New York Knicks",
+          "away": "Washington Wizards",
+          "startsAt": "2026-12-06T23:00:00.000Z",
+          "gameId": "espn:nba:401937099",
+          "recordedAt": "2026-12-06T08:07:37.475Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "ecff49050e7a84d887ed495155083f83764aad73",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 218.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "New York Knicks",
+          "away": "Washington Wizards",
+          "startsAt": "2026-12-06T23:00:00.000Z",
+          "gameId": "espn:nba:401937099",
+          "recordedAt": "2026-12-06T08:07:37.475Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "ecff49050e7a84d887ed495155083f83764aad73",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T07:37:39.118Z",
-  "lastGradingAt": "2026-12-06T07:37:39.147Z",
+  "lastCaptureAt": "2026-12-06T08:07:40.519Z",
+  "lastGradingAt": "2026-12-06T08:07:40.678Z",
   "lastGradingRun": {
-    "at": "2026-12-06T07:37:39.147Z",
+    "at": "2026-12-06T08:07:40.678Z",
     "successful": true,
     "settled": 0
   }
