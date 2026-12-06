@@ -6975,12 +6975,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T18:37:17.498Z",
+      "sport": "nfl",
+      "quoted": 5,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 6.5,
+          "odds": -105,
+          "sport": "nfl",
+          "home": "Minnesota Vikings",
+          "away": "Carolina Panthers",
+          "startsAt": "2026-12-06T21:25:00.000Z",
+          "gameId": "espn:nfl:401873106",
+          "recordedAt": "2026-12-06T18:37:17.498Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "75ac99c9e2bd4632d1fb7049e4c63b84ffad6928",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4892,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -6.5,
+          "odds": -115,
+          "sport": "nfl",
+          "home": "Minnesota Vikings",
+          "away": "Carolina Panthers",
+          "startsAt": "2026-12-06T21:25:00.000Z",
+          "gameId": "espn:nfl:401873106",
+          "recordedAt": "2026-12-06T18:37:17.498Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "75ac99c9e2bd4632d1fb7049e4c63b84ffad6928",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5108,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T17:56:09.453Z",
-  "lastGradingAt": "2026-12-06T17:56:09.504Z",
+  "lastCaptureAt": "2026-12-06T18:37:41.477Z",
+  "lastGradingAt": "2026-12-06T18:37:41.639Z",
   "lastGradingRun": {
-    "at": "2026-12-06T17:56:09.504Z",
+    "at": "2026-12-06T18:37:41.639Z",
     "successful": true,
     "settled": 0
   }
