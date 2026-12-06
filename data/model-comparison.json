@@ -5987,12 +5987,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T11:37:14.763Z",
+      "sport": "nfl",
+      "quoted": 12,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 42.5,
+          "odds": -115,
+          "sport": "nfl",
+          "home": "Chicago Bears",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-06T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-jacksonvillejaguars:2026-12-06",
+          "recordedAt": "2026-12-06T11:37:14.763Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d5f1b109bc30d973d6f41fd5766cb04f0fc40bc5",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 42.5,
+          "odds": -105,
+          "sport": "nfl",
+          "home": "Chicago Bears",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-06T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-jacksonvillejaguars:2026-12-06",
+          "recordedAt": "2026-12-06T11:37:14.763Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d5f1b109bc30d973d6f41fd5766cb04f0fc40bc5",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T11:07:39.124Z",
-  "lastGradingAt": "2026-12-06T11:07:39.266Z",
+  "lastCaptureAt": "2026-12-06T11:37:40.322Z",
+  "lastGradingAt": "2026-12-06T11:37:40.482Z",
   "lastGradingRun": {
-    "at": "2026-12-06T11:07:39.266Z",
+    "at": "2026-12-06T11:37:40.482Z",
     "successful": true,
     "settled": 0
   }
