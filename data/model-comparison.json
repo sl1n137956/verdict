@@ -5506,12 +5506,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T07:07:37.513Z",
+      "sport": "nba",
+      "quoted": 7,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 2.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Utah Jazz",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-06T22:00:00.000Z",
+          "gameId": "nba:milwaukeebucks-utahjazz:2026-12-06",
+          "recordedAt": "2026-12-06T07:07:37.513Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "928bdb7368fe9fa036f0703b92ca6e8944ef75c7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4914,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -2.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Utah Jazz",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-06T22:00:00.000Z",
+          "gameId": "nba:milwaukeebucks-utahjazz:2026-12-06",
+          "recordedAt": "2026-12-06T07:07:37.513Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "928bdb7368fe9fa036f0703b92ca6e8944ef75c7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5086,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T06:37:41.308Z",
-  "lastGradingAt": "2026-12-06T06:37:41.455Z",
+  "lastCaptureAt": "2026-12-06T07:07:38.937Z",
+  "lastGradingAt": "2026-12-06T07:07:38.985Z",
   "lastGradingRun": {
-    "at": "2026-12-06T06:37:41.455Z",
+    "at": "2026-12-06T07:07:38.985Z",
     "successful": true,
     "settled": 0
   }
