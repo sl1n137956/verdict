@@ -3185,7 +3185,7 @@
           "reason": "",
           "probability": 0.22271812946201797,
           "closingOdds": 206,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "away",
@@ -3207,7 +3207,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 206,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -3227,7 +3227,7 @@
           "reason": "",
           "probability": 0.777281870537982,
           "closingOdds": -250,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -3249,7 +3249,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -250,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "away",
@@ -3349,7 +3349,7 @@
           "reason": "",
           "probability": 0.5665904356877044,
           "closingOdds": 103,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "away",
@@ -3371,7 +3371,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 103,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -3391,7 +3391,7 @@
           "reason": "",
           "probability": 0.4334095643122956,
           "closingOdds": -121,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -3413,7 +3413,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -121,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "away",
@@ -6159,7 +6159,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -107,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "under",
@@ -6181,7 +6181,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -113,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         }
       ]
     },
@@ -6909,7 +6909,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -108,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -6931,7 +6931,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -112,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         }
       ]
     },
@@ -7474,7 +7474,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -109,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "home",
@@ -7496,7 +7496,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -111,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "over",
@@ -7518,7 +7518,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -115,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         },
         {
           "side": "under",
@@ -7540,16 +7540,16 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -105,
-          "closingAt": "2026-12-06T23:07:20.956Z"
+          "closingAt": "2026-12-06T23:37:26.409Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T23:07:40.043Z",
-  "lastGradingAt": "2026-12-06T23:07:40.133Z",
+  "lastCaptureAt": "2026-12-06T23:37:40.700Z",
+  "lastGradingAt": "2026-12-06T23:37:40.795Z",
   "lastGradingRun": {
-    "at": "2026-12-06T23:07:40.133Z",
+    "at": "2026-12-06T23:37:40.795Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
