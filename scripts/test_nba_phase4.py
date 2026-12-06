@@ -3,6 +3,7 @@
 The frozen seed files under data/nba/seeds are checked, not rewritten.
 """
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -527,13 +528,21 @@ class ForecastAndDraftKings(unittest.TestCase):
 class FrozenFiles(unittest.TestCase):
     def test_committed_seeds_match_a_replay_and_stay_checks(self):
         seed_dir = ROOT / 'data' / 'nba' / 'seeds'
-        games_path = ROOT / 'data' / 'nba' / 'games.csv'
-        games = feat.load_games(games_path)
-        schedule_hash = seeds.file_sha256(games_path)
-        documents = {}
+        documents = {variant: seeds.load_seed(seeds.seed_path(seed_dir, variant))
+                     for variant in seeds.ALL_VARIANTS}
+        # Replay against the exact input revision, even as the daily schedule grows.
+        source = documents['new_elo_seed24']['input_data_version']
+        self.assertEqual(source['schedule_cache_path'], 'data/nba/games.csv')
+        archived = subprocess.check_output(
+            ['git', 'show', f"{source['git_sha']}:{source['schedule_cache_path']}"], cwd=ROOT,
+        )
+        self.assertEqual(hashlib.sha256(archived).hexdigest(), source['schedule_cache_sha256'])
+        with tempfile.TemporaryDirectory() as directory:
+            games_path = Path(directory) / 'games.csv'
+            games_path.write_bytes(archived)
+            games = feat.load_games(games_path)
         for variant in seeds.ALL_VARIANTS:
-            documents[variant] = seeds.load_seed(seeds.seed_path(seed_dir, variant))
-            self.assertEqual(documents[variant]['input_data_version']['schedule_cache_sha256'], schedule_hash)
+            self.assertEqual(documents[variant]['input_data_version'], source)
             self.assertFalse(documents[variant]['auto_promote'])
             self.assertEqual(documents[variant]['baseline_statement'], seeds.PRIMARY_BASELINE_STATEMENT)
         self.assertEqual(documents['new_elo_seed24']['comparison_role'], 'primary_baseline')

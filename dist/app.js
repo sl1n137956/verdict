@@ -2347,6 +2347,8 @@ $dialog.addEventListener('close', () => {
   }
   if (game && state.page === 'research') $app.querySelector('#research-question')?.focus({ preventScroll: true });
 });
+$app.toggleAttribute('data-installed-app',
+  navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches);
 const keyboardViewport = window.visualViewport;
 const syncComposerViewport = () => {
   const keyboardOpen = state.page === 'research' && document.activeElement?.id === 'research-question'

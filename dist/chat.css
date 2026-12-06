@@ -376,6 +376,22 @@ body:has(.content-research) { overflow:hidden; overscroll-behavior:none; }
     grid-template-rows:minmax(0, 1fr);
     padding-block-end:calc(50px + max(5px, env(safe-area-inset-bottom)));
   }
+  /* Standalone Safari can place fixed layers inside a shorter viewport. */
+  #app[data-installed-app]:has(.content-research):not([data-research-keyboard]) {
+    display:grid;
+    height:100vh;
+    height:100lvh;
+    grid-template-rows:minmax(0, 1fr) auto;
+    overflow:hidden;
+  }
+  #app[data-installed-app]:not([data-research-keyboard]) > .layout:has(> .content-research) {
+    position:relative;
+    inset:auto;
+    padding-block-end:0;
+  }
+  #app[data-installed-app]:has(.content-research):not([data-research-keyboard]) > .mobile-nav {
+    position:static;
+  }
   #app[data-research-keyboard] .layout:has(> .content-research) {
     inset:var(--research-viewport-top, 0px) 0 auto;
     height:var(--research-viewport, 100dvh);
