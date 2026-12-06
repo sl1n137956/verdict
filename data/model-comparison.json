@@ -2405,10 +2405,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T01:07:49.136Z",
-  "lastGradingAt": "2026-12-06T01:07:49.138Z",
+  "lastCaptureAt": "2026-12-06T01:16:54.346Z",
+  "lastGradingAt": "2026-12-06T01:16:54.350Z",
   "lastGradingRun": {
-    "at": "2026-12-06T01:07:49.138Z",
+    "at": "2026-12-06T01:16:54.350Z",
     "successful": true,
     "settled": 0
   }
