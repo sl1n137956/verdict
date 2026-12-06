@@ -6125,12 +6125,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-06",
+      "mode": "forward",
+      "time": "2026-12-06T13:07:39.084Z",
+      "sport": "nfl",
+      "quoted": 12,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -7,
+          "odds": -115,
+          "sport": "nfl",
+          "home": "New York Giants",
+          "away": "San Francisco 49ers",
+          "startsAt": "2026-12-06T18:00:00.000Z",
+          "gameId": "espn:nfl:401873095",
+          "recordedAt": "2026-12-06T13:07:39.084Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "82390b89c111c8591683cb66927b2ea85487cddc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.512,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 7,
+          "odds": -104,
+          "sport": "nfl",
+          "home": "New York Giants",
+          "away": "San Francisco 49ers",
+          "startsAt": "2026-12-06T18:00:00.000Z",
+          "gameId": "espn:nfl:401873095",
+          "recordedAt": "2026-12-06T13:07:39.084Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "82390b89c111c8591683cb66927b2ea85487cddc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.488,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-06T12:37:42.079Z",
-  "lastGradingAt": "2026-12-06T12:37:42.175Z",
+  "lastCaptureAt": "2026-12-06T13:07:40.271Z",
+  "lastGradingAt": "2026-12-06T13:07:40.327Z",
   "lastGradingRun": {
-    "at": "2026-12-06T12:37:42.175Z",
+    "at": "2026-12-06T13:07:40.327Z",
     "successful": true,
     "settled": 0
   }
