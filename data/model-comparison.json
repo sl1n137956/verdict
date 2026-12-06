@@ -1790,7 +1790,7 @@
           "reason": "",
           "probability": 0.4107818278949389,
           "closingOdds": -205,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "away",
@@ -1812,7 +1812,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -205,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "home",
@@ -1832,7 +1832,7 @@
           "reason": "",
           "probability": 0.5892181721050611,
           "closingOdds": 171,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "home",
@@ -1854,7 +1854,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 171,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "away",
@@ -2129,7 +2129,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -111,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "home",
@@ -2151,7 +2151,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -109,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         }
       ]
     },
@@ -2329,7 +2329,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -110,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
         },
         {
           "side": "under",
@@ -2351,15 +2351,64 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -110,
-          "closingAt": "2026-12-05T23:37:29.306Z"
+          "closingAt": "2026-12-06T00:07:37.678Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-05",
+      "mode": "forward",
+      "time": "2026-12-06T00:07:37.678Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 222.5,
+          "odds": -113,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Memphis Grizzlies",
+          "startsAt": "2026-12-06T03:00:00.000Z",
+          "gameId": "nba:memphisgrizzlies-portlandtrailblazers:2026-12-06",
+          "recordedAt": "2026-12-06T00:07:37.678Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "e0fcf0b96a4faed8d6eb3e2665d9bea92b448e0a",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 222.5,
+          "odds": -107,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Memphis Grizzlies",
+          "startsAt": "2026-12-06T03:00:00.000Z",
+          "gameId": "nba:memphisgrizzlies-portlandtrailblazers:2026-12-06",
+          "recordedAt": "2026-12-06T00:07:37.678Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "e0fcf0b96a4faed8d6eb3e2665d9bea92b448e0a",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
+          "ms": ""
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-05T23:37:39.683Z",
-  "lastGradingAt": "2026-12-05T23:37:39.688Z",
+  "lastCaptureAt": "2026-12-06T00:07:39.204Z",
+  "lastGradingAt": "2026-12-06T00:07:39.207Z",
   "lastGradingRun": {
-    "at": "2026-12-05T23:37:39.688Z",
+    "at": "2026-12-06T00:07:39.207Z",
     "successful": true,
     "settled": 0
   }
