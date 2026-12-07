@@ -8934,12 +8934,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-07T15:37:37.471Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 232.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "New Orleans Pelicans",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "espn:nba:401937106",
+          "recordedAt": "2026-12-07T15:37:37.471Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "61859ce140febedf0c65266263984ab8fff18721",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4892,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 232.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "New Orleans Pelicans",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "espn:nba:401937106",
+          "recordedAt": "2026-12-07T15:37:37.471Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "61859ce140febedf0c65266263984ab8fff18721",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5108,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-07T15:07:39.969Z",
-  "lastGradingAt": "2026-12-07T15:07:40.098Z",
+  "lastCaptureAt": "2026-12-07T15:37:41.374Z",
+  "lastGradingAt": "2026-12-07T15:37:41.426Z",
   "lastGradingRun": {
-    "at": "2026-12-07T15:07:40.098Z",
+    "at": "2026-12-07T15:37:41.426Z",
     "successful": true,
     "settled": 0
   }
