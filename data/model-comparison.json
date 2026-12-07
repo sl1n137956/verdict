@@ -7876,8 +7876,8 @@
           "decision": "Bet",
           "reason": "",
           "probability": 0.5565511880957409,
-          "closingOdds": 133,
-          "closingAt": "2026-12-07T22:56:01.780Z"
+          "closingOdds": 136,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -7898,8 +7898,8 @@
           "probability": 0.4908,
           "stars": 3,
           "ms": "",
-          "closingOdds": 133,
-          "closingAt": "2026-12-07T22:56:01.780Z"
+          "closingOdds": 136,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -7918,8 +7918,8 @@
           "decision": "Pass",
           "reason": "",
           "probability": 0.4434488119042591,
-          "closingOdds": -158,
-          "closingAt": "2026-12-07T22:56:01.780Z"
+          "closingOdds": -161,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -7940,8 +7940,8 @@
           "probability": 0.5092,
           "stars": 3,
           "ms": "",
-          "closingOdds": -158,
-          "closingAt": "2026-12-07T22:56:01.780Z"
+          "closingOdds": -161,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8039,7 +8039,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.35564213090972197
+          "probability": 0.35564213090972197,
+          "closingOdds": 189,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8059,7 +8061,9 @@
           "reason": "Longshot without enough edge",
           "probability": 0.3247,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 189,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8077,7 +8081,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.644357869090278
+          "probability": 0.644357869090278,
+          "closingOdds": -228,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8097,7 +8103,9 @@
           "reason": "Favorite is close, not clear",
           "probability": 0.6753,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -228,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8195,7 +8203,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.47641819044162637
+          "probability": 0.47641819044162637,
+          "closingOdds": -148,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8215,7 +8225,9 @@
           "reason": "No edge",
           "probability": 0.5892,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -148,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8233,7 +8245,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.5235818095583736
+          "probability": 0.5235818095583736,
+          "closingOdds": 125,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8253,7 +8267,9 @@
           "reason": "No edge",
           "probability": 0.4108,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 125,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8351,7 +8367,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.3673673385039897
+          "probability": 0.3673673385039897,
+          "closingOdds": 106,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8371,7 +8389,9 @@
           "reason": "No edge",
           "probability": 0.417,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 106,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8389,7 +8409,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.6326326614960103
+          "probability": 0.6326326614960103,
+          "closingOdds": -125,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8409,7 +8431,9 @@
           "reason": "No edge",
           "probability": 0.583,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -125,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "away",
@@ -8919,7 +8943,9 @@
           "reason": "No edge",
           "probability": 0.5152,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -116,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -8939,7 +8965,9 @@
           "reason": "No edge",
           "probability": 0.4848,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -105,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         }
       ]
     },
@@ -9115,7 +9143,9 @@
           "reason": "No edge",
           "probability": 0.5022,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "under",
@@ -9135,7 +9165,9 @@
           "reason": "No edge",
           "probability": 0.4978,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         }
       ]
     },
@@ -9355,7 +9387,9 @@
           "reason": "No edge",
           "probability": 0.4934,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -105,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "home",
@@ -9375,7 +9409,9 @@
           "reason": "No edge",
           "probability": 0.5066,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -115,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "over",
@@ -9395,7 +9431,9 @@
           "reason": "No edge",
           "probability": 0.5108,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -115,
+          "closingAt": "2026-12-07T23:37:21.946Z"
         },
         {
           "side": "under",
@@ -9415,15 +9453,186 @@
           "reason": "No edge",
           "probability": 0.4892,
           "stars": 3,
+          "ms": "",
+          "closingOdds": -105,
+          "closingAt": "2026-12-07T23:37:21.946Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-07T23:37:21.946Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 233.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 233.5,
+          "odds": -114,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 5.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Toronto Raptors",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-08T00:30:00.000Z",
+          "gameId": "nba:charlottehornets-torontoraptors:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.491,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -5.5,
+          "odds": -118,
+          "sport": "nba",
+          "home": "Toronto Raptors",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-08T00:30:00.000Z",
+          "gameId": "nba:charlottehornets-torontoraptors:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.509,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 1.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4923,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -1.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5077,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 226.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 226.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T23:37:21.946Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "a4743e67091d7e2db2ef3fb2ca0528f7e88b2aa7",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
           "ms": ""
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-07T22:56:13.862Z",
-  "lastGradingAt": "2026-12-07T22:56:13.902Z",
+  "lastCaptureAt": "2026-12-07T23:37:42.095Z",
+  "lastGradingAt": "2026-12-07T23:37:42.195Z",
   "lastGradingRun": {
-    "at": "2026-12-07T22:56:13.902Z",
+    "at": "2026-12-07T23:37:42.195Z",
     "successful": true,
     "settled": 0
   }
