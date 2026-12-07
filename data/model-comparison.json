@@ -8983,12 +8983,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-07T16:07:36.497Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T16:07:36.497Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c43f8b79a7b0a7da0c4acf6bf320bc961da6ac6c",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5056,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Chicago Bulls",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "nba:brooklynnets-chicagobulls:2026-12-08",
+          "recordedAt": "2026-12-07T16:07:36.497Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c43f8b79a7b0a7da0c4acf6bf320bc961da6ac6c",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4944,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-07T15:37:41.374Z",
-  "lastGradingAt": "2026-12-07T15:37:41.426Z",
+  "lastCaptureAt": "2026-12-07T16:07:40.324Z",
+  "lastGradingAt": "2026-12-07T16:07:40.546Z",
   "lastGradingRun": {
-    "at": "2026-12-07T15:37:41.426Z",
+    "at": "2026-12-07T16:07:40.546Z",
     "successful": true,
     "settled": 0
   }
