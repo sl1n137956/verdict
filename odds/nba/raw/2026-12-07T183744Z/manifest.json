@@ -1,0 +1,30 @@
+{
+  "capture_utc": "2026-12-07T18:37:44Z",
+  "files": {
+    "kalshi_events": {
+      "bytes": 111544,
+      "sha256": "e9cfa09f7af52d6b34d7f95627c9e0b5caabbcf2357e7bcb2562c53533489f3c",
+      "stored": "kalshi_events.json.gz"
+    },
+    "kalshi_series": {
+      "bytes": 1585,
+      "sha256": "d8bc8e26fe1931d22e6d96f5b6fa78c021aa33d1c5ce278d2011a2f0803227f0",
+      "stored": "kalshi_series.json.gz"
+    },
+    "polymarket_us_events": {
+      "bytes": 1018575,
+      "sha256": "b3f66fb29e1f5fe7f2156042824c262b8150842e95c0106032a7b9c2025c7eaa",
+      "stored": "polymarket_us_events.json.gz"
+    },
+    "polymarket_us_sports": {
+      "bytes": 121176,
+      "sha256": "00d16cf37463f452473e083c6f2cae9771929798922aa09ee8abec3ab7858b53",
+      "stored": "polymarket_us_sports.json.gz"
+    },
+    "verdict": {
+      "bytes": 73009,
+      "sha256": "8c4bd8706aa67bcae8e84293a82303327b469e4f49fb0844a4c8889877f10d0c",
+      "stored": "verdict.json.gz"
+    }
+  }
+}
