@@ -7876,8 +7876,8 @@
           "decision": "Bet",
           "reason": "",
           "probability": 0.5565511880957409,
-          "closingOdds": 142,
-          "closingAt": "2026-12-07T22:37:16.930Z"
+          "closingOdds": 133,
+          "closingAt": "2026-12-07T22:56:01.780Z"
         },
         {
           "side": "away",
@@ -7898,8 +7898,8 @@
           "probability": 0.4908,
           "stars": 3,
           "ms": "",
-          "closingOdds": 142,
-          "closingAt": "2026-12-07T22:37:16.930Z"
+          "closingOdds": 133,
+          "closingAt": "2026-12-07T22:56:01.780Z"
         },
         {
           "side": "home",
@@ -7918,8 +7918,8 @@
           "decision": "Pass",
           "reason": "",
           "probability": 0.4434488119042591,
-          "closingOdds": -169,
-          "closingAt": "2026-12-07T22:37:16.930Z"
+          "closingOdds": -158,
+          "closingAt": "2026-12-07T22:56:01.780Z"
         },
         {
           "side": "home",
@@ -7940,8 +7940,8 @@
           "probability": 0.5092,
           "stars": 3,
           "ms": "",
-          "closingOdds": -169,
-          "closingAt": "2026-12-07T22:37:16.930Z"
+          "closingOdds": -158,
+          "closingAt": "2026-12-07T22:56:01.780Z"
         },
         {
           "side": "away",
@@ -9302,7 +9302,9 @@
           "reason": "No edge",
           "probability": 0.4977,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -106,
+          "closingAt": "2026-12-07T22:56:01.780Z"
         },
         {
           "side": "under",
@@ -9322,15 +9324,106 @@
           "reason": "No edge",
           "probability": 0.5023,
           "stars": 3,
+          "ms": "",
+          "closingOdds": -114,
+          "closingAt": "2026-12-07T22:56:01.780Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-07T22:56:01.780Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 3.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T22:56:01.780Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "208f56f27da5129a7523e6145c2c3a95258de0c9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4934,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -3.5,
+          "odds": -114,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T22:56:01.780Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "208f56f27da5129a7523e6145c2c3a95258de0c9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5066,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 234.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "New Orleans Pelicans",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "espn:nba:401937106",
+          "recordedAt": "2026-12-07T22:56:01.780Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "208f56f27da5129a7523e6145c2c3a95258de0c9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5108,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 234.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "New Orleans Pelicans",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-08T01:00:00.000Z",
+          "gameId": "espn:nba:401937106",
+          "recordedAt": "2026-12-07T22:56:01.780Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "208f56f27da5129a7523e6145c2c3a95258de0c9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4892,
+          "stars": 3,
           "ms": ""
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-07T22:37:39.711Z",
-  "lastGradingAt": "2026-12-07T22:37:39.875Z",
+  "lastCaptureAt": "2026-12-07T22:56:13.862Z",
+  "lastGradingAt": "2026-12-07T22:56:13.902Z",
   "lastGradingRun": {
-    "at": "2026-12-07T22:37:39.875Z",
+    "at": "2026-12-07T22:56:13.902Z",
     "successful": true,
     "settled": 0
   }
