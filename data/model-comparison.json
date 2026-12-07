@@ -8836,12 +8836,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-07T13:37:34.577Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 235.5,
+          "odds": -107,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T13:37:34.577Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "bacb02d933ca2fd548683a039516fbd4be2740a5",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4998,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 235.5,
+          "odds": -113,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Miami Heat",
+          "startsAt": "2026-12-08T00:00:00.000Z",
+          "gameId": "nba:indianapacers-miamiheat:2026-12-08",
+          "recordedAt": "2026-12-07T13:37:34.577Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "bacb02d933ca2fd548683a039516fbd4be2740a5",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5002,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-07T13:07:40.578Z",
-  "lastGradingAt": "2026-12-07T13:07:40.613Z",
+  "lastCaptureAt": "2026-12-07T13:37:40.137Z",
+  "lastGradingAt": "2026-12-07T13:37:40.202Z",
   "lastGradingRun": {
-    "at": "2026-12-07T13:07:40.613Z",
+    "at": "2026-12-07T13:37:40.202Z",
     "successful": true,
     "settled": 0
   }
