@@ -1,11 +1,11 @@
 {
-  "paper_rule_version": "nba_moneyline_paper_v2",
+  "paper_rule_version": "nba_moneyline_paper_v3",
   "places_bet": false,
   "buffer": "0.02",
   "stake_contracts": "100",
   "decision_minutes_before_tip": 60,
   "quote_source": "selected_snapshot_only",
-  "snapshot_run_gap_seconds": 60,
+  "snapshot_id_field": "run_id",
   "bands": [
     ["0", "0.4"],
     ["0.4", "0.5"],
@@ -17,5 +17,6 @@
   "blend_weights": ["0", "0.25", "0.5", "0.75", "1"],
   "wilson_z": "1.96",
   "v1_scored_picks": 0,
-  "note": "nba_moneyline_paper_v2. v1 scored zero picks, so no v1 result is relabeled. A quote counts only if it is in the selected snapshot run. A final counts toward calibration or the blend only when result_available_utc is already before that decision or block opening. The report reads this file and does not change it."
+  "v2_scored_picks": 0,
+  "note": "nba_moneyline_paper_v3. v1 and v2 scored zero picks, so no earlier result is relabeled. A snapshot is the collector's recorded run_id. A quote or forecast with no run_id is ungradable and is not assigned to a run by the clock. The report reads this file and does not change it."
 }
