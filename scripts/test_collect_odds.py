@@ -549,10 +549,15 @@ class LiveEloForecastTest(unittest.TestCase):
         self.assertEqual(rows[1]['code_commit'], 'abc123')
 
     def test_odds_workflow_dispatch_writes_the_selected_branch_to_odds_history(self):
-        text = (Path(__file__).resolve().parents[1] / '.github/workflows/record-model-comparison.yml').read_text(encoding='utf-8')
+        root = Path(__file__).resolve().parents[1]
+        text = (root / '.github/workflows/record-model-comparison.yml').read_text(encoding='utf-8')
+        script = (root / 'scripts/publish_git_changes.sh').read_text(encoding='utf-8')
         self.assertIn('workflow_dispatch:', text)
         self.assertIn('ref: ${{ github.sha }}', text)
-        self.assertIn('push origin HEAD:odds-history', text)
+        self.assertIn('bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA odds snapshot and live Elo forecasts"', text)
+        self.assertNotIn('push origin HEAD:odds-history', text)
+        self.assertIn('git push origin "HEAD:${branch}"', script)
+        self.assertNotIn('--force', script)
         self.assertIn('FORECAST_RUN_KIND:', text)
         self.assertIn('run_kind:', text)
 
