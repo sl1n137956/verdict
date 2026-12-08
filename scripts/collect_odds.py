@@ -28,6 +28,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -1339,8 +1340,32 @@ def write_step_summary(report):
         handle.write(markdown_report(report))
 
 
+def new_snapshot_run_id() -> str:
+    """One id for this collector run. The capture clock is not an id.
+
+    GitHub Actions provides the run id and the attempt. A run outside Actions
+    gets one random id. Every quote row saved by this run uses that same value.
+    """
+    run_id = os.environ.get('GITHUB_RUN_ID', '').strip()
+    attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '').strip()
+    if run_id and attempt:
+        return f'{run_id}.{attempt}'
+    if run_id:
+        return run_id
+    return str(uuid.uuid4())
+
+
+def stamp_snapshot_run_id(rows, run_id: str | None = None) -> str:
+    """Write one run id onto every quote row. Prices are left as they are."""
+    run_id = run_id or new_snapshot_run_id()
+    for row in rows:
+        row['run_id'] = run_id
+    return run_id
+
+
 def save_snapshot(history: Path, capture: datetime, rows, unmatched, report, raw_parts):
     history.mkdir(parents=True, exist_ok=True)
+    run_id = stamp_snapshot_run_id(rows)
     by_day = {}
     for row in rows:
         day = eastern_date(row.get('scheduled_start_utc')) or capture.astimezone(EASTERN).date()
@@ -1353,7 +1378,7 @@ def save_snapshot(history: Path, capture: datetime, rows, unmatched, report, raw
     write_closing(history)
     stamp = capture.astimezone(timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')
     raw_dir = history / 'odds' / 'nba' / 'raw' / stamp
-    manifest = {'capture_utc': iso(capture), 'files': {}}
+    manifest = {'capture_utc': iso(capture), 'run_id': run_id, 'files': {}}
     for name, payload, key_fields in raw_parts:
         if payload is None:
             continue
