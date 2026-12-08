@@ -73,8 +73,10 @@ def load_rule(path: Path | None = None) -> dict:
     decision_minutes = int(data['decision_minutes_before_tip'])
     if buffer != Decimal('0.02') or risk != Decimal('100') or close_window != 30 or decision_minutes < 60:
         raise RuntimeError('backtest v2 buffer, cash risk, or windows are not the frozen values')
-    if str(data.get('backtest_rule_version')) != 'nba_moneyline_backtest_v2':
-        raise RuntimeError('this loader reads nba_moneyline_backtest_v2 only')
+    if str(data.get('backtest_rule_version')) != 'nba_moneyline_backtest_v3':
+        raise RuntimeError('this loader reads nba_moneyline_backtest_v3 only')
+    if data.get('roi_metric') != 'net_profit_usd / cash_risked_usd':
+        raise RuntimeError('backtest v3 ROI is net profit divided by cash actually risked')
     bands = [(Decimal(str(lo)), Decimal(str(hi))) for lo, hi in data['bands']]
     weights = [Decimal(str(item)) for item in data['blend_weights']]
     effective = odds.parse_time(data['effective_utc'])
@@ -90,7 +92,7 @@ def load_rule(path: Path | None = None) -> dict:
         'paper_risk_usd': risk,
         'flat_unit': Decimal(str(data['flat_unit'])),
         'decision_minutes_before_tip': decision_minutes,
-        'snapshot_run_gap_seconds': int(data.get('snapshot_run_gap_seconds') or 60),
+        'roi_metric': str(data['roi_metric']),
         'close_window_minutes_before_tip': close_window,
         'effective': effective,
         'bands': bands,
@@ -511,9 +513,10 @@ def bootstrap_weeks(picks: list[dict], seed: int, draws: int) -> dict:
     for _draw in range(int(draws)):
         chosen = rng.choice(np.asarray(weeks), size=len(weeks), replace=True)
         sample = [row for week in chosen for row in grouped[str(week)]]
-        stake = Decimal(len(sample))
-        net = sum((row['net_per_unit'] for row in sample), Decimal(0))
-        roi_draws.append(float(net / stake))
+        net = sum((_money(row.get('net_usd')) for row in sample), Decimal(0))
+        cash = sum((_money(row.get('cash_usd')) for row in sample), Decimal(0))
+        if cash > 0:
+            roi_draws.append(float(net / cash))
         closed = [row['clv_per_unit'] for row in sample if row.get('clv_per_unit') is not None]
         if closed:
             clv_draws.append(float(sum(closed) / Decimal(len(closed))))
@@ -860,7 +863,6 @@ def _prepare_game(game, quote_rows, forecast_rows, rule):
     minutes = rule['decision_minutes_before_tip']
     selection = paper.select_decision(
         game['starts_at'], quote_rows, forecast_rows, minutes,
-        gap_seconds=rule.get('snapshot_run_gap_seconds', 60),
     )
     pick = selection['forecasts'].get(PICK)
     seed = selection['forecasts'].get(seeds.PRIMARY_VARIANT)
@@ -1215,26 +1217,40 @@ def _nets(rows: list[dict]) -> list[Decimal]:
     ]
 
 
+def _money(value) -> Decimal:
+    if value is None or value == '':
+        return Decimal(0)
+    return Decimal(str(value))
+
+
 def roi_table(rows: list[dict]) -> dict:
-    """Net units over stake on settled picks that were not voided. Voids are out."""
+    """Net dollars over cash actually risked. Net units stay a separate total.
+
+    Voids are out. A push keeps its cash in the denominator and its net at zero.
+    """
     paper_rows = [row for row in rows if row.get('role', 'paper') == 'paper']
     settled = [
         row for row in paper_rows
         if row.get('action') == 'pick' and row.get('result') in {'win', 'loss', 'push'}
     ]
     voids = [row for row in paper_rows if row.get('action') == 'pick' and row.get('result') == 'void']
-    net = sum((row['net_per_unit'] for row in settled), Decimal(0))
-    net_usd = sum((row['net_usd'] for row in settled if row.get('net_usd') is not None), Decimal(0))
+    net = sum((_money(row.get('net_per_unit')) for row in settled), Decimal(0))
+    net_usd = sum((_money(row.get('net_usd')) for row in settled), Decimal(0))
+    cash = sum((_money(row.get('cash_usd')) for row in settled), Decimal(0))
     stake = Decimal(len(settled))
     by_venue = {}
     for venue in VENUES:
         group = [row for row in settled if row.get('venue') == venue]
-        venue_net = sum((row['net_per_unit'] for row in group), Decimal(0))
+        venue_net = sum((_money(row.get('net_per_unit')) for row in group), Decimal(0))
+        venue_net_usd = sum((_money(row.get('net_usd')) for row in group), Decimal(0))
+        venue_cash = sum((_money(row.get('cash_usd')) for row in group), Decimal(0))
         by_venue[venue] = {
             'picks': len(group),
             'stake_units': len(group),
             'net_units': venue_net,
-            'roi': None if not group else venue_net / Decimal(len(group)),
+            'net_usd': venue_net_usd,
+            'cash_risked_usd': venue_cash,
+            'roi': None if venue_cash == 0 else venue_net_usd / venue_cash,
         }
     ordered = sorted(settled, key=lambda row: (row.get('decision_time_utc') or '', row.get('game_id') or ''))
     return {
@@ -1243,7 +1259,8 @@ def roi_table(rows: list[dict]) -> dict:
         'stake_units': stake,
         'net_units': net,
         'net_usd': net_usd,
-        'roi': None if stake == 0 else net / stake,
+        'cash_risked_usd': cash,
+        'roi': None if cash == 0 else net_usd / cash,
         'by_venue': by_venue,
         'max_drawdown': max_drawdown([row['net_per_unit'] for row in ordered]),
         'longest_losing_streak': longest_losing_streak([row['net_per_unit'] for row in ordered]),
@@ -1615,13 +1632,17 @@ def render_report(summary: dict) -> str:
     lines.extend(_render_timing(summary.get('close_timing')))
     lines.append('')
     lines.append(
-        'Return is separate. It is net settled units divided by the number of settled picks that were not voided. '
-        'A void is left out. A push returns the stake, so its net is zero and the unit stays in the stake total.'
+        'Net units are the profit measured in units of the 100 dollar risk. '
+        'ROI is separate: total net profit in dollars divided by the cash actually risked, '
+        'premium plus fees on each fill. A void is left out of both. A push keeps its cash in the '
+        'ROI denominator and its net at zero.'
     )
     lines.append(
-        f"Settled picks: {roi['picks']}. Voids: {roi['voids']}. Stake units: {roi['stake_units']}. "
-        f"Net units of the {rule['paper_risk_usd']} dollar risk: {_num(roi['net_units'])}. "
-        f"Net dollars: {_num(roi.get('net_usd'))}. Return: {_num(roi['roi'])}."
+        f"Settled picks: {roi['picks']}. Voids: {roi['voids']}. "
+        f"Net units: {_num(roi['net_units'])}. "
+        f"Net dollars: {_num(roi.get('net_usd'))}. "
+        f"Cash risked: {_num(roi.get('cash_risked_usd'))}. "
+        f"ROI (net dollars / cash risked): {_num(roi['roi'])}."
     )
     lines.append(
         f"Max drawdown from a previous high: {_num(roi['max_drawdown'])} units. "
@@ -1630,8 +1651,9 @@ def render_report(summary: dict) -> str:
     for venue in VENUES:
         block = roi['by_venue'][venue]
         lines.append(
-            f"  {venue}: picks {block['picks']}, stake {block['stake_units']}, "
-            f"net {_num(block['net_units'])}, return {_num(block['roi'])}."
+            f"  {venue}: picks {block['picks']}, net units {_num(block['net_units'])}, "
+            f"net dollars {_num(block.get('net_usd'))}, cash risked {_num(block.get('cash_risked_usd'))}, "
+            f"ROI {_num(block['roi'])}."
         )
     lines.append('')
     lines.append('Forecast scores on verified games, including games that were passed.')

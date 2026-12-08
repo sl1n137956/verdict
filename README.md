@@ -184,7 +184,7 @@ A pick is logged only when the low end of the model range clears the fee-adjuste
 
 Settlement is win, loss, push, or void, using that venue's rules. Fees are in the profit and the loss. A void is left out of the return. A missing close skips the closing-value comparison, and the settled pick still counts in the return.
 
-Closing value is the early test. It uses the last DraftKings two-sided price with the margin removed, in that 30-minute window, on the same side and with the same overtime treatment. Return is reported separately: net units divided by the stake on settled picks that were not voided. Forecast scores include games that were passed.
+Closing value is the early test. It uses the last DraftKings two-sided price with the margin removed, in that 30-minute window, on the same side and with the same overtime treatment. Net profit in units of the 100 dollar risk is reported on its own. ROI is total net profit in dollars divided by the cash actually risked, premium plus fees, on settled picks that were not voided. Forecast scores include games that were passed.
 
 The formal review waits for 200 settled picks that have a usable close, across at least 20 different weeks. Until then the report says the review is not reached. The report never turns that into a live recommendation. The 6-hour and 24-hour files use an assumed delay and are not part of this test.
 
