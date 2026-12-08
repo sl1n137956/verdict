@@ -1,0 +1,76 @@
+NBA phase 8 paper report
+
+This is a paper report. It does not place a bet, recommend a live bet, or promise a profit.
+Snapshot 48183527821.1 captured 2026-12-08T23:07:49Z.
+The decision snapshot is this run_id. A newer snapshot is not a substitute. Forecasts join only on that exact run_id. A row with no run_id is ungradable and is not backfilled. A quote inside 60 minutes of tip is ineligible.
+live_recommendation: false. places_bet: false. sizing active: false. auto_promote: false.
+Suggested stake is 1 paper unit. The sizing shadow is inactive and is not the stake.
+Paper rule nba_moneyline_paper_v4. Buffer 0.02. Cutoff 60 minutes.
+
+Candidates: 0.
+
+Zero candidates. Each side and venue lists every reason. A side can be in more than one category.
+  insufficient calibration (band below 30 verified games): 12
+  missing venue data (fee, size/depth, settlement, run_id): 18
+  failed the edge check (low end does not clear the fee-adjusted break-even by 2 percentage points): 0
+
+  Boston Celtics moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient
+  Atlanta Hawks moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient
+  Boston Celtics moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient
+  Atlanta Hawks moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient
+  Boston Celtics moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient
+  Atlanta Hawks moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient
+  San Antonio Spurs moneyline | DraftKings | away | missing_venue_data | missing_run_id; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  San Antonio Spurs moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | DraftKings | home | missing_venue_data | missing_run_id; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  San Antonio Spurs moneyline | Kalshi | away | missing_venue_data | missing_run_id; unknown_or_mismatched_settlement
+  San Antonio Spurs moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Kalshi | home | missing_venue_data | missing_run_id; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  San Antonio Spurs moneyline | Polymarket US | away | missing_venue_data | missing_run_id; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  San Antonio Spurs moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Polymarket US | home | missing_venue_data | missing_run_id; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+
+Feature build: 2026-12-08T22:36:14Z commit 4745874d3940b1962eab7090581049e82676419a (committed 2026-12-08T22:36:20Z). Source: data/nba/build_report.txt. Age at this snapshot: 0.5264 hours. Stale: no. Stale after 30 hours.
+
+Ranked paper candidates
+bet | platform | model probability range | market probability | edge | suggested stake | confidence | main reasons
+(none)
+
+Not ranked. These rows are not candidates.
+bet | platform | model probability range | market probability | edge | suggested stake | confidence | main reasons
+Boston Celtics moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Atlanta Hawks moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Boston Celtics moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Atlanta Hawks moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Boston Celtics moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Atlanta Hawks moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+San Antonio Spurs moneyline | DraftKings |  |  |  |  | insufficient | missing_venue_data: missing_run_id; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+San Antonio Spurs moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | DraftKings |  |  |  |  | insufficient | missing_venue_data: missing_run_id; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+San Antonio Spurs moneyline | Kalshi |  |  |  |  | insufficient | missing_venue_data: missing_run_id; unknown_or_mismatched_settlement; lock provisional
+San Antonio Spurs moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Kalshi |  |  |  |  | insufficient | missing_venue_data: missing_run_id; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+San Antonio Spurs moneyline | Polymarket US |  |  |  |  | insufficient | missing_venue_data: missing_run_id; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+San Antonio Spurs moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Polymarket US |  |  |  |  | insufficient | missing_venue_data: missing_run_id; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+
+ROI (net_profit_usd / cash_risked_usd): None. Net profit usd 0. Cash risked usd 0. Settled picks 0.
+  DraftKings: roi None, net profit usd 0, cash risked usd 0, picks 0.
+  Kalshi: roi None, net profit usd 0, cash risked usd 0, picks 0.
+  Polymarket US: roi None, net profit usd 0, cash risked usd 0, picks 0.
+CLV vs last DraftKings two-sided no-vig quote from 30 minutes before tip up to but not including tip, on the same overtime treatment: mean None. Picks with a close 0 of 0.
+  DraftKings: picks 0, with a close 0.
+  Kalshi: picks 0, with a close 0.
+  Polymarket US: picks 0, with a close 0.
+Calibration, including passes: games 0, Brier None, log loss None.
+
+Venue gaps for this snapshot. Missing fields are counted and not filled in.
+  DraftKings: rows 4, sides 4, missing size or depth 4, insufficient size or depth 0, missing settlement or postponement 4, missing fee tier n/a, blocked grading 4.
+  Kalshi: rows 4, sides 4, missing size or depth 0, insufficient size or depth 0, missing settlement or postponement 4, missing fee tier n/a, blocked grading 4.
+  Polymarket US: rows 4, sides 4, missing size or depth 0, insufficient size or depth 0, missing settlement or postponement 4, missing fee tier 4, blocked grading 4.
