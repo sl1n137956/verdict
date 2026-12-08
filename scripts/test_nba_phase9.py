@@ -198,48 +198,143 @@ class MonitorGate(unittest.TestCase):
             self.assertEqual(path.read_bytes(), blob)
 
     def test_stale_feature_build_pauses_new_decisions_and_still_grades_locks(self):
-        tip = at(2027, 6, 2)
-        captured = tip - timedelta(hours=3)
-        sample = game('g-locked', tip)
-        fresh = game('g-new', tip)
-        settled = game('g-locked', tip, 110, 100, available=tip + timedelta(hours=4))
+        """A stale build stops a lock that the same snapshot would write, and still grades a verified lock.
+
+        g-new already has an eligible exact-run_id decision. The next snapshot is
+        20 minutes before tip, inside the window that locks that decision.
+        A control with a fresh feature build writes the lock. A 31-hour-old
+        feature build pauses, writes no provisional and no lock for g-new, and
+        appends one settlement for the locked game. That settlement has no
+        close, so closing value stays missing. A retry appends nothing.
+        """
         import tempfile
-        with tempfile.TemporaryDirectory() as folder:
+        tip = at(2027, 6, 2)
+        eligible_at = tip - timedelta(hours=3)
+        lock_at = tip - timedelta(minutes=20)
+        self.assertLessEqual(eligible_at, tip - timedelta(minutes=60))
+        self.assertGreater(lock_at, tip - timedelta(minutes=60))
+        self.assertLess(lock_at, tip)
+        run_eligible = '48036427390.1'
+        run_lock = '48036427391.1'
+        locked = game('g-locked', tip)
+        fresh = game('g-new', tip)
+        verified = game('g-locked', tip, 110, 100, available=tip + timedelta(hours=4))
+        no_clock = game('g-no-clock', tip, 110, 90)
+        no_score = game('g-no-score', tip, available=tip + timedelta(hours=4))
+        slate = [slate_for(locked), slate_for(fresh)]
+        eligible_quote = quote('kalshi', eligible_at, tip, 'home', run_eligible, game_id='g-new')
+        # Inside the lock window, but not a DraftKings close. A Kalshi price and
+        # a DraftKings price outside the 30-minute window must not become the close.
+        late_quotes = [
+            quote('kalshi', lock_at, tip, 'home', run_lock, game_id='g-new', price='0.55'),
+            quote('kalshi', lock_at, tip, 'home', run_lock, game_id='g-locked', price='0.33'),
+            quote('kalshi', lock_at, tip, 'away', run_lock, game_id='g-locked', price='0.67'),
+            quote('draftkings', tip - timedelta(minutes=45), tip, 'home', run_lock, game_id='g-locked', price='0.61'),
+            quote('draftkings', tip - timedelta(minutes=45), tip, 'away', run_lock, game_id='g-locked', price='0.41'),
+            quote('draftkings', tip, tip, 'home', run_lock, game_id='g-locked', price='0.66'),
+            quote('draftkings', tip, tip, 'away', run_lock, game_id='g-locked', price='0.36'),
+            quote('draftkings', lock_at, tip, 'home', run_lock, game_id='g-other', price='0.77'),
+            quote('draftkings', lock_at, tip, 'away', run_lock, game_id='g-other', price='0.27'),
+        ]
+
+        def seed(folder: Path):
             history = Path(folder)
-            write_snapshot(history, captured, RUN_A, [slate_for(sample)])
-            features = feature_root(history, captured, 31)
+            write_snapshot(history, eligible_at, run_eligible, slate)
+            write_snapshot(history, lock_at, run_lock, slate)
             blob = lock_line('g-locked')
-            decisions = write_locks(history, [blob])
-            result = phase9.run_gate(
-                history, RUN_A, root=ROOT, feature_root=features,
-                quotes=[quote('kalshi', captured, tip, 'home', RUN_A, game_id='g-locked')],
-                forecasts=[forecast(captured, tip, 'g-locked', RUN_A)],
-            )
-            state = result['state']
-            self.assertIs(state['paused'], True)
-            self.assertIn('stale_feature_build', state['reasons'])
-            self.assertIs(state['places_bet'], False)
-            self.assertIs(state['live_recommendation'], False)
-            self.assertIs(state['automatic_live_promotion'], False)
-            self.assertIs(phase8.decisions_allowed(history), False)
-            new_quote = quote('kalshi', captured, tip, 'home', RUN_A, game_id='g-new')
+            decisions = write_locks(history, [
+                blob,
+                lock_line('g-no-clock', locked_by='earlier-clock.1'),
+                lock_line('g-no-score', locked_by='earlier-score.1'),
+            ])
             phase8.run(
-                history, RUN_A, root=ROOT, games=[settled, fresh],
-                quotes=[new_quote], forecasts=[],
+                history, run_eligible, root=ROOT, games=[locked, fresh],
+                quotes=[eligible_quote], forecasts=[],
             )
-            text = decisions.read_bytes()
-            self.assertIn(blob.strip(), text.splitlines())
-            rows = [json.loads(line) for line in text.decode().splitlines()]
-            self.assertFalse(any(
-                row.get('record') == 'paper_decision' and row.get('game_id') == 'g-new' for row in rows
-            ))
-            settlements = [
-                row for row in rows
-                if row.get('record') == 'paper_settlement' and row.get('game_id') == 'g-locked'
+            return history, decisions, blob
+
+        def rows_of(path: Path):
+            return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
+
+        with tempfile.TemporaryDirectory() as folder:
+            history, decisions, _blob = seed(Path(folder))
+            features = feature_root(history, lock_at, 2)
+            opened = phase9.run_gate(
+                history, run_lock, root=ROOT, feature_root=features,
+                quotes=late_quotes, forecasts=[],
+            )
+            self.assertIs(opened['state']['paused'], False)
+            phase8.run(
+                history, run_lock, root=ROOT, games=[verified, fresh],
+                quotes=late_quotes, forecasts=[],
+            )
+            control_rows = rows_of(decisions)
+            control_locks = [
+                row for row in control_rows
+                if row.get('record') == 'paper_decision_lock' and row.get('game_id') == 'g-new'
             ]
+            self.assertEqual(len(control_locks), 1)
+            self.assertEqual(control_locks[0]['snapshot_run_id'], run_eligible)
+            self.assertEqual(control_locks[0]['locked_by_run_id'], run_lock)
+            self.assertEqual(control_locks[0]['status'], 'locked')
+
+        with tempfile.TemporaryDirectory() as folder:
+            history, decisions, blob = seed(Path(folder))
+            features = feature_root(history, lock_at, 31)
+            paused = phase9.run_gate(
+                history, run_lock, root=ROOT, feature_root=features,
+                quotes=late_quotes, forecasts=[],
+            )
+            self.assertIs(paused['state']['paused'], True)
+            self.assertIn('stale_feature_build', paused['state']['reasons'])
+            self.assertEqual(paused['state']['feature_freshness']['stale_after_hours'], 30)
+            self.assertIs(paused['state']['places_bet'], False)
+            self.assertIs(paused['state']['live_recommendation'], False)
+            self.assertIs(paused['state']['automatic_live_promotion'], False)
+            self.assertIs(phase8.decisions_allowed(history), False)
+            before = decisions.read_bytes()
+            phase8.run(
+                history, run_lock, root=ROOT,
+                games=[verified, fresh, no_clock, no_score],
+                quotes=late_quotes, forecasts=[],
+            )
+            after = decisions.read_bytes()
+            self.assertTrue(after.startswith(before))
+            self.assertEqual(after.splitlines()[0], blob.strip())
+            rows = rows_of(decisions)
+            self.assertFalse(any(
+                row.get('record') == 'paper_decision'
+                and row.get('game_id') == 'g-new'
+                and row.get('written_by_run_id') == run_lock
+                for row in rows
+            ))
+            self.assertFalse(any(
+                row.get('record') == 'paper_decision_lock' and row.get('game_id') == 'g-new'
+                for row in rows
+            ))
+            locked_lines = [
+                line for line in after.splitlines()
+                if b'"game_id":"g-locked"' in line and b'"record":"paper_decision_lock"' in line
+            ]
+            self.assertEqual(locked_lines, [blob.strip()])
+            settlements = [row for row in rows if row.get('record') == 'paper_settlement']
             self.assertEqual(len(settlements), 1)
-            self.assertEqual(settlements[0]['result'], 'win')
-            self.assertEqual(len([row for row in rows if row.get('record') == 'paper_decision_lock']), 1)
+            settlement = settlements[0]
+            self.assertEqual(settlement['game_id'], 'g-locked')
+            self.assertEqual(settlement['result'], 'win')
+            self.assertIsNone(settlement['clv_per_unit'])
+            self.assertEqual(settlement['clv_reason'], 'close_missing')
+            saved = json.dumps(settlement, sort_keys=True)
+            for filled in ('0.33', '0.67', '0.61', '0.41', '0.66', '0.36', '0.77', '0.27', '0.55'):
+                self.assertNotIn(filled, saved)
+            self.assertFalse(any(row.get('game_id') == 'g-no-clock' and row.get('record') == 'paper_settlement' for row in rows))
+            self.assertFalse(any(row.get('game_id') == 'g-no-score' and row.get('record') == 'paper_settlement' for row in rows))
+            phase8.run(
+                history, run_lock, root=ROOT,
+                games=[verified, fresh, no_clock, no_score],
+                quotes=late_quotes, forecasts=[],
+            )
+            self.assertEqual(decisions.read_bytes(), after)
 
     def test_snapshot_id_mismatch_pauses(self):
         tip = at(2027, 6, 3)
