@@ -9870,11 +9870,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-08T04:07:43.104Z",
-  "lastGradingAt": "2026-12-08T04:07:43.685Z",
+  "lastCaptureAt": "2026-12-08T04:37:38.987Z",
+  "lastGradingAt": "2026-12-08T04:37:38.990Z",
   "lastGradingRun": {
-    "at": "2026-12-08T04:07:43.685Z",
+    "at": "2026-12-08T04:37:38.990Z",
     "successful": true,
-    "settled": 2
+    "settled": 0
   }
 }
