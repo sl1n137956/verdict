@@ -1090,6 +1090,7 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                     'cash_usd': _fmt(item['grade'].get('cash_usd')),
                     'range_reliable': reliable,
                     'probability_low': _fmt(low) if reliable else None,
+                    'probability_high': _fmt(high) if reliable else None,
                     'chosen': False,
                 })
             home_limit = next((item for item in graded if item['venue'] == 'draftkings' and item['side'] == 'home'), None)

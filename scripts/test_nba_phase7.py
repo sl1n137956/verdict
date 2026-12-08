@@ -4,11 +4,16 @@ They are not saved quotes and they are not PrizePicks, Underdog, or sportsbook p
 """
 
 import json
+import tempfile
 import unittest
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import nba_backtest as backtest
+import nba_calibration as paper
 import nba_selection as sel
+import test_nba_phase6 as phase6
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -143,6 +148,156 @@ class ParlayLedger(unittest.TestCase):
         low, high = sel.joint_range(Decimal('0.40'), Decimal('0.50'), Decimal('0.50'), Decimal('0.60'))
         self.assertEqual(low, Decimal('0.20'))
         self.assertEqual(high, Decimal('0.30'))
+
+    def test_a_rerun_keeps_previously_recorded_tickets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'parlay_ledger.jsonl'
+            first = {
+                'ticket_id': 'ticket-1',
+                'action': 'paper',
+                'hypothetical': True,
+                'ticket_multiple': '3',
+            }
+            sel.write_parlay_log(path, [first])
+            sel.write_parlay_log(path, [{
+                'ticket_id': 'ticket-2',
+                'action': 'paper',
+                'hypothetical': True,
+                'ticket_multiple': '6',
+            }])
+            sel.write_parlay_log(path)
+            rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+            header = rows[0]
+            tickets = {row['ticket_id']: row for row in rows if row.get('record') == 'parlay_ticket'}
+            self.assertEqual(header['tickets'], 2)
+            self.assertEqual(set(tickets), {'ticket-1', 'ticket-2'})
+            self.assertEqual(tickets['ticket-1']['ticket_multiple'], '3')
+
+
+class HandCheckedGame(unittest.TestCase):
+    """One synthetic game. Prices, fees, and the score are fixtures, not a saved game."""
+
+    def _stack(self):
+        rule = phase6.loose_rule()
+        games, quotes, forecasts = [], [], []
+        for index in range(5):
+            start = phase6.at(2026, 1, 5, 0) + timedelta(days=7 * index)
+            game_id = f't{index}'
+            games.append(phase6.game(game_id, start, 110, 100, available=start + timedelta(hours=5)))
+            captured = start - timedelta(hours=3)
+            quotes.append(phase6.kalshi(captured, start, 'home', game_id=game_id))
+            forecasts.append(phase6.forecast(captured, game_id, '0.80'))
+        scheduled = phase6.at(2026, 12, 20, 2, 0)
+        actual = scheduled - timedelta(minutes=10)
+        decision = scheduled - timedelta(minutes=90)
+        stale_at = scheduled - timedelta(minutes=180)
+        close_at = actual - timedelta(minutes=15)
+        games.append(phase6.game(
+            'hand', scheduled, 110, 100, available=scheduled + timedelta(hours=3),
+            actual_tip_utc=actual,
+        ))
+        stale = phase6.kalshi(stale_at, scheduled, 'home', price='0.20', game_id='hand')
+        stale['ask_levels'] = [['0.20', '500']]
+        fresh = phase6.kalshi(decision, scheduled, 'home', price='0.40', game_id='hand')
+        fresh['best_ask'] = '0.40'
+        fresh['ask_levels'] = [['0.40', '100'], ['0.50', '200']]
+        home = phase6.dk(decision, scheduled, 'home', '0.60', game_id='hand')
+        home['ask_size'] = '250'
+        away = phase6.dk(decision, scheduled, 'away', '0.50', game_id='hand')
+        away['ask_size'] = '250'
+        close_home = phase6.dk(close_at, scheduled, 'home', '0.55', game_id='hand')
+        close_away = phase6.dk(close_at, scheduled, 'away', '0.50', game_id='hand')
+        quotes.extend([stale, fresh, home, away, close_home, close_away])
+        forecasts.append(phase6.forecast(decision, 'hand', '0.80'))
+        built = backtest.build_ledger(games, quotes, forecasts, None, None, rule)
+        return rule, built, decision, actual, scheduled, close_at
+
+    def test_full_stack_matches_the_hand_calculation(self):
+        rule, built, decision, actual, scheduled, close_at = self._stack()
+        row = next(item for item in built['ledger'] if item['game_id'] == 'hand')
+        self.assertEqual(row['decision_time_utc'], '2026-12-20T00:30:00Z')
+        self.assertEqual(row['effective_tip_utc'], '2026-12-20T01:50:00Z')
+        self.assertEqual(row['starts_at_utc'], '2026-12-20T02:00:00Z')
+        self.assertLessEqual(decision, actual - timedelta(minutes=60))
+        self.assertEqual(row['entry_status'], 'eligible')
+        self.assertEqual(row['action'], 'pick')
+        self.assertEqual(row['fill'], 'simulated')
+        self.assertEqual(row['venue'], 'kalshi')
+        self.assertEqual(row['side'], 'home')
+        self.assertEqual(Decimal(row['contracts']), Decimal(212))
+        self.assertEqual(Decimal(row['fee']), Decimal('3.64'))
+        self.assertEqual(Decimal(row['cash_usd']), Decimal('99.64'))
+        self.assertEqual(Decimal(row['break_even']), Decimal('0.47'))
+        self.assertNotEqual(Decimal(row['vwap']).quantize(Decimal('0.01')), Decimal('0.20'))
+        self.assertEqual(Decimal(row['win_usd']), Decimal('112.36'))
+        self.assertEqual(Decimal(row['loss_usd']), Decimal('99.64'))
+        self.assertEqual(Decimal(row['win_units']), Decimal('1.1236'))
+        self.assertEqual(Decimal(row['loss_units']), Decimal('0.9964'))
+        self.assertEqual(row['result'], 'win')
+        self.assertEqual(Decimal(row['net_usd']), Decimal('112.36'))
+        self.assertEqual(Decimal(row['net_per_unit']), Decimal('1.1236'))
+        self.assertEqual(row['draftkings_limit'], '250')
+        self.assertEqual(row['draftkings_limit_vs_risk'], 'above_or_equal')
+        low, high = paper.wilson_interval(5, 5, Decimal('1.96'))
+        self.assertEqual(Decimal(row['probability_low']), low)
+        self.assertEqual(Decimal(row['probability_high']), high)
+        self.assertGreaterEqual(low, Decimal('0.47') + rule['buffer'])
+        close_win = Decimal('0.55') / Decimal('1.05')
+        close_loss = Decimal('0.50') / Decimal('1.05')
+        self.assertEqual(row['p_close_win'], close_win)
+        self.assertEqual(row['p_close_loss'], close_loss)
+        clv = close_win * Decimal('1.1236') - close_loss * Decimal('0.9964')
+        self.assertEqual(row['clv_per_unit'], clv)
+        table = backtest.roi_table(built['ledger'])
+        self.assertEqual(table['picks'], 1)
+        self.assertEqual(table['net_usd'], Decimal('112.36'))
+        self.assertEqual(table['net_units'], Decimal('1.1236'))
+        self.assertEqual(table['roi'], Decimal('1.1236'))
+
+        sizing = sel.load_sizing()
+        summary = sel.selection_from_ledger(built['ledger'], sizing, rule['buffer'], rule['paper_risk_usd'])
+        kalshi = next(entry for entry in summary['entries'] if entry['game_id'] == 'hand' and entry['venue'] == 'kalshi')
+        draft = next(entry for entry in summary['entries'] if entry['game_id'] == 'hand' and entry['venue'] == 'draftkings' and entry['side'] == 'home')
+        self.assertEqual(kalshi['action'], 'candidate')
+        self.assertEqual(kalshi['p_break_even'], Decimal('0.47'))
+        self.assertEqual(kalshi['ev_low'], low * Decimal('1.1236') - (Decimal(1) - low) * Decimal('0.9964'))
+        self.assertEqual(kalshi['ev_high'], high * Decimal('1.1236'))
+        self.assertEqual(kalshi['shadow_action'], 'shadow')
+        self.assertIsNone(kalshi['shadow_reason'])
+        self.assertNotIn('shadow_stake_dollars', kalshi)
+        self.assertEqual(draft['action'], 'pass')
+        self.assertEqual(draft['reason'], 'failed_edge_check')
+        self.assertIsNotNone(draft['ev_low'])
+        self.assertIsNotNone(draft['p_break_even'])
+        text = sel.render_selection(summary, sel.parlay_real_section(), sizing)
+        self.assertNotIn('10000', text)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'selection_log.jsonl'
+            sel.write_selection_log(path, sizing, summary['entries'], rule['buffer'], rule['paper_risk_usd'])
+            raw = path.read_text(encoding='utf-8')
+            self.assertNotIn('10000', raw)
+            logged = [
+                json.loads(line) for line in raw.splitlines()
+                if '"game_id": "hand"' in line and '"venue": "kalshi"' in line
+            ]
+            self.assertEqual(len(logged), 1)
+            self.assertEqual(Decimal(logged[0]['cash_usd']) if 'cash_usd' in logged[0] else Decimal(logged[0]['ev_low']), Decimal(logged[0]['ev_low']))
+            self.assertEqual(Decimal(logged[0]['p_break_even']), Decimal('0.47'))
+            self.assertEqual(Decimal(logged[0]['win_units']), Decimal('1.1236'))
+            self.assertEqual(logged[0]['fill'] if 'fill' in logged[0] else logged[0]['action'], 'candidate')
+
+    def test_report_does_not_print_the_placeholder_bankroll(self):
+        sizing = sel.load_sizing()
+        self.assertEqual(sizing['sizing_rule_version'], 'nba_live_trial_sizing_v2')
+        self.assertEqual(sizing['bankroll'], Decimal('10000'))
+        text = sel.render_selection({
+            'singles_candidates': 0,
+            'singles_passes': 0,
+            'graded_rows_with_ev': 0,
+            'reasons': {},
+        }, sel.parlay_real_section(), sizing)
+        self.assertNotIn('10000', text)
+        self.assertIn('not shown as dollars', text)
 
 
 if __name__ == '__main__':
