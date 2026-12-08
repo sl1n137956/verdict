@@ -198,15 +198,19 @@ class MonitorGate(unittest.TestCase):
             self.assertEqual(path.read_bytes(), blob)
 
     def test_stale_feature_build_pauses_new_decisions_and_still_grades_locks(self):
-        """A stale build stops a lock that the same snapshot would write, and still grades a verified lock.
+        """One past-cutoff fixture, run twice. Only the feature-build age changes.
 
-        g-new already has an eligible exact-run_id decision. The next snapshot is
-        20 minutes before tip, inside the window that locks that decision.
-        A control with a fresh feature build writes the lock. A 31-hour-old
-        feature build pauses, writes no provisional and no lock for g-new, and
-        appends one settlement for the locked game. That settlement has no
-        close, so closing value stays missing. A retry appends nothing.
+        g-locked already has a lock and a verified final. g-new has one eligible
+        exact-run_id decision from 3 hours before tip. The fixture run is 20
+        minutes before tip, inside the window that locks that decision.
+        A 2-hour-old feature build writes exactly one lock for g-new. A
+        31-hour-old build pauses with reason stale_feature_build, appends no
+        provisional row and no lock for g-new, and appends one settlement for
+        the verified lock. There is no eligible DraftKings close, so closing
+        value is missing and is not filled from another venue. A retry appends
+        nothing. An unverified final does not settle while the monitor is paused.
         """
+        import shutil
         import tempfile
         tip = at(2027, 6, 2)
         eligible_at = tip - timedelta(hours=3)
@@ -221,10 +225,11 @@ class MonitorGate(unittest.TestCase):
         verified = game('g-locked', tip, 110, 100, available=tip + timedelta(hours=4))
         no_clock = game('g-no-clock', tip, 110, 90)
         no_score = game('g-no-score', tip, available=tip + timedelta(hours=4))
+        games = [verified, fresh, no_clock, no_score]
         slate = [slate_for(locked), slate_for(fresh)]
         eligible_quote = quote('kalshi', eligible_at, tip, 'home', run_eligible, game_id='g-new')
-        # Inside the lock window, but not a DraftKings close. A Kalshi price and
-        # a DraftKings price outside the 30-minute window must not become the close.
+        # No DraftKings quote in the 30-minute close window. These prices must
+        # not be copied into the settlement.
         late_quotes = [
             quote('kalshi', lock_at, tip, 'home', run_lock, game_id='g-new', price='0.55'),
             quote('kalshi', lock_at, tip, 'home', run_lock, game_id='g-locked', price='0.33'),
@@ -236,87 +241,81 @@ class MonitorGate(unittest.TestCase):
             quote('draftkings', lock_at, tip, 'home', run_lock, game_id='g-other', price='0.77'),
             quote('draftkings', lock_at, tip, 'away', run_lock, game_id='g-other', price='0.27'),
         ]
-
-        def seed(folder: Path):
-            history = Path(folder)
-            write_snapshot(history, eligible_at, run_eligible, slate)
-            write_snapshot(history, lock_at, run_lock, slate)
-            blob = lock_line('g-locked')
-            decisions = write_locks(history, [
-                blob,
-                lock_line('g-no-clock', locked_by='earlier-clock.1'),
-                lock_line('g-no-score', locked_by='earlier-score.1'),
-            ])
-            phase8.run(
-                history, run_eligible, root=ROOT, games=[locked, fresh],
-                quotes=[eligible_quote], forecasts=[],
-            )
-            return history, decisions, blob
+        filled_prices = ('0.33', '0.67', '0.61', '0.41', '0.66', '0.36', '0.77', '0.27', '0.55')
 
         def rows_of(path: Path):
             return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
 
-        with tempfile.TemporaryDirectory() as folder:
-            history, decisions, _blob = seed(Path(folder))
-            features = feature_root(history, lock_at, 2)
-            opened = phase9.run_gate(
-                history, run_lock, root=ROOT, feature_root=features,
-                quotes=late_quotes, forecasts=[],
-            )
-            self.assertIs(opened['state']['paused'], False)
-            phase8.run(
-                history, run_lock, root=ROOT, games=[verified, fresh],
-                quotes=late_quotes, forecasts=[],
-            )
-            control_rows = rows_of(decisions)
-            control_locks = [
-                row for row in control_rows
-                if row.get('record') == 'paper_decision_lock' and row.get('game_id') == 'g-new'
+        def lines_for(path: Path, record: str, game_id: str) -> list[bytes]:
+            needle_record = f'"record":"{record}"'.encode()
+            needle_game = f'"game_id":"{game_id}"'.encode()
+            return [
+                line for line in path.read_bytes().splitlines()
+                if needle_record in line and needle_game in line
             ]
-            self.assertEqual(len(control_locks), 1)
-            self.assertEqual(control_locks[0]['snapshot_run_id'], run_eligible)
-            self.assertEqual(control_locks[0]['locked_by_run_id'], run_lock)
-            self.assertEqual(control_locks[0]['status'], 'locked')
 
         with tempfile.TemporaryDirectory() as folder:
-            history, decisions, blob = seed(Path(folder))
-            features = feature_root(history, lock_at, 31)
-            paused = phase9.run_gate(
-                history, run_lock, root=ROOT, feature_root=features,
-                quotes=late_quotes, forecasts=[],
+            root = Path(folder)
+            fixture = root / 'fixture'
+            write_snapshot(fixture, eligible_at, run_eligible, slate)
+            write_snapshot(fixture, lock_at, run_lock, slate)
+            locked_blob = lock_line('g-locked')
+            decisions_name = write_locks(fixture, [
+                locked_blob,
+                lock_line('g-no-clock', locked_by='earlier-clock.1'),
+                lock_line('g-no-score', locked_by='earlier-score.1'),
+            ])
+            phase8.run(
+                fixture, run_eligible, root=ROOT, games=[locked, fresh],
+                quotes=[eligible_quote], forecasts=[],
             )
+            fresh_history = root / 'fresh'
+            stale_history = root / 'stale'
+            shutil.copytree(fixture, fresh_history)
+            shutil.copytree(fixture, stale_history)
+            fresh_decisions = fresh_history / decisions_name.relative_to(fixture)
+            stale_decisions = stale_history / decisions_name.relative_to(fixture)
+            self.assertEqual(fresh_decisions.read_bytes(), stale_decisions.read_bytes())
+            provisional_before = lines_for(stale_decisions, 'paper_decision', 'g-new')
+            self.assertEqual(len(provisional_before), 1)
+            self.assertEqual(lines_for(stale_decisions, 'paper_decision_lock', 'g-new'), [])
+
+            def run_past_cutoff(history: Path, decisions: Path, hours_before: int):
+                features = feature_root(history, lock_at, hours_before)
+                gate = phase9.run_gate(
+                    history, run_lock, root=ROOT, feature_root=features,
+                    quotes=late_quotes, forecasts=[],
+                )
+                phase8.run(
+                    history, run_lock, root=ROOT, games=games,
+                    quotes=late_quotes, forecasts=[],
+                )
+                return gate
+
+            opened = run_past_cutoff(fresh_history, fresh_decisions, 2)
+            self.assertIs(opened['state']['paused'], False)
+            fresh_locks = [
+                row for row in rows_of(fresh_decisions)
+                if row.get('record') == 'paper_decision_lock' and row.get('game_id') == 'g-new'
+            ]
+            self.assertEqual(len(fresh_locks), 1)
+            self.assertEqual(fresh_locks[0]['snapshot_run_id'], run_eligible)
+            self.assertEqual(fresh_locks[0]['locked_by_run_id'], run_lock)
+            self.assertEqual(fresh_locks[0]['status'], 'locked')
+
+            paused = run_past_cutoff(stale_history, stale_decisions, 31)
             self.assertIs(paused['state']['paused'], True)
-            self.assertIn('stale_feature_build', paused['state']['reasons'])
+            self.assertEqual(paused['state']['reason'], 'stale_feature_build')
+            self.assertIn('stale_feature_build', paused['text'])
             self.assertEqual(paused['state']['feature_freshness']['stale_after_hours'], 30)
             self.assertIs(paused['state']['places_bet'], False)
             self.assertIs(paused['state']['live_recommendation'], False)
             self.assertIs(paused['state']['automatic_live_promotion'], False)
-            self.assertIs(phase8.decisions_allowed(history), False)
-            before = decisions.read_bytes()
-            phase8.run(
-                history, run_lock, root=ROOT,
-                games=[verified, fresh, no_clock, no_score],
-                quotes=late_quotes, forecasts=[],
-            )
-            after = decisions.read_bytes()
-            self.assertTrue(after.startswith(before))
-            self.assertEqual(after.splitlines()[0], blob.strip())
-            rows = rows_of(decisions)
-            self.assertFalse(any(
-                row.get('record') == 'paper_decision'
-                and row.get('game_id') == 'g-new'
-                and row.get('written_by_run_id') == run_lock
-                for row in rows
-            ))
-            self.assertFalse(any(
-                row.get('record') == 'paper_decision_lock' and row.get('game_id') == 'g-new'
-                for row in rows
-            ))
-            locked_lines = [
-                line for line in after.splitlines()
-                if b'"game_id":"g-locked"' in line and b'"record":"paper_decision_lock"' in line
-            ]
-            self.assertEqual(locked_lines, [blob.strip()])
+            self.assertIs(phase8.decisions_allowed(stale_history), False)
+            self.assertEqual(lines_for(stale_decisions, 'paper_decision', 'g-new'), provisional_before)
+            self.assertEqual(lines_for(stale_decisions, 'paper_decision_lock', 'g-new'), [])
+            self.assertEqual(lines_for(stale_decisions, 'paper_decision_lock', 'g-locked'), [locked_blob.strip()])
+            rows = rows_of(stale_decisions)
             settlements = [row for row in rows if row.get('record') == 'paper_settlement']
             self.assertEqual(len(settlements), 1)
             settlement = settlements[0]
@@ -325,16 +324,18 @@ class MonitorGate(unittest.TestCase):
             self.assertIsNone(settlement['clv_per_unit'])
             self.assertEqual(settlement['clv_reason'], 'close_missing')
             saved = json.dumps(settlement, sort_keys=True)
-            for filled in ('0.33', '0.67', '0.61', '0.41', '0.66', '0.36', '0.77', '0.27', '0.55'):
-                self.assertNotIn(filled, saved)
-            self.assertFalse(any(row.get('game_id') == 'g-no-clock' and row.get('record') == 'paper_settlement' for row in rows))
-            self.assertFalse(any(row.get('game_id') == 'g-no-score' and row.get('record') == 'paper_settlement' for row in rows))
+            for price in filled_prices:
+                self.assertNotIn(price, saved)
+            self.assertFalse(any(
+                row.get('record') == 'paper_settlement' and row.get('game_id') in {'g-no-clock', 'g-no-score'}
+                for row in rows
+            ))
+            settled_bytes = stale_decisions.read_bytes()
             phase8.run(
-                history, run_lock, root=ROOT,
-                games=[verified, fresh, no_clock, no_score],
+                stale_history, run_lock, root=ROOT, games=games,
                 quotes=late_quotes, forecasts=[],
             )
-            self.assertEqual(decisions.read_bytes(), after)
+            self.assertEqual(stale_decisions.read_bytes(), settled_bytes)
 
     def test_snapshot_id_mismatch_pauses(self):
         tip = at(2027, 6, 3)
