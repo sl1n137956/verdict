@@ -1,16 +1,18 @@
 {
-  "backtest_rule_version": "nba_moneyline_backtest_v1",
+  "backtest_rule_version": "nba_moneyline_backtest_v2",
   "places_bet": false,
   "live_recommendation": false,
   "execution": "simulated",
-  "paper_rule_version": "nba_moneyline_paper_v1",
+  "paper_rule_version": "nba_moneyline_paper_v2",
   "buffer": "0.02",
-  "stake_contracts": "100",
+  "paper_risk_usd": "100",
   "flat_unit": "1",
   "decision_minutes_before_tip": 60,
   "close_window_minutes_before_tip": 30,
-  "tip_time_rule": "earlier of scheduled tip and recorded actual_tip_utc when both exist; otherwise the one that exists",
-  "close_rule": "last DraftKings moneyline snapshot with both sides at the same capture_utc, and tip_time - 30 min <= capture_utc < tip_time",
+  "snapshot_run_gap_seconds": 60,
+  "tip_time_rule": "effective_tip is the earlier of scheduled tip and recorded actual_tip_utc when both exist; otherwise the one that exists",
+  "entry_rule": "the captured decision is kept for audit. It is eligible only when its capture is at or before effective_tip minus 60 minutes. A decision that misses that cutoff because the actual tip is earlier is ineligible_actual_tip_earlier and is left out of picks, return, and closing value.",
+  "close_rule": "last DraftKings moneyline snapshot with both sides at the same capture_utc, and effective_tip - 30 min <= capture_utc < effective_tip",
   "effective_utc": "2026-12-05T11:29:09Z",
   "bands": [
     ["0", "0.4"],
@@ -31,5 +33,6 @@
   "worse_entry": ["0.01", "0.02"],
   "depth_haircut": "0.5",
   "volatile_move": "0.05",
-  "note": "Frozen before any backtest return was computed. Version v1. Tip time is the earlier of the scheduled tip and a recorded actual tip when both exist. The close is the last DraftKings moneyline snapshot with both sides captured together, from 30 minutes before that tip up to but not including the tip. A missing close stays in the return and is left out of closing value. The report reads this file and does not change it."
+  "v1_scored_picks": 0,
+  "note": "nba_moneyline_backtest_v2. v1 scored zero picks, so no v1 result is relabeled. One paper unit risks 100 dollars. Exchange contracts are the largest whole count whose walked cost plus fees is within that cash. A book that cannot cover that fill is ungradable. DraftKings risks the same 100 dollars at the posted price, and its recorded limit is compared with that cash. Fills are simulated. The report reads this file and does not change it."
 }
