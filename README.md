@@ -208,6 +208,35 @@ python scripts/nba_selection.py --history-dir /path/to/odds-history
 python scripts/test_nba_phase7.py
 ```
 
+## Phase 8 paper report
+
+This is the daily paper table. It does not fetch odds, retrain a model, place a bet, or make a live recommendation.
+
+`scripts/nba_phase8_report.py` reads the quotes and forecasts already saved on `odds-history`. The snapshot is the collector `run_id` that the seed-forecast job just used. A newer snapshot already on the branch is not a substitute. If that snapshot is missing, the script fails and writes nothing.
+
+Inside that snapshot the decision is paper rule v4. A quote counts only when it is still at least 60 minutes before tip. A forecast is used only when its `run_id` is exactly that quote run. A row with no `run_id` stays ungradable and is not matched by the clock. Nothing is backfilled. A quote inside the last 60 minutes is ineligible. It stays in the table with that reason, and it is not ranked as a candidate.
+
+The ranked columns are bet, platform, model probability range, market probability, edge, suggested stake, confidence, and main reasons. Suggested stake is one flat paper unit. The sizing shadow stays inactive. Zero candidates is a normal result while no probability band has 30 verified games. The buffer, the cutoff, and the band minimum are not loosened to fill the table.
+
+The paper bet log records each row. Closing line value uses the backtest's DraftKings close: the last two-sided no-vig price from 30 minutes before tip up to but not including tip, with the same overtime treatment. ROI is net profit in dollars divided by the cash actually risked, overall and per venue. Calibration is Brier and log loss, including passes. A rerun for the same `run_id` adds nothing and changes nothing.
+
+The venue gap file counts, for DraftKings, Kalshi, and Polymarket US, the rows and sides in that snapshot and how many are missing size or depth, settlement or postponement, and (Polymarket US only) the fee tier. It also records whether that gap blocked grading. Missing fees, sizes, and settlement rules are not filled in.
+
+Quotes and forecasts are copied once at the start of the run. A newer snapshot that lands after that copy is not an input.
+
+When nothing is a candidate, the report counts three reasons, and a side can have more than one: the calibration band is still under 30 verified games, venue data is missing (fee, size or depth, settlement, or `run_id`), or the low end of the range does not clear the fee-adjusted break-even by 2 percentage points.
+
+A paper decision is provisional while the snapshot is still at least 60 minutes before tip, and a later eligible snapshot can replace it. After the cutoff, the latest eligible snapshot is locked. A retry of that same `run_id` does not change the locked entry. A later run may append settlement and closing line value as new lines. It does not rewrite the locked decision. A different paper-rule version has its own lock. The log is `odds/nba/paper-reports/decisions.jsonl`.
+
+The report also prints the last successful Build NBA features run. The time is the run clock recorded in `data/nba/build_report.txt`. The commit is the git commit that last changed that file. The line is marked stale when that recorded run is more than 30 hours before the snapshot.
+
+The seed-forecast job writes `odds/nba/forecasts/triggers/<seed run id>.<attempt>.json` with the collector `run_id`. The workflow "NBA phase 8 paper report" runs after "Forecast NBA seed Elo" and reads that pointer. Reports are committed to `odds-history` under `odds/nba/paper-reports/`, keyed by the collector `run_id`, through `publish_git_changes.sh`.
+
+```sh
+python scripts/nba_phase8_report.py --history-dir /path/to/odds-history --run-id 48036427386.1
+python scripts/test_nba_phase8.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.

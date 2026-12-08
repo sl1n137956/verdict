@@ -72,4 +72,19 @@ jobs:
             exit 1
           fi
           python scripts/forecast_nba_seed_elo.py "${args[@]}"
+          # The paper report runs after this job. Its workflow_run id is this
+          # seed run, not the collector. Record the collector run_id under the
+          # seed run's own id so the report cannot follow a newer snapshot.
+          if [[ -n "${TRIGGERING_WORKFLOW_RUN_ID}" && -n "${TRIGGERING_WORKFLOW_RUN_ATTEMPT}" ]]; then
+            collector="${TRIGGERING_WORKFLOW_RUN_ID}.${TRIGGERING_WORKFLOW_RUN_ATTEMPT}"
+          elif [[ -n "${TRIGGERING_RUN_ID}" ]]; then
+            collector="${TRIGGERING_RUN_ID}"
+          else
+            echo "No triggering collector run id. Refusing to use the latest snapshot. No forecast pointer was written." >&2
+            exit 1
+          fi
+          python scripts/nba_phase8_report.py --history-dir "$STAGE" --write-trigger-pointer \
+            --seed-workflow-run-id "${GITHUB_RUN_ID}" \
+            --seed-workflow-run-attempt "${GITHUB_RUN_ATTEMPT}" \
+            --run-id "$collector"
           bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA seed Elo forecasts" "Forecasts unchanged." odds/nba/forecasts
