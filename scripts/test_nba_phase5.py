@@ -90,12 +90,13 @@ def graded_ask(capture, start, side, price, size='1000', run_id='run-1'):
 class RuleFrozen(unittest.TestCase):
     def test_committed_rule_is_the_two_point_buffer(self):
         raw = json.loads(RULE_PATH.read_text(encoding='utf-8'))
-        self.assertEqual(raw['paper_rule_version'], 'nba_moneyline_paper_v3')
+        self.assertEqual(raw['paper_rule_version'], 'nba_moneyline_paper_v4')
         self.assertEqual(raw['quote_source'], 'selected_snapshot_only')
         self.assertEqual(raw['snapshot_id_field'], 'run_id')
         self.assertNotIn('snapshot_run_gap_seconds', raw)
         self.assertEqual(raw['v1_scored_picks'], 0)
         self.assertEqual(raw['v2_scored_picks'], 0)
+        self.assertEqual(raw['v3_scored_picks'], 0)
         self.assertEqual(raw['buffer'], '0.02')
         self.assertEqual(raw['stake_contracts'], '100')
         self.assertIs(raw['places_bet'], False)
@@ -134,7 +135,7 @@ class RuleFrozen(unittest.TestCase):
             stakes.append(report['stake_contracts'])
             self.assertTrue(report['paper_rows'])
             for row in report['paper_rows']:
-                self.assertEqual(row['paper_rule_version'], 'nba_moneyline_paper_v3')
+                self.assertEqual(row['paper_rule_version'], 'nba_moneyline_paper_v4')
                 self.assertEqual(row['buffer'], '0.02')
                 self.assertEqual(row['stake_contracts'], '100')
                 self.assertIs(row['places_bet'], False)
@@ -371,8 +372,18 @@ class DecisionSnapshot(unittest.TestCase):
             {**forecast(decision_a, cal.PICK_ENGINE, '0.55'), 'game_id': 'A'},
             {**forecast(decision_b, cal.PICK_ENGINE, '0.55'), 'game_id': 'B'},
         ]
+        quotes = []
+        for game_id, tip, decision, home, away in (
+            ('A', tip_a, decision_a, 'atl', 'phi'),
+            ('B', tip_b, decision_b, 'dal', 'sas'),
+        ):
+            row = graded_ask(decision, tip, 'home', '0.40', run_id='run-1')
+            row['game_id'] = game_id
+            row['home'] = home
+            row['away'] = away
+            quotes.append(row)
         rule = cal.load_rule(RULE_PATH)
-        report = cal.build_report(games, [], forecasts, None, None, rule, frozen)
+        report = cal.build_report(games, quotes, forecasts, None, None, rule, frozen)
         home_b = next(row for row in report['paper_rows'] if row['game_id'] == 'B' and row['side'] == 'home')
         self.assertTrue(home_b['range_note'].startswith('0 earlier verified games'))
         known = cal.results_known_before(
@@ -410,22 +421,59 @@ class DecisionSnapshot(unittest.TestCase):
     def test_stale_ask_from_an_earlier_snapshot_is_not_used(self):
         stale = graded_ask(self.early, self.start, 'home', '0.33', run_id='run-old')
         fresh_forecast = forecast(self.latest, cal.PICK_ENGINE, '0.62', run_id='run-new')
+        # A later forecast id is not a snapshot. It does not drop the quote run.
         chosen = cal.select_decision(self.start, [stale], [fresh_forecast], 60)
-        self.assertEqual(chosen['decision_time'], self.latest)
-        self.assertEqual(chosen['quotes']['kalshi'], {})
-        self.assertEqual(chosen['forecasts'][cal.PICK_ENGINE]['probability'], Decimal('0.62'))
-        rule = cal.load_rule(RULE_PATH)
-        sample = game('g1', self.start, 'det', 'bos')
-        missing = cal.grade_quote('kalshi', chosen['quotes']['kalshi'].get('home'), rule['stake_contracts'])
-        row = cal._paper_row(
-            rule, sample, 'slate', chosen['decision_time'], 'kalshi', 'home', missing, chosen,
-            None, None, False, 'no earlier games',
-        )
-        self.assertIn('no_eligible_quote', row['reasons'])
+        self.assertEqual(chosen['snapshot_run_id'], 'run-old')
+        self.assertEqual(chosen['decision_time'], self.early)
+        self.assertEqual(chosen['quotes']['kalshi']['home']['best_ask'], '0.33')
+        self.assertNotIn(cal.PICK_ENGINE, chosen['forecasts'])
         same_run = graded_ask(self.latest - timedelta(seconds=5), self.start, 'home', '0.41', run_id='run-new')
         kept = cal.select_decision(self.start, [stale, same_run], [fresh_forecast], 60)
+        self.assertEqual(kept['snapshot_run_id'], 'run-new')
         self.assertEqual(kept['quotes']['kalshi']['home']['best_ask'], '0.41')
         self.assertNotEqual(kept['quotes']['kalshi']['home']['best_ask'], '0.33')
+        self.assertEqual(kept['forecasts'][cal.PICK_ENGINE]['probability'], Decimal('0.62'))
+
+    def test_forecast_one_second_later_does_not_replace_the_quote_run(self):
+        # Real stored formats from one collector run: quotes 48010528630.1,
+        # forecast 48010528630 a second later. The bare id is not rewritten.
+        quote_at = self.latest
+        forecast_at = quote_at + timedelta(seconds=1)
+        quotes = [
+            quote(
+                quote_at, self.start, 'draftkings', 'home', run_id='48010528630.1',
+                raw_price=-150, implied_prob='0.60',
+            ),
+            quote(
+                quote_at, self.start, 'draftkings', 'away', run_id='48010528630.1',
+                raw_price=130, implied_prob='0.43',
+            ),
+            graded_ask(quote_at, self.start, 'home', '0.55', run_id='48010528630.1'),
+            quote(
+                quote_at, self.start, 'polymarket_us', 'home', run_id='48010528630.1',
+                best_ask='0.52', raw_price='0.52',
+            ),
+        ]
+        bare = forecast(forecast_at, cal.PICK_ENGINE, '0.61', run_id='48010528630')
+        chosen = cal.select_decision(self.start, quotes, [bare], 60)
+        self.assertEqual(chosen['snapshot_run_id'], '48010528630.1')
+        self.assertEqual(chosen['decision_time'], quote_at)
+        self.assertEqual(chosen['quotes']['draftkings']['home']['implied_prob'], '0.60')
+        self.assertEqual(chosen['quotes']['draftkings']['away']['implied_prob'], '0.43')
+        self.assertEqual(chosen['quotes']['kalshi']['home']['best_ask'], '0.55')
+        self.assertEqual(chosen['quotes']['polymarket_us']['home']['best_ask'], '0.52')
+        self.assertNotIn(cal.PICK_ENGINE, chosen['forecasts'])
+        self.assertEqual(cal.normalized_run_id(bare), '48010528630')
+        self.assertNotEqual(cal.normalized_run_id(bare), '48010528630.1')
+
+        matched = forecast(forecast_at, cal.PICK_ENGINE, '0.61', run_id='48010528630.1')
+        joined = cal.select_decision(self.start, quotes, [matched], 60)
+        self.assertEqual(joined['snapshot_run_id'], '48010528630.1')
+        self.assertEqual(joined['quotes']['kalshi']['home']['best_ask'], '0.55')
+        self.assertIn('home', joined['quotes']['draftkings'])
+        self.assertIn('home', joined['quotes']['polymarket_us'])
+        self.assertEqual(joined['forecasts'][cal.PICK_ENGINE]['probability'], Decimal('0.61'))
+        self.assertEqual(joined['decision_time'], forecast_at)
 
     def test_a_newer_run_within_60_seconds_does_not_borrow_the_older_venue(self):
         older_at = self.latest - timedelta(seconds=30)
@@ -515,7 +563,7 @@ class PaperDecisions(unittest.TestCase):
             break_even - Decimal('0.03'), break_even + Decimal('0.03'), True, None,
         )
         self.assertEqual(candidate['action'], 'candidate')
-        self.assertEqual(candidate['paper_rule_version'], 'nba_moneyline_paper_v3')
+        self.assertEqual(candidate['paper_rule_version'], 'nba_moneyline_paper_v4')
         self.assertEqual(candidate['buffer'], '0.02')
         self.assertEqual(candidate['stake_contracts'], '100')
         self.assertEqual(

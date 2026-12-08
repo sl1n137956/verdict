@@ -1340,32 +1340,45 @@ def write_step_summary(report):
         handle.write(markdown_report(report))
 
 
-def new_snapshot_run_id() -> str:
-    """One id for this collector run. The capture clock is not an id.
+_manual_snapshot_run_id = None
 
-    GitHub Actions provides the run id and the attempt. A run outside Actions
-    gets one random id. Every quote row saved by this run uses that same value.
+
+def new_snapshot_run_id() -> str:
+    """One id for every row this collector process writes. The clock is not an id.
+
+    In GitHub Actions the id is GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT when both are
+    set. If only GITHUB_RUN_ID is set, that bare value is used. An attempt is
+    not invented. Outside Actions the process gets one random id, and every
+    later call in that process returns the same id.
     """
+    global _manual_snapshot_run_id
     run_id = os.environ.get('GITHUB_RUN_ID', '').strip()
     attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '').strip()
     if run_id and attempt:
         return f'{run_id}.{attempt}'
     if run_id:
         return run_id
-    return str(uuid.uuid4())
+    if _manual_snapshot_run_id is None:
+        _manual_snapshot_run_id = str(uuid.uuid4())
+    return _manual_snapshot_run_id
 
 
 def stamp_snapshot_run_id(rows, run_id: str | None = None) -> str:
-    """Write one run id onto every quote row. Prices are left as they are."""
+    """Write one run id onto every row. Prices are left as they are."""
     run_id = run_id or new_snapshot_run_id()
     for row in rows:
-        row['run_id'] = run_id
+        if isinstance(row, dict):
+            row['run_id'] = run_id
     return run_id
 
 
 def save_snapshot(history: Path, capture: datetime, rows, unmatched, report, raw_parts):
     history.mkdir(parents=True, exist_ok=True)
     run_id = stamp_snapshot_run_id(rows)
+    if unmatched:
+        stamp_snapshot_run_id(unmatched, run_id)
+    if isinstance(report, dict):
+        report['run_id'] = run_id
     by_day = {}
     for row in rows:
         day = eastern_date(row.get('scheduled_start_utc')) or capture.astimezone(EASTERN).date()
@@ -1502,13 +1515,16 @@ def _finite_number(value):
 
 
 def forecast_provenance():
-    """Who started this process, and which checkout computed the forecast."""
+    """Who started this process, and which checkout computed the forecast.
+
+    run_id is new_snapshot_run_id(), the same value stamped on this run's quotes
+    and manifest. It is not read from GITHUB_RUN_ID on its own.
+    """
     kind = os.environ.get('FORECAST_RUN_KIND', '').strip().lower()
     if kind not in RUN_KINDS:
         kind = 'manual'
-    run_id = os.environ.get('GITHUB_RUN_ID', '').strip() or None
     code_commit = os.environ.get('GITHUB_SHA', '').strip() or None
-    return {'run_kind': kind, 'run_id': run_id, 'code_commit': code_commit}
+    return {'run_kind': kind, 'run_id': new_snapshot_run_id(), 'code_commit': code_commit}
 
 
 def _season_arg(value):

@@ -65,7 +65,7 @@ Rows are appended to `odds/nba/forecasts/YYYY-MM-DD.jsonl.gz` on the `odds-histo
 | `model_version` | Git commit of `dist/model/specialists.js`, then the sha256 of that file, of `dist/models/hist_nba.json`, and of the ratings that replay produced, then the season-rule marker. A shallow checkout that cannot see the file's commit uses the checkout commit instead. |
 | `season_arg` | The season value passed to `preFeatures` for that row. |
 | `run_kind` | `manual` for a button run, `scheduled` when the Cloudflare timer sends that input, `cron` for the GitHub schedule. |
-| `run_id` | `GITHUB_RUN_ID` for an Actions run. Empty when the collector is started by hand on a machine. |
+| `run_id` | `GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT` for an Actions run, for example `48010528630.1`. One random id when the collector is started by hand. Quotes, live Elo forecasts, and the snapshot manifest from that run share this id. |
 | `code_commit` | `GITHUB_SHA`, the commit whose collector code ran. |
 | `home_win_prob` | Raw probability from `elo_p`. Not rounded. Null when the model has no forecast. |
 | `status` | `ok` or `missing`. |
@@ -145,11 +145,11 @@ The DraftKings report keeps a game only when both moneyline sides were captured 
 
 This check does not place a bet and does not promise a profit. It compares a saved forecast with the price that was on the board before tip, then writes a paper log.
 
-The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v3`). Versions v1 and v2 scored zero picks, so no earlier result is relabeled. The buffer is still 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
+The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v4`). Versions v1, v2, and v3 scored zero picks, so no earlier result is relabeled. The buffer is still 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
 
-A snapshot is the collector's recorded `run_id`. Live Elo forecasts store that id from `GITHUB_RUN_ID`. Quote rows do not. The collector's `QUOTE_KEYS` and `blank_quote` never set `run_id`. This check does not invent one from the clock, a file name, or a commit. A saved quote with no `run_id` is ungradable, and the missing field is `run_id`. A quote is used only when its `run_id` is the selected run (`quote_source` is `selected_snapshot_only`). An older run is not carried forward, even when the two captures are less than a minute apart. A final counts toward a decision's calibration, or toward the blend weight for a week, only when `result_available_utc` is already before that decision or that week's opening decision.
+A snapshot is the latest quote `run_id` that is still at least 60 minutes before the listed tip. The collector writes that same id on the quote rows, the live Elo forecast rows, and the manifest. In Actions the id is `GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT`. Outside Actions it is one random id for the process. `QUOTE_KEYS` and `blank_quote` do not set `run_id`; the save step does, and it does not change the price. A forecast `run_id` is not a second snapshot and cannot replace the quotes. A forecast is used only when its recorded id is exactly the selected quote id. A historical forecast that stored a bare `GITHUB_RUN_ID` stays that way. The check does not append an attempt to it, so it does not match a quote id that includes the attempt. A saved row with no `run_id` is ungradable, and the missing field is `run_id`. Nothing is filled in from the clock, a file name, or a commit. A quote is used only when its `run_id` is the selected run (`quote_source` is `selected_snapshot_only`). An older run is not carried forward, even when the two captures are less than a minute apart. A final counts toward a decision's calibration, or toward the blend weight for a week, only when `result_available_utc` is already before that decision or that week's opening decision.
 
-Each game is judged once. The decision is the latest recorded `run_id` that is still at least 60 minutes before the listed tip. A quote or a forecast captured after that time is not used. The last quote before tip is stored as a closing price so a later look can see the move. It is not part of the decision. Extra snapshots of the same game do not add extra scored games.
+Each game is judged once. The decision is that quote run. A quote or a forecast captured inside the last 60 minutes is not used. Inside the selected run the live Elo row can be stamped a second after the quotes. That row is still the run's forecast, and the decision time is the later of those captures. The last quote before tip is stored as a closing price so a later look can see the move. It is not part of the decision. Extra snapshots of the same game do not add extra scored games.
 
 DraftKings needs both moneyline sides from the same recorded `run_id`. Each American price becomes a probability, and each side is divided by the sum. That no-vig number is a benchmark. The payout is the posted American price, and no extra fee is added. The saved DraftKings rows have no size and no settlement text, so a paper bet there stays ungraded.
 
@@ -168,7 +168,7 @@ python scripts/nba_calibration.py --history-dir /path/to/odds-history
 python scripts/test_nba_phase5.py
 ```
 
-The boosted tree is not in this check. The seeds, the live site Elo, and the odds collector are not changed.
+The boosted tree is not in this check. The seeds and the live site Elo are not changed. The collector still saves the same prices, on the same venues, on the same schedule. It writes one run id on the quotes, the live Elo forecasts, and the manifest.
 
 ## Paper backtest
 

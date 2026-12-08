@@ -240,7 +240,7 @@ class LedgerRules(unittest.TestCase):
         built = backtest.build_ledger(games, quotes, forecasts, None, None, rule)
         row = next(item for item in built['ledger'] if item['game_id'] == 'empty')
         self.assertEqual(row['action'], 'pass')
-        self.assertIn('no_eligible_quote', row['reasons'])
+        self.assertEqual(row['reasons'], ['no_eligible_snapshot'])
         self.assertEqual(row['execution'], 'not_executed')
 
     def test_venue_is_chosen_before_tip_and_only_one_side(self):

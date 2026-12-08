@@ -4,9 +4,12 @@
 This does not place a bet, publish a pick, or change the live Elo. It reads
 the frozen paper rule in data/nba/paper/rule.json and does not tune it.
 
-A game is judged once, from the latest snapshot run that is still at least
-60 minutes before the listed tip. A quote from an earlier run is not carried
-forward. Closing quotes are stored and are not used for that decision.
+A game is judged once, from the latest quote snapshot that is still at least
+60 minutes before the listed tip. That snapshot is the quote rows' run_id.
+A forecast run_id is not a snapshot and cannot replace those quotes. The
+forecast used for the decision has that same recorded run_id. A quote from
+an earlier run is not carried forward. Closing quotes are stored and are
+not used for that decision.
 A final counts only when result_available_utc is already before the decision
 or the block opening. Verified scores use observed result_available_utc only.
 
@@ -837,12 +840,25 @@ def recorded_run_id(row: dict) -> str | None:
     return text or None
 
 
-def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int) -> dict:
-    """Latest eligible snapshot, identified by the recorded run_id.
+def normalized_run_id(row: dict) -> str | None:
+    """Recorded run id used to match rows from one snapshot.
 
-    Eligible means the capture is at least `minutes` before the tip. Rows with
-    no run_id are not placed in a run. A venue with no quote in the selected
-    run is missing. Closing quotes stay separate.
+    The collector writes one string from new_snapshot_run_id. This returns
+    that recorded string and does not change it. A historical bare id such
+    as 48010528630 is not rewritten to 48010528630.1, and a suffixed id is
+    not stripped. Two rows are the same run only when these strings are equal.
+    """
+    return recorded_run_id(row)
+
+
+def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int) -> dict:
+    """Latest eligible quote snapshot, identified by the recorded run_id.
+
+    Eligible means the capture is at least `minutes` before the tip. The
+    decision run is chosen from quote rows only. A forecast run_id cannot
+    replace it. A forecast is used only when its recorded id equals that
+    quote run. Rows with no run_id are not placed in a run. A venue with no
+    quote in the selected run is missing. Closing quotes stay separate.
     """
     start = seeds.as_utc(start)
     eligible_quotes = []
@@ -862,32 +878,38 @@ def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: i
         capture = _capture(forecast, 'forecast_captured_utc')
         if at_or_before_deadline(capture, start, minutes):
             eligible_forecasts.append(forecast)
-    run_times = defaultdict(list)
+    quote_run_times = defaultdict(list)
     for quote in eligible_quotes:
-        run_id = recorded_run_id(quote)
+        run_id = normalized_run_id(quote)
         capture = _capture(quote, 'capture_utc')
         if run_id is not None and capture is not None:
-            run_times[run_id].append(capture)
-    for forecast in eligible_forecasts:
-        run_id = recorded_run_id(forecast)
-        capture = _capture(forecast, 'forecast_captured_utc')
-        if run_id is not None and capture is not None:
-            run_times[run_id].append(capture)
-    if run_times:
-        selected_id = max(run_times, key=lambda run_id: (max(run_times[run_id]), run_id))
-        decision_time = max(run_times[selected_id])
+            quote_run_times[run_id].append(capture)
+    if quote_run_times:
+        selected_id = max(
+            quote_run_times, key=lambda run_id: (max(quote_run_times[run_id]), run_id),
+        )
+        decision_time = max(quote_run_times[selected_id])
     else:
         selected_id = None
         decision_time = None
 
     decision_quotes = [
         row for row in eligible_quotes
-        if recorded_run_id(row) == selected_id and selected_id is not None
+        if normalized_run_id(row) == selected_id and selected_id is not None
     ]
-    decision_forecasts = [
-        row for row in eligible_forecasts
-        if recorded_run_id(row) == selected_id and selected_id is not None
-    ]
+    # Same recorded id only. A bare historical id does not match a suffixed one.
+    # The live Elo row is stamped when it is computed, which can be a second
+    # after the quotes, and it is still this run. The decision time moves to
+    # that stamp so the forecast is at the decision time. A forecast from
+    # another run is not used, including one captured earlier.
+    decision_forecasts = []
+    for row in eligible_forecasts:
+        if normalized_run_id(row) != selected_id or selected_id is None:
+            continue
+        capture = _capture(row, 'forecast_captured_utc')
+        decision_forecasts.append(row)
+        if capture is not None and (decision_time is None or capture > decision_time):
+            decision_time = capture
 
     by_venue_side = defaultdict(list)
     for quote in decision_quotes:
@@ -1503,14 +1525,22 @@ def render_report(report: dict) -> str:
         f"Rule file sha256: {report['rule_sha256']}.",
         'This run reads that rule and does not change it.',
         '',
-        'Each game is judged once, from the latest recorded run_id that is still at least '
+        'Each game is judged once, from the latest quote run_id that is still at least '
         f"{report['decision_minutes_before_tip']} minutes before tip. "
         f"quote_source = {report['quote_source']}. snapshot_id_field = {report['snapshot_id_field']}. "
-        'The collector writes run_id on a live Elo forecast from GITHUB_RUN_ID. '
-        'It does not write run_id on a quote row. This check does not invent one from the clock, '
-        'a file name, or a commit. A row with no run_id is ungradable, and the missing field is run_id. '
+        'The collector writes that same run_id on the quote rows, the live Elo forecast rows, '
+        'and the manifest. In Actions it is GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT. '
+        'A forecast run_id is not a snapshot and cannot replace the quotes. '
+        'A forecast is used only when its recorded run_id equals the selected quote run_id. '
+        'A historical forecast that stored a bare GITHUB_RUN_ID is left as stored. '
+        'This check does not append an attempt to it, so it does not match a quote id that includes the attempt. '
+        'It does not invent a run_id from the clock, a file name, or a commit. '
+        'A row with no run_id is ungradable, and the missing field is run_id. '
         'A quote from a different run_id is not carried into the selected run. '
         'A venue with no quote in that run is no_eligible_quote. '
+        'Inside the selected run the forecast may be stamped a second after the quotes. '
+        'That row is still the run\'s forecast, and the decision time is the later of those captures. '
+        'A forecast captured inside the last 60 minutes is not used. '
         'DraftKings no-vig uses the two sides from that same run_id. '
         'A final counts toward calibration only when result_available_utc is already before the decision, '
         'and toward the blend only when it is already before the block opening. '

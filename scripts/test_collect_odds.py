@@ -374,6 +374,7 @@ class LiveEloForecastTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=False):
             os.environ.pop('GITHUB_RUN_ID', None)
+            os.environ.pop('GITHUB_RUN_ATTEMPT', None)
             os.environ.pop('GITHUB_SHA', None)
             os.environ.pop('FORECAST_RUN_KIND', None)
             history = Path(tmp)
@@ -389,7 +390,9 @@ class LiveEloForecastTest(unittest.TestCase):
             self.assertEqual(rows[0]['season_arg'], 2026)
             self.assertEqual(rows[1]['season_arg'], 2027)
             self.assertEqual(rows[0]['run_kind'], 'manual')
-            self.assertIsNone(rows[0]['run_id'])
+            self.assertEqual(rows[0]['run_id'], odds.new_snapshot_run_id())
+            self.assertEqual(rows[1]['run_id'], rows[0]['run_id'])
+            self.assertTrue(rows[0]['run_id'])
             self.assertIsNone(rows[0]['code_commit'])
             self.assertIn('engine_season_rule=specialist_passes_nfl_season_v1', rows[0]['model_version'])
             self.assertEqual(rows[0]['forecast_captured_utc'], '2026-12-05T16:00:00Z')
@@ -534,6 +537,7 @@ class LiveEloForecastTest(unittest.TestCase):
         }
         env = {'FORECAST_RUN_KIND': 'cron', 'GITHUB_RUN_ID': '47513469931', 'GITHUB_SHA': 'abc123'}
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, env, clear=False):
+            os.environ.pop('GITHUB_RUN_ATTEMPT', None)
             rows = odds.record_live_elo_forecasts(Path(tmp), [game], [], runner=lambda games: [
                 result,
                 {**result, 'model_name': 'verdict_live_elo_page', 'model_version': 'page+page_season_rule=matchup_strength_stored_season_v1', 'season_arg': 2027},
@@ -594,6 +598,62 @@ class SnapshotRunId(unittest.TestCase):
         self.assertEqual({row['run_id'] for row in other}, {'47515416041.2'})
         self.assertNotEqual(saved[0]['run_id'], other[0]['run_id'])
         self.assertEqual([row['venue'] for row in saved], ['draftkings', 'kalshi', 'polymarket_us'])
+
+    def test_quotes_forecasts_and_manifest_share_attempt_two(self):
+        listed = datetime(2026, 12, 8, 0, 30, tzinfo=timezone.utc)
+        capture = datetime(2026, 12, 8, 7, 25, 56, tzinfo=timezone.utc)
+        game = slate_game('nba:bos-det:2026-12-08', start=listed)
+        result = {
+            'game_id': game['game_id'],
+            'model_name': 'verdict_live_elo_pick_engine',
+            'model_version': 'engine+engine_season_rule=specialist_passes_nfl_season_v1',
+            'season_arg': 2026,
+            'status': 'ok',
+            'home_win_prob': 0.5,
+        }
+        page = {
+            **result,
+            'model_name': 'verdict_live_elo_page',
+            'model_version': 'page+page_season_rule=matchup_strength_stored_season_v1',
+            'season_arg': 2027,
+        }
+        env = {
+            'FORECAST_RUN_KIND': 'cron',
+            'GITHUB_RUN_ID': '48010528630',
+            'GITHUB_RUN_ATTEMPT': '2',
+            'GITHUB_SHA': 'abc123',
+        }
+        prices = [row['raw_price'] for row in self._rows()]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, env, clear=False):
+            history = Path(tmp)
+            forecast_rows = odds.record_live_elo_forecasts(
+                history, [game], [], runner=lambda games: [result, page],
+                clock=capture + timedelta(seconds=1),
+            )
+            quote_rows = self._rows()
+            odds.save_snapshot(
+                history, capture, quote_rows, [{'venue': 'kalshi', 'reason': 'left unmatched'}],
+                {'note': 'test'}, [('verdict', b'{}', {'fixture_ids': [game['game_id']]})],
+            )
+            saved_quotes = odds.read_jsonl_gz(history / 'odds' / 'nba' / 'quotes' / '2026-12-06.jsonl.gz')
+            saved_forecasts = odds.read_jsonl_gz(history / 'odds' / 'nba' / 'forecasts' / '2026-12-07.jsonl.gz')
+            unmatched = odds.read_jsonl_gz(history / 'odds' / 'nba' / 'unmatched' / '2026-12-08.jsonl.gz')
+            manifest = json.loads(
+                (history / 'odds' / 'nba' / 'raw' / '2026-12-08T072556Z' / 'manifest.json').read_text(encoding='utf-8'),
+            )
+            report = json.loads(
+                (history / 'odds' / 'nba' / 'reports' / '2026-12-08T072556Z.json').read_text(encoding='utf-8'),
+            )
+        expected = '48010528630.2'
+        self.assertEqual([row['raw_price'] for row in saved_quotes], prices)
+        self.assertEqual({row['run_id'] for row in saved_quotes}, {expected})
+        self.assertEqual({row['run_id'] for row in forecast_rows}, {expected})
+        self.assertEqual({row['run_id'] for row in saved_forecasts}, {expected})
+        self.assertEqual(unmatched[0]['run_id'], expected)
+        self.assertEqual(unmatched[0]['reason'], 'left unmatched')
+        self.assertEqual(manifest['run_id'], expected)
+        self.assertEqual(report['run_id'], expected)
+        self.assertEqual(forecast_rows[0]['code_commit'], 'abc123')
 
 
 if __name__ == '__main__':
