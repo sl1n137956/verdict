@@ -29,9 +29,10 @@ PRIMARY_VARIANT = 'new_elo_seed24'
 CHECK_VARIANTS = ('new_elo_seed6', 'new_elo_1500')
 
 # Dec 4, 2026 finals (local date). They are in the 6-hour seed and not in the
-# frozen 24-hour seed. Both were already final before the first-seen ledger
-# existed, so they have no result_available_utc. The 24-hour seed can never
-# apply them. The seed files themselves are not edited for this list.
+# frozen 24-hour seed. Both finals were first observed at 3:26 AM PT on Dec 5
+# (result_available_utc 2026-12-05T11:26:02Z), before the freeze, but fell
+# outside the primary seed's 24-hour assumed-availability cutoff. The 24-hour
+# seed can never apply them. The seed files themselves are not edited for this list.
 SEED24_NEVER_APPLIED = (
     'espn:nba:401909450',
     'espn:nba:401909451',

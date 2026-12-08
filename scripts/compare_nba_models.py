@@ -486,8 +486,10 @@ def seed24_gap_lines() -> list[str]:
         'Two Dec 4, 2026 finals are in the 6-hour seed and not in the frozen 24-hour seed: '
         + ids + '.',
         'espn:nba:401909450 is Philadelphia at Atlanta. espn:nba:401909451 is San Antonio at Dallas.',
-        'Both were already final before the first-seen ledger existed, so they have no '
-        'result_available_utc. The 24-hour seed can never apply them. The seed files are unchanged.',
+        'Both finals were first observed at 3:26 AM PT on Dec 5 '
+        '(result_available_utc 2026-12-05T11:26:02Z), before the freeze, but fell outside '
+        "the primary seed's 24-hour assumed-availability cutoff. "
+        'The 24-hour seed can never apply them. The seed files are unchanged.',
     ]
 
 
