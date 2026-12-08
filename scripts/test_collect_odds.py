@@ -553,5 +553,48 @@ class LiveEloForecastTest(unittest.TestCase):
         self.assertIn('run_kind:', text)
 
 
+class SnapshotRunId(unittest.TestCase):
+    def _rows(self):
+        listed = '2026-12-06T18:00:00Z'
+        return [
+            odds.blank_quote(
+                venue='draftkings', raw_price=-110, price_format='american',
+                scheduled_start_utc=listed, game_id='g', side='home', outcome='Detroit Pistons',
+            ),
+            odds.blank_quote(
+                venue='kalshi', raw_price=0.42, price_format='probability',
+                scheduled_start_utc=listed, game_id='g', side='home', outcome='Detroit Pistons',
+            ),
+            odds.blank_quote(
+                venue='polymarket_us', raw_price=0.41, price_format='probability',
+                scheduled_start_utc=listed, game_id='g', side='away', outcome='Boston Celtics',
+            ),
+        ]
+
+    def _save(self, history, rows):
+        capture = datetime(2026, 12, 6, 16, tzinfo=timezone.utc)
+        odds.save_snapshot(history, capture, rows, [], {'note': 'test'}, [])
+        return odds.read_jsonl_gz(history / 'odds' / 'nba' / 'quotes' / '2026-12-06.jsonl.gz')
+
+    def test_one_run_shares_one_id_and_two_runs_differ(self):
+        first_rows = self._rows()
+        prices = [row['raw_price'] for row in first_rows]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, {'GITHUB_RUN_ID': '47514430570', 'GITHUB_RUN_ATTEMPT': '1'},
+        ):
+            saved = self._save(Path(tmp), first_rows)
+        self.assertEqual([row['raw_price'] for row in saved], prices)
+        self.assertEqual({row['run_id'] for row in saved}, {'47514430570.1'})
+        self.assertEqual(len(saved), 3)
+        second_rows = self._rows()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, {'GITHUB_RUN_ID': '47515416041', 'GITHUB_RUN_ATTEMPT': '2'},
+        ):
+            other = self._save(Path(tmp), second_rows)
+        self.assertEqual({row['run_id'] for row in other}, {'47515416041.2'})
+        self.assertNotEqual(saved[0]['run_id'], other[0]['run_id'])
+        self.assertEqual([row['venue'] for row in saved], ['draftkings', 'kalshi', 'polymarket_us'])
+
+
 if __name__ == '__main__':
     unittest.main()
