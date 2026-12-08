@@ -8541,8 +8541,8 @@
           "decision": "Bet",
           "reason": "",
           "probability": 0.37351019200175095,
-          "closingOdds": 217,
-          "closingAt": "2026-12-08T00:37:38.724Z"
+          "closingOdds": 218,
+          "closingAt": "2026-12-08T01:07:30.687Z"
         },
         {
           "side": "away",
@@ -8563,8 +8563,8 @@
           "probability": 0.2835,
           "stars": 3,
           "ms": "",
-          "closingOdds": 217,
-          "closingAt": "2026-12-08T00:37:38.724Z"
+          "closingOdds": 218,
+          "closingAt": "2026-12-08T01:07:30.687Z"
         },
         {
           "side": "home",
@@ -8583,8 +8583,8 @@
           "decision": "Pass",
           "reason": "",
           "probability": 0.626489807998249,
-          "closingOdds": -263,
-          "closingAt": "2026-12-08T00:37:38.724Z"
+          "closingOdds": -265,
+          "closingAt": "2026-12-08T01:07:30.687Z"
         },
         {
           "side": "home",
@@ -8605,8 +8605,8 @@
           "probability": 0.7165,
           "stars": 3,
           "ms": "",
-          "closingOdds": -263,
-          "closingAt": "2026-12-08T00:37:38.724Z"
+          "closingOdds": -265,
+          "closingAt": "2026-12-08T01:07:30.687Z"
         },
         {
           "side": "away",
@@ -9655,12 +9655,61 @@
           "closingAt": "2026-12-08T00:37:32.202Z"
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-07",
+      "mode": "forward",
+      "time": "2026-12-08T01:07:30.687Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 5.5,
+          "odds": -107,
+          "sport": "nfl",
+          "home": "Seattle Seahawks",
+          "away": "Dallas Cowboys",
+          "startsAt": "2026-12-08T01:15:00.000Z",
+          "gameId": "nfl:dallascowboys-seattleseahawks:2026-12-08",
+          "recordedAt": "2026-12-08T01:07:30.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "aef20e9efd3ab20ac28c4068f0a3d925646f6150",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4906,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -5.5,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Seattle Seahawks",
+          "away": "Dallas Cowboys",
+          "startsAt": "2026-12-08T01:15:00.000Z",
+          "gameId": "nfl:dallascowboys-seattleseahawks:2026-12-08",
+          "recordedAt": "2026-12-08T01:07:30.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "aef20e9efd3ab20ac28c4068f0a3d925646f6150",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5094,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-08T00:37:39.522Z",
-  "lastGradingAt": "2026-12-08T00:37:39.567Z",
+  "lastCaptureAt": "2026-12-08T01:07:39.060Z",
+  "lastGradingAt": "2026-12-08T01:07:39.197Z",
   "lastGradingRun": {
-    "at": "2026-12-08T00:37:39.567Z",
+    "at": "2026-12-08T01:07:39.197Z",
     "successful": true,
     "settled": 0
   }
