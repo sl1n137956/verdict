@@ -116,7 +116,7 @@ def load_rule(path: Path | None = None) -> dict:
         'blend_weights': weights,
         'wilson_z': Decimal(str(data['wilson_z'])),
         'quote_source': str(data.get('quote_source') or 'selected_snapshot_only'),
-        'snapshot_run_gap_seconds': int(data.get('snapshot_run_gap_seconds') or 60),
+        'snapshot_id_field': str(data.get('snapshot_id_field') or 'run_id'),
         'sha256': hashlib.sha256(payload).hexdigest(),
         'path': str(path),
     }
@@ -828,54 +828,65 @@ def _latest_capture_group(rows: list[dict]):
     return [row for capture, row in stamped if capture == latest]
 
 
-def _snapshot_runs(stamps, gap_seconds: int) -> list[list]:
-    """Group captures from one collector run. A later run is a new snapshot."""
-    ordered = sorted(set(stamps))
-    if not ordered:
-        return []
-    gap = timedelta(seconds=int(gap_seconds))
-    runs = [[ordered[0]]]
-    for stamp in ordered[1:]:
-        if stamp - runs[-1][-1] <= gap:
-            runs[-1].append(stamp)
-        else:
-            runs.append([stamp])
-    return runs
+def recorded_run_id(row: dict) -> str | None:
+    """The collector's run_id. A blank value is not a run, and the clock is not a substitute."""
+    value = row.get('run_id')
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
 
 
-def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int,
-                    gap_seconds: int = 60) -> dict:
-    """Latest eligible snapshot run. Quotes from an earlier run are not carried forward.
+def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: int) -> dict:
+    """Latest eligible snapshot, identified by the recorded run_id.
 
-    Eligible means the capture is at least `minutes` before the tip. The selected
-    snapshot is the latest run of captures within `gap_seconds` of each other.
-    A venue with no quote in that run is missing. Closing quotes stay separate.
+    Eligible means the capture is at least `minutes` before the tip. Rows with
+    no run_id are not placed in a run. A venue with no quote in the selected
+    run is missing. Closing quotes stay separate.
     """
     start = seeds.as_utc(start)
     eligible_quotes = []
     eligible_forecasts = []
+    missing_run_id = Counter()
     for quote in quotes:
         capture = _capture(quote, 'capture_utc')
-        if at_or_before_deadline(capture, start, minutes):
-            eligible_quotes.append(quote)
+        if not at_or_before_deadline(capture, start, minutes):
+            continue
+        eligible_quotes.append(quote)
+        if recorded_run_id(quote) is None:
+            venue = str(quote.get('venue') or '').strip().lower()
+            side = str(quote.get('game_side') or quote.get('side') or '').strip().lower()
+            if venue in VENUES and side in ('home', 'away'):
+                missing_run_id[(venue, side)] += 1
     for forecast in forecasts:
         capture = _capture(forecast, 'forecast_captured_utc')
         if at_or_before_deadline(capture, start, minutes):
             eligible_forecasts.append(forecast)
-    stamps = [_capture(row, 'capture_utc') for row in eligible_quotes]
-    stamps += [_capture(row, 'forecast_captured_utc') for row in eligible_forecasts]
-    stamps = [stamp for stamp in stamps if stamp is not None]
-    runs = _snapshot_runs(stamps, gap_seconds)
-    selected = set(runs[-1]) if runs else set()
-    decision_time = max(selected) if selected else None
+    run_times = defaultdict(list)
+    for quote in eligible_quotes:
+        run_id = recorded_run_id(quote)
+        capture = _capture(quote, 'capture_utc')
+        if run_id is not None and capture is not None:
+            run_times[run_id].append(capture)
+    for forecast in eligible_forecasts:
+        run_id = recorded_run_id(forecast)
+        capture = _capture(forecast, 'forecast_captured_utc')
+        if run_id is not None and capture is not None:
+            run_times[run_id].append(capture)
+    if run_times:
+        selected_id = max(run_times, key=lambda run_id: (max(run_times[run_id]), run_id))
+        decision_time = max(run_times[selected_id])
+    else:
+        selected_id = None
+        decision_time = None
 
     decision_quotes = [
         row for row in eligible_quotes
-        if _capture(row, 'capture_utc') in selected
+        if recorded_run_id(row) == selected_id and selected_id is not None
     ]
     decision_forecasts = [
         row for row in eligible_forecasts
-        if _capture(row, 'forecast_captured_utc') in selected
+        if recorded_run_id(row) == selected_id and selected_id is not None
     ]
 
     by_venue_side = defaultdict(list)
@@ -903,31 +914,9 @@ def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: i
         if complete:
             complete.sort(key=lambda item: item[0])
             draftkings[side] = complete[-1][1]
-    # Both DraftKings sides have to be the same capture.
-    if set(draftkings) == {'home', 'away'}:
-        home_cap = _capture(draftkings['home'], 'capture_utc')
-        away_cap = _capture(draftkings['away'], 'capture_utc')
-        if home_cap != away_cap:
-            # Keep the latest capture that still has both sides.
-            both = None
-            home_groups = defaultdict(list)
-            away_groups = defaultdict(list)
-            for quote in by_venue_side[('draftkings', 'home')]:
-                home_groups[_capture(quote, 'capture_utc')].append(quote)
-            for quote in by_venue_side[('draftkings', 'away')]:
-                away_groups[_capture(quote, 'capture_utc')].append(quote)
-            for capture in sorted(set(home_groups) & set(away_groups)):
-                home = _prices_agree(home_groups[capture], draftkings_implied)
-                away = _prices_agree(away_groups[capture], draftkings_implied)
-                if home is not None and away is not None:
-                    both = (capture, home, away)
-            draftkings = {}
-            if both is not None:
-                draftkings['home'] = both[1]
-                draftkings['away'] = both[2]
-        chosen['draftkings'] = draftkings
-    else:
-        chosen['draftkings'] = {}
+    # Both DraftKings sides have to be in this recorded run. Their captures
+    # can differ inside that run. A side from another run_id is not here.
+    chosen['draftkings'] = draftkings if set(draftkings) == {'home', 'away'} else {}
 
     for venue in ('kalshi', 'polymarket_us'):
         chosen[venue] = {}
@@ -996,6 +985,8 @@ def select_decision(start, quotes: list[dict], forecasts: list[dict], minutes: i
         'eligible_quote_rows': len(eligible_quotes),
         'eligible_forecast_rows': len(eligible_forecasts),
         'quote_rows': len(quotes),
+        'snapshot_run_id': selected_id,
+        'missing_run_id': dict(missing_run_id),
     }
 
 
@@ -1256,7 +1247,6 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
         game = by_id[game_id]
         selections[game_id] = select_decision(
             game['starts_at'], quote_groups.get(game_id, []), forecast_groups.get(game_id, []), minutes,
-            gap_seconds=rule['snapshot_run_gap_seconds'],
         )
 
     scored = []
@@ -1374,7 +1364,14 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
         for venue in VENUES:
             for side in ('home', 'away'):
                 quote = (selection['quotes'].get(venue) or {}).get(side)
-                grade = grade_quote(venue, quote, rule['stake_contracts'])
+                if quote is None and selection.get('missing_run_id', {}).get((venue, side)):
+                    grade = grade_quote(venue, None, rule['stake_contracts'])
+                    grade['has_quote'] = True
+                    grade['ungraded'] = True
+                    grade['ungradable_reasons'] = ['missing_run_id']
+                    grade['details'] = ['run_id is missing']
+                else:
+                    grade = grade_quote(venue, quote, rule['stake_contracts'])
                 if venue == 'draftkings' and quote is not None and grade['break_even'] is not None:
                     # no-vig stays a separate field; the posted price already set break_even.
                     pass
@@ -1404,6 +1401,7 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
             'missing_or_unknown_fees': sub['missing_or_unknown_fees'],
             'missing_or_insufficient_depth': sub['missing_or_insufficient_depth'],
             'unknown_or_mismatched_settlement': sub['unknown_or_mismatched_settlement'],
+            'missing_run_id': sub['missing_run_id'],
             'model_range_insufficient': sum(1 for row in rows if 'model_range_insufficient' in row['reasons']),
             'failed_edge_check': sum(1 for row in rows if 'failed_edge_check' in row['reasons']),
             'candidates': sum(1 for row in rows if row['action'] == 'candidate'),
@@ -1420,7 +1418,12 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
     return {
         'paper_rule_version': rule['paper_rule_version'],
         'quote_source': rule['quote_source'],
-        'snapshot_run_gap_seconds': rule['snapshot_run_gap_seconds'],
+        'snapshot_id_field': rule['snapshot_id_field'],
+        'quotes_missing_run_id': sum(1 for row in quotes if recorded_run_id(row) is None),
+        'quotes_with_run_id': sum(1 for row in quotes if recorded_run_id(row) is not None),
+        'forecasts_missing_run_id': sum(1 for row in forecasts if recorded_run_id(row) is None),
+        'forecasts_with_run_id': sum(1 for row in forecasts if recorded_run_id(row) is not None),
+        'forecast_run_id_example': next((recorded_run_id(row) for row in forecasts if recorded_run_id(row)), None),
         'places_bet': False,
         'buffer': rule['buffer'],
         'stake_contracts': rule['stake_contracts'],
@@ -1478,15 +1481,23 @@ def render_report(report: dict) -> str:
         f"Rule file sha256: {report['rule_sha256']}.",
         'This run reads that rule and does not change it.',
         '',
-        'Each game is judged once, from the latest snapshot run that is still at least '
+        'Each game is judged once, from the latest recorded run_id that is still at least '
         f"{report['decision_minutes_before_tip']} minutes before tip. "
-        f"quote_source = {report['quote_source']}. "
-        f"Captures within {report['snapshot_run_gap_seconds']} seconds are one run. "
-        'A quote used in the decision has to come from that run. An older ask is not carried forward. '
+        f"quote_source = {report['quote_source']}. snapshot_id_field = {report['snapshot_id_field']}. "
+        'The collector writes run_id on a live Elo forecast from GITHUB_RUN_ID. '
+        'It does not write run_id on a quote row. This check does not invent one from the clock, '
+        'a file name, or a commit. A row with no run_id is ungradable, and the missing field is run_id. '
+        'A quote from a different run_id is not carried into the selected run. '
         'A venue with no quote in that run is no_eligible_quote. '
+        'DraftKings no-vig uses the two sides from that same run_id. '
         'A final counts toward calibration only when result_available_utc is already before the decision, '
         'and toward the blend only when it is already before the block opening. '
         'The last quote before tip is stored as a closing price and is not part of the decision.',
+        f"Quote rows missing run_id: {report['quotes_missing_run_id']} of "
+        f"{report['quotes_missing_run_id'] + report['quotes_with_run_id']}. "
+        f"Forecast rows missing run_id: {report['forecasts_missing_run_id']} of "
+        f"{report['forecasts_missing_run_id'] + report['forecasts_with_run_id']}. "
+        f"Example recorded forecast run_id: {report['forecast_run_id_example'] or 'none'}.",
         'Repeated snapshots do not add extra games.',
         '',
         f"Seed frozen at {report['seed_frozen_utc']}.",
@@ -1572,6 +1583,7 @@ def render_report(report: dict) -> str:
         lines.append(f"      missing or unknown fees: {block['missing_or_unknown_fees']}")
         lines.append(f"      missing or insufficient depth at the stake: {block['missing_or_insufficient_depth']}")
         lines.append(f"      unknown or mismatched settlement rules: {block['unknown_or_mismatched_settlement']}")
+        lines.append(f"      run_id is missing: {block['missing_run_id']}")
         lines.append(f"    model range insufficient or unreliable: {block['model_range_insufficient']}")
         lines.append(f"    valid price, failed the edge check: {block['failed_edge_check']}")
         lines.append(f"    candidates: {block['candidates']}")
