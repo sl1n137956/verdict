@@ -28,6 +28,7 @@ jobs:
           python scripts/test_collect_odds.py
           node --test scripts/live_elo_forecast.test.mjs
           python scripts/test_nba_phase4.py
+          python scripts/test_forecast_seed_run_id.py
           python scripts/test_nba_phase5.py
           python scripts/test_nba_phase6.py
           python scripts/test_nba_phase7.py

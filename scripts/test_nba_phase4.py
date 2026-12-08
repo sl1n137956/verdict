@@ -425,7 +425,9 @@ class ForecastAndDraftKings(unittest.TestCase):
             history = root / 'history'
             self._write_seeds(seed_dir, [past, future], frozen)
             self._write_report(history, frozen - timedelta(days=1), future['starts_at'])
-            summary = forecast.run(history, seed_dir, self._write_games(root, [past, future]))
+            summary = forecast.run(
+                history, seed_dir, self._write_games(root, [past, future]), run_id='fixture-run.1',
+            )
             self.assertEqual(summary['wrote'], 0)
             self.assertIn('before the seed freeze', summary['skipped'])
             self.assertFalse((history / 'odds' / 'nba' / 'forecasts' / 'state').exists())
@@ -445,7 +447,7 @@ class ForecastAndDraftKings(unittest.TestCase):
             games_path = self._write_games(root, [stamped, future])
             capture = frozen + timedelta(hours=2)
             self._write_report(history, capture, future_start)
-            first = forecast.run(history, seed_dir, games_path)
+            first = forecast.run(history, seed_dir, games_path, run_id='fixture-run.1')
             self.assertGreater(first['wrote'], 0)
             seed24 = seeds.state_from_seed(seeds.load_seed(seeds.seed_path(seed_dir, 'new_elo_seed24')))
             state_path = forecast.state_path(history, 'new_elo_seed24')
@@ -457,7 +459,7 @@ class ForecastAndDraftKings(unittest.TestCase):
             self.assertIn('past', control['included_game_ids'])
             blob = seeds.canonical_bytes(seeds.ratings_blob(runtime))
             control_blob = seeds.canonical_bytes(seeds.ratings_blob(control))
-            second = forecast.run(history, seed_dir, games_path)
+            second = forecast.run(history, seed_dir, games_path, run_id='fixture-run.1')
             self.assertEqual(second['wrote'], 0)
             self.assertEqual(seeds.canonical_bytes(seeds.ratings_blob(seeds.load_state(state_path))), blob)
             self.assertEqual(
@@ -512,11 +514,12 @@ class ForecastAndDraftKings(unittest.TestCase):
         feat.write_frame(feat.games_frame(games), path, feat.GAME_COLUMNS)
         return path
 
-    def _write_report(self, history, capture, start):
+    def _write_report(self, history, capture, start, run_id='fixture-run.1'):
         directory = history / 'odds' / 'nba' / 'reports'
         directory.mkdir(parents=True, exist_ok=True)
         document = {
             'capture_utc': odds.iso(capture),
+            'run_id': run_id,
             'slate': [{
                 'game_id': 'nba:boston-newyork:test',
                 'home': 'Boston Celtics',
@@ -525,6 +528,11 @@ class ForecastAndDraftKings(unittest.TestCase):
             }],
         }
         (directory / 'snapshot.json').write_text(json.dumps(document), encoding='utf-8')
+        stamp = capture.astimezone(UTC).strftime('%Y-%m-%dT%H%M%SZ')
+        raw = history / 'odds' / 'nba' / 'raw' / stamp
+        raw.mkdir(parents=True, exist_ok=True)
+        manifest = {'capture_utc': odds.iso(capture), 'run_id': run_id, 'files': {}}
+        (raw / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
 
     def _dk(self, game_id, home, away, side, implied, capture, start, provider=None):
         return {
