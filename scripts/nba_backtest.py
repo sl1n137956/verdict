@@ -68,13 +68,13 @@ def load_rule(path: Path | None = None) -> dict:
     if data.get('execution') != 'simulated':
         raise RuntimeError('backtest executions are simulated')
     buffer = Decimal(str(data['buffer']))
-    stake = Decimal(str(data['stake_contracts']))
+    risk = Decimal(str(data['paper_risk_usd']))
     close_window = int(data['close_window_minutes_before_tip'])
     decision_minutes = int(data['decision_minutes_before_tip'])
-    if buffer != Decimal('0.02') or stake <= 0 or close_window != 30 or decision_minutes < 60:
-        raise RuntimeError('backtest v1 buffer, stake, or windows are not the frozen values')
-    if str(data.get('backtest_rule_version')) != 'nba_moneyline_backtest_v1':
-        raise RuntimeError('this loader reads nba_moneyline_backtest_v1 only')
+    if buffer != Decimal('0.02') or risk != Decimal('100') or close_window != 30 or decision_minutes < 60:
+        raise RuntimeError('backtest v2 buffer, cash risk, or windows are not the frozen values')
+    if str(data.get('backtest_rule_version')) != 'nba_moneyline_backtest_v2':
+        raise RuntimeError('this loader reads nba_moneyline_backtest_v2 only')
     bands = [(Decimal(str(lo)), Decimal(str(hi))) for lo, hi in data['bands']]
     weights = [Decimal(str(item)) for item in data['blend_weights']]
     effective = odds.parse_time(data['effective_utc'])
@@ -87,9 +87,10 @@ def load_rule(path: Path | None = None) -> dict:
         'execution': 'simulated',
         'paper_rule_version': str(data['paper_rule_version']),
         'buffer': buffer,
-        'stake_contracts': stake,
+        'paper_risk_usd': risk,
         'flat_unit': Decimal(str(data['flat_unit'])),
         'decision_minutes_before_tip': decision_minutes,
+        'snapshot_run_gap_seconds': int(data.get('snapshot_run_gap_seconds') or 60),
         'close_window_minutes_before_tip': close_window,
         'effective': effective,
         'bands': bands,
@@ -205,6 +206,129 @@ def draftkings_limit(quote: dict | None) -> tuple[str | None, str]:
     return format(size, 'f'), 'recorded'
 
 
+def limit_against_risk(limit_value, limit_status, risk: Decimal) -> str:
+    """Compare a recorded dollar limit with the same cash risk. Unknown stays unknown."""
+    if limit_status != 'recorded' or limit_value is None:
+        return 'unknown'
+    amount = _as_decimal(limit_value)
+    if amount is None:
+        return 'unknown'
+    if amount < risk:
+        return 'below'
+    return 'above_or_equal'
+
+
+def _quote_levels(quote: dict):
+    levels = paper._book_levels(quote)
+    if levels is not None:
+        return levels
+    ask = paper._decimal(quote.get('best_ask'))
+    if ask is None:
+        ask = paper._decimal(quote.get('raw_price'))
+    size = paper._decimal(quote.get('ask_size'))
+    if ask is None or size is None:
+        return None
+    return [(ask, size)]
+
+
+def _walk_fee(venue: str, quote: dict, walk: dict):
+    if venue == 'kalshi':
+        return paper.kalshi_fee_for(quote, walk)
+    if venue == 'polymarket_us':
+        return paper.polymarket_fee_for(quote, walk)
+    return None, 'this venue is not priced'
+
+
+def contracts_for_cash(venue: str, quote: dict, risk: Decimal) -> dict:
+    """Largest whole-contract fill whose walked cost plus fees is within `risk`.
+
+    The fill is ungradable when the saved book runs out while another contract
+    would still fit under the cash risk. Fees are charged on each level walked.
+    """
+    levels = _quote_levels(quote)
+    if levels is None:
+        return {'ok': False, 'reason': 'missing_or_insufficient_depth',
+                'detail': 'ask_levels is missing, and the saved quote has no ask size'}
+    book = paper._book_levels(quote)
+    if book is not None:
+        ask = paper._decimal(quote.get('best_ask'))
+        if ask is None:
+            ask = paper._decimal(quote.get('raw_price'))
+        priced = []
+        for level in book:
+            raw = level.get('price') if isinstance(level, dict) else level[0]
+            number = paper._decimal(raw)
+            if number is not None and 0 < number < 1:
+                priced.append(number)
+        if ask is not None and priced and min(priced) != ask:
+            return {'ok': False, 'reason': 'missing_or_insufficient_depth',
+                    'detail': 'the best ask does not match the best price in the saved book'}
+    available = paper.walk_asks(levels, Decimal('1000000000'))['filled']
+    max_whole = int(available)
+    if max_whole < 1:
+        return {'ok': False, 'reason': 'missing_or_insufficient_depth',
+                'detail': 'the saved book has no whole contract'}
+    best = None
+    fee_error = None
+    lo, hi = 1, max_whole
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        walk = paper.walk_asks(levels, Decimal(mid))
+        if not walk['complete']:
+            hi = mid - 1
+            continue
+        fee, error = _walk_fee(venue, quote, walk)
+        if error:
+            fee_error = error
+            break
+        cash = walk['premium'] + fee
+        if cash <= risk:
+            best = {'contracts': mid, 'walk': walk, 'fee': fee, 'cash': cash}
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    if fee_error and best is None:
+        return {'ok': False, 'reason': 'missing_or_unknown_fees', 'detail': fee_error}
+    if best is None:
+        return {'ok': False, 'reason': 'missing_or_insufficient_depth',
+                'detail': f'one contract costs more than the cash risk of {risk}'}
+    if best['contracts'] == max_whole and best['cash'] < risk:
+        return {
+            'ok': False,
+            'reason': 'missing_or_insufficient_depth',
+            'detail': (
+                f'the saved book cannot cover the cash risk of {risk}. '
+                f'The largest complete fill is {best["contracts"]} contracts '
+                f'and costs {best["cash"]}.'
+            ),
+            'contracts': best['contracts'],
+            'cash': best['cash'],
+            'fee': best['fee'],
+        }
+    walk = best['walk']
+    return {
+        'ok': True,
+        'contracts': best['contracts'],
+        'fee': best['fee'],
+        'cash': best['cash'],
+        'premium': walk['premium'],
+        'vwap': walk['vwap'],
+        'break_even': paper.binary_break_even(Decimal(best['contracts']), walk['premium'], best['fee']),
+        'available_size': available,
+        'levels_used': walk['levels_used'],
+    }
+
+
+def outcome_amounts(win_usd: Decimal, loss_usd: Decimal, risk: Decimal) -> dict:
+    """Win and loss in dollars and in units of the fixed cash risk."""
+    return {
+        'win_usd': win_usd,
+        'loss_usd': loss_usd,
+        'win_units': win_usd / risk,
+        'loss_units': loss_usd / risk,
+    }
+
+
 def _capture(row: dict, key: str):
     return odds.parse_time(row.get(key))
 
@@ -230,6 +354,27 @@ def tip_time(game: dict):
     if scheduled is not None and actual is not None:
         return scheduled if scheduled <= actual else actual
     return scheduled or actual
+
+
+def actual_tip_blocks_entry(game: dict, decision_time, minutes: int) -> bool:
+    """True when the captured decision is later than effective_tip minus the cutoff.
+
+    The decision row is kept. It is not a pick, and it is left out of the
+    return and closing value.
+    """
+    if decision_time is None:
+        return False
+    actual = None
+    for key in ('actual_tip_utc', 'actual_start_utc', 'actual_tip'):
+        actual = _moment(game.get(key))
+        if actual is not None:
+            break
+    if actual is None:
+        return False
+    effective = tip_time(game)
+    if effective is None:
+        return False
+    return seeds.as_utc(decision_time) > effective - timedelta(minutes=int(minutes))
 
 
 def draftkings_close(quotes: list[dict], tip, window_minutes: int) -> dict | None:
@@ -530,15 +675,106 @@ def _history_pairs(train: list[dict], side: str):
     return pairs
 
 
-def _grade_sides(selection, stake: Decimal) -> list[dict]:
+def _blank_grade() -> dict:
+    return {
+        'has_quote': False,
+        'ungraded': False,
+        'ungradable_reasons': [],
+        'details': [],
+        'break_even': None,
+        'fee': None,
+        'vwap': None,
+        'available_size': None,
+        'contracts': None,
+        'cash_usd': None,
+        'win_usd': None,
+        'loss_usd': None,
+        'win_units': None,
+        'loss_units': None,
+        'fill': None,
+    }
+
+
+def _attach_amounts(grade: dict, amounts: dict) -> None:
+    grade.update(amounts)
+
+
+def _exchange_grade(venue: str, quote: dict, risk: Decimal) -> dict:
+    grade = _blank_grade()
+    grade['has_quote'] = True
+    reasons = []
+    details = []
+    if venue == 'kalshi':
+        fee_detail = paper.kalshi_fee_problem(quote)
+    elif venue == 'polymarket_us':
+        fee_detail = paper.polymarket_fee_problem(quote)
+    else:
+        fee_detail = 'this venue is not priced'
+    sized = None
+    if fee_detail:
+        reasons.append('missing_or_unknown_fees')
+        details.append(fee_detail)
+    else:
+        sized = contracts_for_cash(venue, quote, risk)
+        if not sized['ok']:
+            reasons.append(sized['reason'])
+            details.append(sized['detail'])
+        else:
+            grade['fee'] = sized['fee']
+            grade['vwap'] = sized['vwap']
+            grade['break_even'] = sized['break_even']
+            grade['available_size'] = sized['available_size']
+            grade['contracts'] = Decimal(sized['contracts'])
+            grade['cash_usd'] = sized['cash']
+            grade['fill'] = 'simulated'
+            win_usd = Decimal(sized['contracts']) - sized['cash']
+            _attach_amounts(grade, outcome_amounts(win_usd, sized['cash'], risk))
+    settlement = paper.settlement_detail(quote)
+    if settlement:
+        reasons.append('unknown_or_mismatched_settlement')
+        details.append(settlement)
+    grade['ungradable_reasons'] = list(dict.fromkeys(reasons))
+    grade['details'] = details
+    grade['ungraded'] = bool(grade['ungradable_reasons'])
+    if grade['ungraded']:
+        grade['break_even'] = None
+    return grade
+
+
+def _draftkings_grade(quote: dict, risk: Decimal) -> dict:
+    """Risk the fixed cash at the posted price. The limit is compared with that cash."""
+    grade = paper.grade_quote('draftkings', quote, risk)
+    grade['contracts'] = None
+    grade['fill'] = None
+    grade['cash_usd'] = None
+    grade['win_usd'] = None
+    grade['loss_usd'] = None
+    grade['win_units'] = None
+    grade['loss_units'] = None
+    if grade['has_quote'] and not grade['ungraded'] and grade['break_even'] is not None:
+        profit, loss = unit_terms(grade['break_even'])
+        _attach_amounts(grade, outcome_amounts(risk * profit, risk * loss, risk))
+        grade['cash_usd'] = risk
+        grade['fill'] = 'simulated'
+    return grade
+
+
+def _grade_sides(selection, rule: dict) -> list[dict]:
+    risk = rule['paper_risk_usd']
     graded = []
     for venue in VENUES:
         for side in ('home', 'away'):
             quote = (selection['quotes'].get(venue) or {}).get(side)
-            grade = paper.grade_quote(venue, quote, stake)
             limit_value, limit_status = (None, 'not_applicable')
+            limit_check = 'not_applicable'
             if venue == 'draftkings':
+                grade = _draftkings_grade(quote, risk) if quote is not None else paper.grade_quote(venue, None, risk)
+                if quote is None:
+                    grade = _blank_grade()
                 limit_value, limit_status = draftkings_limit(quote)
+                limit_check = limit_against_risk(limit_value, limit_status, risk)
+            else:
+                grade = _exchange_grade(venue, quote, risk) if quote is not None else _blank_grade()
             graded.append({
                 'venue': venue,
                 'side': side,
@@ -547,6 +783,7 @@ def _grade_sides(selection, stake: Decimal) -> list[dict]:
                 'ot': ot_label(quote),
                 'limit': limit_value,
                 'limit_status': limit_status,
+                'limit_vs_risk': limit_check,
             })
     return graded
 
@@ -561,7 +798,7 @@ def choose_pick(graded: list[dict], ranges: dict, rule: dict) -> dict | None:
             continue
         if row['ot'] is None or not reliable or low is None:
             continue
-        if row['venue'] == 'draftkings' and row['limit_status'] != 'recorded':
+        if row['venue'] == 'draftkings' and row['limit_vs_risk'] != 'above_or_equal':
             continue
         gap = low - grade['break_even']
         if gap < rule['buffer']:
@@ -621,7 +858,10 @@ def _match_groups(games, quotes, forecasts):
 
 def _prepare_game(game, quote_rows, forecast_rows, rule):
     minutes = rule['decision_minutes_before_tip']
-    selection = paper.select_decision(game['starts_at'], quote_rows, forecast_rows, minutes)
+    selection = paper.select_decision(
+        game['starts_at'], quote_rows, forecast_rows, minutes,
+        gap_seconds=rule.get('snapshot_run_gap_seconds', 60),
+    )
     pick = selection['forecasts'].get(PICK)
     seed = selection['forecasts'].get(seeds.PRIMARY_VARIANT)
     page = selection['forecasts'].get(PAGE)
@@ -673,6 +913,7 @@ def _prepare_game(game, quote_rows, forecast_rows, rule):
         'novig': novig,
         'block': paper.block_key(game['starts_at']) if game.get('starts_at') else None,
         'quote_rows': quote_rows,
+        'entry_blocked': actual_tip_blocks_entry(game, selection['decision_time'], minutes),
     }
 
 
@@ -711,9 +952,11 @@ def _ledger_shell(rule, game, slate_id, prepared) -> dict:
         'backtest_rule_version': rule['backtest_rule_version'],
         'paper_rule_version': rule['paper_rule_version'],
         'buffer': _fmt(rule['buffer']),
-        'stake_contracts': _fmt(rule['stake_contracts']),
+        'paper_risk_usd': _fmt(rule['paper_risk_usd']),
         'flat_unit': _fmt(rule['flat_unit']),
         'close_window_minutes_before_tip': rule['close_window_minutes_before_tip'],
+        'effective_tip_utc': None if prepared['tip'] is None else odds.iso(prepared['tip']),
+        'entry_status': 'ineligible_actual_tip_earlier' if prepared.get('entry_blocked') else 'eligible',
         'game_id': game['game_id'],
         'slate_game_id': slate_id,
         'starts_at_utc': odds.iso(game['starts_at']),
@@ -731,6 +974,15 @@ def _ledger_shell(rule, game, slate_id, prepared) -> dict:
         'available_size': None,
         'draftkings_limit': None,
         'draftkings_limit_status': 'unknown',
+        'draftkings_limit_vs_risk': 'unknown',
+        'contracts': None,
+        'cash_usd': None,
+        'win_usd': None,
+        'loss_usd': None,
+        'win_units': None,
+        'loss_units': None,
+        'net_usd': None,
+        'fill': None,
         'result': 'unsettled',
         'net_per_unit': None,
         'clv_per_unit': None,
@@ -811,7 +1063,7 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
             game = prepared['game']
             row = _ledger_shell(rule, game, slate_ids.get(game['game_id']), prepared)
             row['blend_weight'] = None if weight is None else _fmt(weight)
-            graded = _grade_sides(prepared['selection'], rule['stake_contracts'])
+            graded = _grade_sides(prepared['selection'], rule)
             ranges = {}
             for side in ('home', 'away'):
                 point = prepared['pick_probability']
@@ -831,6 +1083,9 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                     'ot': item['ot'],
                     'limit': item['limit'],
                     'limit_status': item['limit_status'],
+                    'limit_vs_risk': item['limit_vs_risk'],
+                    'contracts': _fmt(item['grade'].get('contracts')),
+                    'cash_usd': _fmt(item['grade'].get('cash_usd')),
                     'range_reliable': reliable,
                     'probability_low': _fmt(low) if reliable else None,
                     'chosen': False,
@@ -839,6 +1094,7 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
             if home_limit is not None:
                 row['draftkings_limit'] = home_limit['limit']
                 row['draftkings_limit_status'] = home_limit['limit_status']
+                row['draftkings_limit_vs_risk'] = home_limit['limit_vs_risk']
             home_low, home_high, home_reliable, _home_note = ranges['home']
             if home_reliable:
                 row['probability_low'] = _fmt(home_low)
@@ -848,7 +1104,12 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                 {side: (values[0], values[1], values[2]) for side, values in ranges.items()},
                 rule,
             )
-            if prepared['decision_time'] is None:
+            if prepared.get('entry_blocked'):
+                row['reasons'] = ['ineligible_actual_tip_earlier']
+                row['action'] = 'pass'
+                row['execution'] = 'not_executed'
+                row['result'] = 'unsettled'
+            elif prepared['decision_time'] is None:
                 row['reasons'] = ['no_eligible_snapshot']
             elif prepared['pick_probability'] is None:
                 row['reasons'] = ['no_pick_engine_forecast']
@@ -878,19 +1139,35 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                 row['fee'] = _fmt(grade['fee'])
                 row['vwap'] = _fmt(grade['vwap'])
                 row['available_size'] = _fmt(grade['available_size'])
+                row['contracts'] = _fmt(grade.get('contracts'))
+                row['cash_usd'] = _fmt(grade.get('cash_usd'))
+                row['win_usd'] = _fmt(grade.get('win_usd'))
+                row['loss_usd'] = _fmt(grade.get('loss_usd'))
+                row['win_units'] = _fmt(grade.get('win_units'))
+                row['loss_units'] = _fmt(grade.get('loss_units'))
+                row['fill'] = 'simulated'
                 for item in comparisons:
                     item['chosen'] = item['venue'] == pick['venue'] and item['side'] == pick['side']
                 settled = settle(pick['side'], game, grade['break_even'])
                 row['result'] = settled['result']
-                row['net_per_unit'] = settled['net_per_unit']
                 row['exception'] = settled['exception']
+                if settled['result'] == 'win':
+                    row['net_usd'] = grade['win_usd']
+                    row['net_per_unit'] = grade['win_units']
+                elif settled['result'] == 'loss':
+                    row['net_usd'] = -grade['loss_usd']
+                    row['net_per_unit'] = -grade['loss_units']
+                elif settled['result'] in {'push', 'void'}:
+                    row['net_usd'] = Decimal(0)
+                    row['net_per_unit'] = Decimal(0)
                 if settled['result'] in {'win', 'loss'}:
                     p_win, p_loss, reason = _comparable_close(pick, prepared['close'])
                     if reason:
                         row['clv_reason'] = reason
                     else:
-                        profit, loss = unit_terms(grade['break_even'])
-                        value, value_reason = closing_value(p_win, p_loss, profit, loss)
+                        value, value_reason = closing_value(
+                            p_win, p_loss, grade['win_units'], grade['loss_units'],
+                        )
                         row['clv_per_unit'] = value
                         row['clv_reason'] = value_reason
                         row['p_close_win'] = p_win
@@ -903,8 +1180,9 @@ def build_ledger(games, quotes, forecasts, features, logistic, rule: dict) -> di
                     if reason:
                         row['clv_reason'] = reason
                     else:
-                        profit, loss = unit_terms(grade['break_even'])
-                        value, value_reason = closing_value(p_win, p_loss, profit, loss)
+                        value, value_reason = closing_value(
+                            p_win, p_loss, grade['win_units'], grade['loss_units'],
+                        )
                         row['clv_per_unit'] = value
                         row['clv_reason'] = value_reason
                         row['p_close_win'] = p_win
@@ -946,6 +1224,7 @@ def roi_table(rows: list[dict]) -> dict:
     ]
     voids = [row for row in paper_rows if row.get('action') == 'pick' and row.get('result') == 'void']
     net = sum((row['net_per_unit'] for row in settled), Decimal(0))
+    net_usd = sum((row['net_usd'] for row in settled if row.get('net_usd') is not None), Decimal(0))
     stake = Decimal(len(settled))
     by_venue = {}
     for venue in VENUES:
@@ -963,6 +1242,7 @@ def roi_table(rows: list[dict]) -> dict:
         'voids': len(voids),
         'stake_units': stake,
         'net_units': net,
+        'net_usd': net_usd,
         'roi': None if stake == 0 else net / stake,
         'by_venue': by_venue,
         'max_drawdown': max_drawdown([row['net_per_unit'] for row in ordered]),
@@ -1139,12 +1419,22 @@ def sensitivity(rows: list[dict], rule: dict) -> dict:
     haircut = rule['depth_haircut']
     kept = 0
     unknown = 0
+    risk = rule['paper_risk_usd']
     for row in picks:
+        if row.get('venue') == 'draftkings':
+            if row.get('draftkings_limit_vs_risk') == 'unknown':
+                unknown += 1
+                continue
+            limit = _as_decimal(row.get('draftkings_limit'))
+            if limit is not None and limit * haircut >= risk:
+                kept += 1
+            continue
         size = _as_decimal(row.get('available_size'))
-        if size is None or row.get('draftkings_limit_status') == 'unknown' and row.get('venue') == 'draftkings':
+        needed = _as_decimal(row.get('contracts'))
+        if size is None or needed is None:
             unknown += 1
             continue
-        if size * haircut >= rule['stake_contracts']:
+        if size * haircut >= needed:
             kept += 1
     return {'worse_entry': worse, 'depth_haircut': haircut, 'depth_remaining': kept, 'depth_unknown': unknown, 'picks': len(picks)}
 
@@ -1289,8 +1579,13 @@ def render_report(summary: dict) -> str:
         'This is a paper backtest. It does not place a bet. ' + NOT_LIVE,
         '',
         f"Rule {rule['backtest_rule_version']}. Paper selection rule {rule['paper_rule_version']}.",
-        'The buffer is 2 percentage points. The stake is one flat unit of '
-        f"{rule['stake_contracts']} contracts. Every execution is simulated.",
+        'The buffer is 2 percentage points. One paper unit risks '
+        f"{rule['paper_risk_usd']} dollars. Exchange contracts are the largest whole count whose "
+        'walked cost plus fees stays within that cash. DraftKings risks the same cash at the posted price. '
+        'Every fill is simulated.',
+        'Entry uses the earlier of the scheduled tip and a recorded actual tip. '
+        'A captured decision that is inside 60 minutes of that earlier tip is kept for audit and marked '
+        'ineligible_actual_tip_earlier. It is not a pick and it is left out of the return and closing value.',
         'Tip time is the earlier of the scheduled tip and a recorded actual tip, when both exist.',
         f"The close is the last DraftKings two-sided snapshot from {rule['close_window_minutes_before_tip']} "
         'minutes before that tip up to, but not including, the tip. Both sides come from that one snapshot.',
@@ -1325,7 +1620,8 @@ def render_report(summary: dict) -> str:
     )
     lines.append(
         f"Settled picks: {roi['picks']}. Voids: {roi['voids']}. Stake units: {roi['stake_units']}. "
-        f"Net units: {_num(roi['net_units'])}. Return: {_num(roi['roi'])}."
+        f"Net units of the {rule['paper_risk_usd']} dollar risk: {_num(roi['net_units'])}. "
+        f"Net dollars: {_num(roi.get('net_usd'))}. Return: {_num(roi['roi'])}."
     )
     lines.append(
         f"Max drawdown from a previous high: {_num(roi['max_drawdown'])} units. "
@@ -1427,7 +1723,7 @@ def write_ledger(path: Path, rule: dict, rows: list[dict]) -> None:
         'execution': 'simulated',
         'backtest_rule_version': rule['backtest_rule_version'],
         'buffer': _fmt(rule['buffer']),
-        'stake_contracts': _fmt(rule['stake_contracts']),
+        'paper_risk_usd': _fmt(rule['paper_risk_usd']),
         'flat_unit': _fmt(rule['flat_unit']),
         'close_window_minutes_before_tip': rule['close_window_minutes_before_tip'],
         'rule_sha256': rule['sha256'],

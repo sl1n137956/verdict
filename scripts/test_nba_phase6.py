@@ -105,9 +105,10 @@ class RuleFrozen(unittest.TestCase):
     def test_file_is_version_v1_and_returns_do_not_change_it(self):
         before = RULE_PATH.read_bytes()
         raw = json.loads(before)
-        self.assertEqual(raw['backtest_rule_version'], 'nba_moneyline_backtest_v1')
+        self.assertEqual(raw['backtest_rule_version'], 'nba_moneyline_backtest_v2')
         self.assertEqual(raw['buffer'], '0.02')
-        self.assertEqual(raw['stake_contracts'], '100')
+        self.assertEqual(raw['paper_risk_usd'], '100')
+        self.assertEqual(raw['v1_scored_picks'], 0)
         self.assertEqual(raw['close_window_minutes_before_tip'], 30)
         self.assertEqual(raw['flat_unit'], '1')
         self.assertIs(raw['places_bet'], False)
@@ -209,10 +210,14 @@ class LedgerRules(unittest.TestCase):
         self.assertEqual(pick['execution'], 'simulated')
         self.assertEqual(pick['side'], 'home')
         self.assertEqual(pick['venue'], 'kalshi')
-        self.assertEqual(pick['backtest_rule_version'], 'nba_moneyline_backtest_v1')
+        self.assertEqual(pick['backtest_rule_version'], 'nba_moneyline_backtest_v2')
         self.assertEqual(pick['buffer'], '0.02')
-        self.assertEqual(pick['stake_contracts'], '100')
+        self.assertEqual(pick['paper_risk_usd'], '100')
+        self.assertEqual(pick['fill'], 'simulated')
         self.assertEqual(pick['result'], 'win')
+        self.assertLessEqual(Decimal(pick['cash_usd']), Decimal('100'))
+        self.assertEqual(Decimal(pick['net_usd']), Decimal(pick['win_usd']))
+        self.assertEqual(Decimal(pick['net_per_unit']), Decimal(pick['win_units']))
         self.assertIsNone(pick['clv_per_unit'])
         self.assertEqual(pick['clv_reason'], 'close_missing')
         table = backtest.roi_table(built['ledger'])
@@ -336,10 +341,12 @@ class LedgerRules(unittest.TestCase):
         pick = next(item for item in built['ledger'] if item['game_id'] == 'pick')
         self.assertEqual(pick['action'], 'pick')
         self.assertEqual(pick['result'], 'loss')
-        self.assertEqual(pick['net_per_unit'], Decimal('-1'))
+        self.assertEqual(Decimal(pick['net_usd']), -Decimal(pick['loss_usd']))
+        self.assertEqual(Decimal(pick['net_per_unit']), -Decimal(pick['loss_units']))
         self.assertNotEqual(Decimal(pick['break_even']), Decimal('0.62'))
-        profit, loss = backtest.unit_terms(Decimal(pick['break_even']))
-        expected, _reason = backtest.closing_value(Decimal('0.62'), Decimal('0.38'), profit, loss)
+        expected, _reason = backtest.closing_value(
+            Decimal('0.62'), Decimal('0.38'), Decimal(pick['win_units']), Decimal(pick['loss_units']),
+        )
         self.assertEqual(pick['clv_per_unit'], expected)
         self.assertIn(pick['game_id'], {row['game_id'] for row in built['ledger'] if row['result'] == 'loss'})
         table = backtest.roi_table(built['ledger'])
@@ -369,7 +376,7 @@ class LedgerRules(unittest.TestCase):
         quotes.append(kalshi(captured, start, 'home', game_id='pick'))
         forecasts.append(forecast(captured, 'pick', '0.80'))
         built = backtest.build_ledger(games, quotes, forecasts, None, None, rule)
-        relabeled = backtest.relabel(built['ledger'], 'nba_moneyline_backtest_v2')
+        relabeled = backtest.relabel(built['ledger'], 'nba_moneyline_backtest_v3')
         self.assertTrue(all(row['role'] == 'research' for row in relabeled))
         self.assertTrue(all(row['counts_in_review'] is False for row in relabeled))
         self.assertEqual(backtest.roi_table(relabeled)['picks'], 0)
@@ -378,11 +385,11 @@ class LedgerRules(unittest.TestCase):
         quotes.append(kalshi(later - timedelta(hours=3), later, 'home', game_id='after'))
         forecasts.append(forecast(later - timedelta(hours=3), 'after', '0.80'))
         newer = copy.deepcopy(rule)
-        newer['backtest_rule_version'] = 'nba_moneyline_backtest_v2'
+        newer['backtest_rule_version'] = 'nba_moneyline_backtest_v3'
         newer['effective'] = at(2026, 4, 1, 0)
         rescored = backtest.build_ledger(games, quotes, forecasts, None, None, newer)
         self.assertEqual([row['game_id'] for row in rescored['ledger']], ['after'])
-        self.assertEqual(rescored['ledger'][0]['backtest_rule_version'], 'nba_moneyline_backtest_v2')
+        self.assertEqual(rescored['ledger'][0]['backtest_rule_version'], 'nba_moneyline_backtest_v3')
 
 
 class CloseWindow(unittest.TestCase):
@@ -501,6 +508,118 @@ class UncertaintyAndReview(unittest.TestCase):
             self.assertFalse(result['live_recommendation'])
             self.assertIn(backtest.NOT_LIVE, result['text'])
             self.assertNotIn('place a live', result['text'])
+
+
+class CashRiskAndEntry(unittest.TestCase):
+    def test_actual_tip_earlier_keeps_the_decision_and_drops_the_pick(self):
+        rule = loose_rule()
+        games, quotes, forecasts = LedgerRules()._train()
+        scheduled = at(2026, 3, 2, 2, 0)
+        actual = scheduled - timedelta(minutes=90)
+        captured = scheduled - timedelta(minutes=70)
+        self.assertGreater(captured, actual - timedelta(minutes=60))
+        self.assertLessEqual(captured, scheduled - timedelta(minutes=60))
+        games.append(game(
+            'early', scheduled, 120, 100, available=scheduled + timedelta(hours=4),
+            actual_tip_utc=actual,
+        ))
+        quotes.append(kalshi(captured, scheduled, 'home', game_id='early'))
+        forecasts.append(forecast(captured, 'early', '0.80'))
+        built = backtest.build_ledger(games, quotes, forecasts, None, None, rule)
+        row = next(item for item in built['ledger'] if item['game_id'] == 'early')
+        self.assertEqual(row['decision_time_utc'], stamp(captured))
+        self.assertEqual(row['entry_status'], 'ineligible_actual_tip_earlier')
+        self.assertIn('ineligible_actual_tip_earlier', row['reasons'])
+        self.assertEqual(row['action'], 'pass')
+        self.assertIsNone(row['clv_per_unit'])
+        self.assertNotIn('early', {item['game_id'] for item in built['ledger'] if item['action'] == 'pick'})
+        table = backtest.roi_table(built['ledger'])
+        self.assertNotIn('early', {
+            item['game_id'] for item in built['ledger']
+            if item['action'] == 'pick' and item['result'] in {'win', 'loss', 'push'}
+        })
+        self.assertEqual(table['picks'], sum(1 for item in built['ledger'] if item['action'] == 'pick' and item['result'] in {'win', 'loss', 'push'}))
+
+    def test_cash_risk_walks_two_levels_and_rejects_a_short_book(self):
+        risk = Decimal('100')
+        deep = {
+            'best_ask': '0.40',
+            'ask_levels': [['0.40', '100'], ['0.50', '200']],
+            'fee_schedule': {'fee_type': 'quadratic_with_maker_fees', 'fee_multiplier': 1},
+            'ot_check': 'explicit',
+            'settlement': {'ot_included': True, 'postponement': 'void if the game is postponed'},
+        }
+        sized = backtest.contracts_for_cash('kalshi', deep, risk)
+        self.assertTrue(sized['ok'])
+        self.assertEqual(sized['contracts'], 212)
+        self.assertEqual(sized['levels_used'], [(Decimal('0.40'), Decimal(100)), (Decimal('0.50'), Decimal(112))])
+        self.assertEqual(sized['fee'], Decimal('1.68') + Decimal('1.96'))
+        self.assertEqual(sized['cash'], Decimal('99.64'))
+        grade = backtest._exchange_grade('kalshi', deep, risk)
+        self.assertFalse(grade['ungraded'])
+        self.assertEqual(grade['fill'], 'simulated')
+        self.assertEqual(grade['loss_usd'], Decimal('99.64'))
+        self.assertEqual(grade['loss_units'], Decimal('99.64') / risk)
+        self.assertEqual(grade['win_usd'], Decimal(212) - Decimal('99.64'))
+
+        short = {
+            'best_ask': '0.40',
+            'ask_levels': [['0.40', '100'], ['0.50', '100']],
+            'fee_schedule': {'fee_type': 'quadratic_with_maker_fees', 'fee_multiplier': 1},
+        }
+        blocked = backtest.contracts_for_cash('kalshi', short, risk)
+        self.assertFalse(blocked['ok'])
+        self.assertEqual(blocked['reason'], 'missing_or_insufficient_depth')
+        self.assertEqual(blocked['contracts'], 200)
+        self.assertEqual(blocked['cash'], Decimal('93.43'))
+
+    def test_the_same_cash_risk_buys_different_contract_counts(self):
+        risk = Decimal('100')
+
+        def book(price):
+            return {
+                'best_ask': price,
+                'ask_size': '5000',
+                'fee_schedule': {'fee_type': 'quadratic_with_maker_fees', 'fee_multiplier': 1},
+                'ot_check': 'explicit',
+                'settlement': {'ot_included': True, 'postponement': 'void if the game is postponed'},
+            }
+
+        cheap = backtest._exchange_grade('kalshi', book('0.30'), risk)
+        rich = backtest._exchange_grade('kalshi', book('0.60'), risk)
+        self.assertFalse(cheap['ungraded'])
+        self.assertFalse(rich['ungraded'])
+        self.assertGreater(cheap['contracts'], rich['contracts'])
+        self.assertLessEqual(cheap['cash_usd'], risk)
+        self.assertLessEqual(rich['cash_usd'], risk)
+        self.assertEqual(cheap['loss_usd'], cheap['cash_usd'])
+        self.assertEqual(rich['loss_usd'], rich['cash_usd'])
+        self.assertEqual(cheap['loss_units'], cheap['cash_usd'] / risk)
+        self.assertEqual(rich['loss_units'], rich['cash_usd'] / risk)
+
+    def test_draftkings_limit_is_compared_with_the_cash_risk(self):
+        risk = Decimal('100')
+        below, below_status = backtest.draftkings_limit({'ask_size': '50'})
+        above, above_status = backtest.draftkings_limit({'ask_size': '250'})
+        unknown, unknown_status = backtest.draftkings_limit({'raw_price': -110})
+        self.assertEqual(backtest.limit_against_risk(below, below_status, risk), 'below')
+        self.assertEqual(backtest.limit_against_risk(above, above_status, risk), 'above_or_equal')
+        self.assertEqual(backtest.limit_against_risk(unknown, unknown_status, risk), 'unknown')
+        quote = {
+            'implied_prob': '0.55',
+            'raw_price': -122,
+            'ot_check': 'explicit',
+            'settlement': {'ot_included': True, 'postponement': 'void if the game is postponed'},
+        }
+        small = dict(quote, ask_size='50')
+        large = dict(quote, ask_size='250')
+        self.assertTrue(backtest._draftkings_grade(small, risk)['ungraded'])
+        accepted = backtest._draftkings_grade(large, risk)
+        self.assertFalse(accepted['ungraded'])
+        self.assertEqual(accepted['fill'], 'simulated')
+        self.assertEqual(accepted['cash_usd'], risk)
+        self.assertEqual(accepted['loss_usd'], risk)
+        self.assertEqual(accepted['loss_units'], Decimal(1))
 
 
 if __name__ == '__main__':
