@@ -38,15 +38,7 @@ jobs:
         run: node scripts/compare-models.mjs forward data/model-comparison.json
       - name: Save ledger
         if: always()
-        run: |
-          git add data/model-comparison.json
-          if git diff --cached --quiet; then
-            echo "Ledger unchanged."
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record model comparison'
-          git pull --rebase origin main
-          git push origin HEAD:main
+        run: bash scripts/publish_git_changes.sh main "Record model comparison" "Ledger unchanged." data/model-comparison.json
 
   # The Cloudflare scheduler dispatches this same workflow at :07 and :37.
   # The cron above is the fallback. Odds history is committed to odds-history, not main.
@@ -94,10 +86,4 @@ jobs:
             args+=(--history "$HISTORY_TS")
           fi
           python scripts/collect_odds.py "${args[@]}"
-          git -C "$STAGE" add odds
-          if git -C "$STAGE" diff --cached --quiet; then
-            echo "Odds history unchanged."
-            exit 0
-          fi
-          git -C "$STAGE" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record NBA odds snapshot and live Elo forecasts"
-          git -C "$STAGE" push origin HEAD:odds-history
+          bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA odds snapshot and live Elo forecasts" "Odds history unchanged." odds

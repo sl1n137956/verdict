@@ -42,12 +42,4 @@ jobs:
           # flipped final and drops anything dated after the run.
           python scripts/build_nba_features.py "${args[@]}"
       - name: Save feature tables
-        run: |
-          git add data/nba
-          if git diff --cached --quiet; then
-            echo "NBA features unchanged."
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Rebuild NBA pregame features"
-          git pull --rebase origin main
-          git push origin HEAD:main
+        run: bash scripts/publish_git_changes.sh main "Rebuild NBA pregame features" "NBA features unchanged." data/nba

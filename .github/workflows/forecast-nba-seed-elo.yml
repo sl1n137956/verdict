@@ -43,10 +43,4 @@ jobs:
           git fetch --depth=1 origin odds-history
           git worktree add --detach "$STAGE" FETCH_HEAD
           python scripts/forecast_nba_seed_elo.py --history-dir "$STAGE"
-          git -C "$STAGE" add odds/nba/forecasts
-          if git -C "$STAGE" diff --cached --quiet; then
-            echo "Forecasts unchanged."
-            exit 0
-          fi
-          git -C "$STAGE" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record NBA seed Elo forecasts"
-          git -C "$STAGE" push origin HEAD:odds-history
+          bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA seed Elo forecasts" "Forecasts unchanged." odds/nba/forecasts
