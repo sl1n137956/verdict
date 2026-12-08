@@ -237,6 +237,32 @@ python scripts/nba_phase8_report.py --history-dir /path/to/odds-history --run-id
 python scripts/test_nba_phase8.py
 ```
 
+## Phase 9 monitor
+
+This is a paper monitor. It does not place a bet, recommend a live bet, retrain a model, or change the frozen rule. A missing fee, price, score, or time stays missing.
+
+Each phase 8 snapshot is checked before new paper decisions are locked. The quote snapshot id and the forecast snapshot id have to be the same id. A forecast used for that snapshot has to be captured at least 60 minutes before tip. There is one locked decision per game per rule version. The locked line is compared, byte for byte, with the copy saved when it was first locked. A forecast that records information from after its own capture time is rejected. The last successful feature build still has to be inside the existing 30-hour limit.
+
+If one of those checks fails, the monitor writes `odds/nba/paper-reports/monitor/state.json` with the pause, the reason, the run id, and the snapshot time. New paper decisions and new locks stop. Locks that were already written stay as they are. A locked entry is still graded after a verified result is on file. A duplicate lock, a lock that changed after it was locked, future information in a forecast, or a venue fee or settlement config that does not match the saved fingerprint pauses immediately. Each venue's fee and settlement config is fingerprinted in `venue-config.json`. The first saved shape is the baseline. A new shape is not trusted. Clearing the cause does not resume the monitor. Resume also takes a replay, which marks each affected lock trusted or unverifiable.
+
+Once a day the coverage report counts, for DraftKings, Kalshi, and Polymarket US, missing fees, missing depth or limits, missing settlement rules, and missing eligible closing quotes. Each side keeps the reason it passed or could not be graded. A side or a venue with a missing field is blocked. If that day's usable sides fall below half the recent days, or the blocked share jumps, the report says: investigate data before reading a quiet slate as a model signal.
+
+Once a week the scorecard reports log loss, Brier, and the calibration bands on the same verified games, including sides that were eligible passes. It also reports fee-adjusted closing value, closing coverage, net units, ROI as net profit divided by cash risked, and max drawdown, separately by venue. A settled pick with no close stays in the ROI and counts as closing-value missing. Rolling windows say whether the recent weeks got worse, and whether that looks like the forecast, the fill, or missing data. The closing-value range is a resample of whole weeks.
+
+The review floor is 200 settled paper picks with a usable close, across 20 NBA weeks. Reaching it earns a review. It does not make the rule live. The rule is retired from selection only when the weekly closing-value range is entirely below zero and closing coverage is adequate. Adequate is frozen at 0.80, four settled picks out of five with a usable close. A range that contains zero is inconclusive. A positive ROI with weak closing value is not sufficient. Going live is never automatic. A person has to decide that separately.
+
+Once a month a challenger report can compare a saved challenger, under that challenger's own version id, with the frozen model and the market. Only games after the challenger's training cutoff are used. Nothing in this report fits a new model, and nothing swaps the frozen model.
+
+The daily, weekly, and monthly reports run on a schedule and can be started by hand. They commit with `scripts/publish_git_changes.sh` and do not force-push. The per-snapshot gate runs inside the phase 8 report job.
+
+```sh
+python scripts/nba_phase9_monitor.py --gate --history-dir /path/to/odds-history --run-id 48036427386.1
+python scripts/nba_phase9_monitor.py --daily --history-dir /path/to/odds-history
+python scripts/nba_phase9_monitor.py --weekly --history-dir /path/to/odds-history
+python scripts/nba_phase9_monitor.py --monthly --history-dir /path/to/odds-history
+python scripts/test_nba_phase9.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.

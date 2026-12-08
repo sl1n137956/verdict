@@ -33,4 +33,5 @@ jobs:
           python scripts/test_nba_phase6.py
           python scripts/test_nba_phase7.py
           python scripts/test_nba_phase8.py
+          python scripts/test_nba_phase9.py
           bash scripts/test_publish_git_changes.sh

@@ -1293,18 +1293,59 @@ def _same_settlement(left: dict, right: dict) -> bool:
     return all(left.get(field) == right.get(field) for field in fields)
 
 
+def monitor_state_path(history: Path) -> Path:
+    return report_dir(history) / 'monitor' / 'state.json'
+
+
+def decisions_allowed(history: Path) -> bool:
+    """False when the phase 9 monitor has paused new paper decisions.
+
+    No state file means the monitor has not paused anything. A state file
+    that is missing a boolean `paused` field also stops new decisions.
+    Previous lock lines stay on disk either way.
+    """
+    path = monitor_state_path(history)
+    if not path.is_file():
+        return True
+    document = _load_json(path)
+    if not isinstance(document, dict) or not isinstance(document.get('paused'), bool):
+        return False
+    return document['paused'] is False
+
+
+def _verified_result(game: dict | None) -> bool:
+    """A result is verified when the score and the first-seen time are both saved."""
+    if not isinstance(game, dict):
+        return False
+    if game.get('result_available_utc') in (None, ''):
+        return False
+    if game.get('home_score') is None or game.get('away_score') is None:
+        return False
+    return True
+
+
 def sync_decisions(path: Path, *, run_id: str, capture, rule_version: str, minutes: int,
-                   table_rows: list[dict], games: list[dict], quotes: list[dict], backtest_rule: dict) -> dict:
+                   table_rows: list[dict], games: list[dict], quotes: list[dict], backtest_rule: dict,
+                   allow_new_decisions: bool = True) -> dict:
     """Append provisional, lock, and settlement records. Existing lines stay put.
 
     A retry of `run_id` appends nothing. A later run may append a settlement
-    for a locked entry and does not rewrite that entry.
+    for a locked entry and does not rewrite that entry. When
+    `allow_new_decisions` is false, no new provisional row and no new lock is
+    written. Settlements for locks that already exist are still appended once
+    the result is verified.
     """
     path = Path(path)
     existing_bytes = path.read_bytes() if path.exists() else b''
     lines = _read_jsonl(path) if path.exists() else []
+    blocked = not allow_new_decisions
     if _run_already_wrote(lines, run_id):
-        return {'appended': False, 'lines': lines, 'bytes': existing_bytes}
+        return {
+            'appended': False,
+            'lines': lines,
+            'bytes': existing_bytes,
+            'new_decisions_blocked': blocked,
+        }
     by_game_rows = defaultdict(list)
     for row in table_rows:
         if row.get('game_id'):
@@ -1333,6 +1374,54 @@ def sync_decisions(path: Path, *, run_id: str, capture, rule_version: str, minut
         if prepared is not None:
             quote_groups[matched['game_id']].append(prepared)
     working = list(lines)
+    if allow_new_decisions:
+        _append_provisional_and_locks(
+            working, new_records, seen_games, by_game_rows, games_by_id,
+            rule_version, run_id, capture, capture_text, minutes,
+        )
+    for row in list(working):
+        if row.get('record') != 'paper_decision_lock':
+            continue
+        if row.get('paper_rule_version') != rule_version:
+            continue
+        game = games_by_id.get(row.get('game_id'))
+        if not allow_new_decisions and not _verified_result(game):
+            continue
+        settlement = _settlement_for_lock(
+            row, game, quote_groups.get(row.get('game_id'), []), backtest_rule, run_id,
+        )
+        if settlement is None:
+            continue
+        prior = [
+            item for item in working
+            if item.get('record') == 'paper_settlement' and item.get('decision_key') == row.get('decision_key')
+        ]
+        if any(_same_settlement(item, settlement) for item in prior):
+            continue
+        new_records.append(settlement)
+        working.append(settlement)
+    if not new_records:
+        return {
+            'appended': False,
+            'lines': lines,
+            'bytes': existing_bytes,
+            'new_decisions_blocked': blocked,
+        }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a', encoding='utf-8') as handle:
+        for record in new_records:
+            handle.write(_dump(record))
+    return {
+        'appended': True,
+        'lines': _read_jsonl(path),
+        'bytes': path.read_bytes(),
+        'new_decisions_blocked': blocked,
+    }
+
+
+def _append_provisional_and_locks(working, new_records, seen_games, by_game_rows, games_by_id,
+                                  rule_version, run_id, capture, capture_text, minutes) -> None:
+    """Append a provisional row, or the one lock, for games that are not locked yet."""
     for game_id in sorted(seen_games):
         key = _decision_key(rule_version, game_id)
         game = games_by_id.get(game_id)
@@ -1364,32 +1453,6 @@ def sync_decisions(path: Path, *, run_id: str, capture, rule_version: str, minut
                 record = _lock_record(latest, run_id)
                 new_records.append(record)
                 working.append(record)
-    for row in list(working):
-        if row.get('record') != 'paper_decision_lock':
-            continue
-        if row.get('paper_rule_version') != rule_version:
-            continue
-        game = games_by_id.get(row.get('game_id'))
-        settlement = _settlement_for_lock(
-            row, game, quote_groups.get(row.get('game_id'), []), backtest_rule, run_id,
-        )
-        if settlement is None:
-            continue
-        prior = [
-            item for item in working
-            if item.get('record') == 'paper_settlement' and item.get('decision_key') == row.get('decision_key')
-        ]
-        if any(_same_settlement(item, settlement) for item in prior):
-            continue
-        new_records.append(settlement)
-        working.append(settlement)
-    if not new_records:
-        return {'appended': False, 'lines': lines, 'bytes': existing_bytes}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open('a', encoding='utf-8') as handle:
-        for record in new_records:
-            handle.write(_dump(record))
-    return {'appended': True, 'lines': _read_jsonl(path), 'bytes': path.read_bytes()}
 
 
 def annotate_lock_status(rows: list[dict], lines: list[dict], rule_version: str, run_id: str, capture, minutes: int) -> None:
@@ -1434,6 +1497,13 @@ def render_table(report: dict) -> str:
         'Forecasts join only on that exact run_id. A row with no run_id is ungradable and is not backfilled. '
         'A quote inside 60 minutes of tip is ineligible.',
         f"live_recommendation: false. places_bet: false. sizing active: false. auto_promote: false.",
+    ]
+    if report.get('monitor_paused'):
+        lines.append(
+            'The monitor is paused. New paper decisions and locks are stopped. '
+            'Previous locks stay. A locked entry is graded only after its result is verified.'
+        )
+    lines += [
         f"Suggested stake is {FLAT_STAKE}. The sizing shadow is inactive and is not the stake.",
         f"Paper rule {report['paper_rule_version']}. Buffer {report['buffer']}. "
         f"Cutoff {report['decision_minutes_before_tip']} minutes.",
@@ -1703,6 +1773,7 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
     zero_candidates = explain_zero_candidates(table['rows'])
     directory = report_dir(history)
     decision_path = directory / DECISIONS_NAME
+    allow_new = decisions_allowed(history)
     sync_decisions(
         decision_path,
         run_id=run_id,
@@ -1713,6 +1784,7 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
         games=games,
         quotes=quotes,
         backtest_rule=backtest_rule,
+        allow_new_decisions=allow_new,
     )
     decision_lines = _read_jsonl(decision_path) if decision_path.exists() else []
     annotate_lock_status(
@@ -1778,6 +1850,9 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
         'clv': summary['clv'],
         'calibration': summary['calibration'],
     }
+    if not allow_new:
+        report['monitor_paused'] = True
+        report['new_paper_decisions'] = 'stopped'
     text = render_table(report)
     report_path = directory / f'{run_id}.json'
     text_path = directory / f'{run_id}.txt'
