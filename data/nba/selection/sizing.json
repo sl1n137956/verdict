@@ -1,0 +1,14 @@
+{
+  "sizing_rule_version": "nba_live_trial_sizing_v2",
+  "active": false,
+  "places_bet": false,
+  "module_role": "inactive_shadow",
+  "bankroll": "10000",
+  "bankroll_note": "Placeholder config input only. It is not shown as dollars and it is not estimated from results.",
+  "flat_unit_fraction_of_bankroll": "0.0025",
+  "kelly_fraction": "0.25",
+  "pass_if_kelly_below_unit": true,
+  "daily_loss_cap_units": "3",
+  "display": "fraction_of_bankroll_and_units",
+  "note": "Inactive shadow sizing, version v2. The shadow is a fraction of bankroll and a count of units. The placeholder bankroll is not a dollar stake. Nothing here places a bet or changes the singles cash risk."
+}

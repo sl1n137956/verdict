@@ -141,6 +141,73 @@ The verified command scores the 24-hour seed against logistic regression on game
 
 The DraftKings report keeps a game only when both moneyline sides were captured at least 60 minutes before tip. The vig is removed from those two prices. A small sample cannot show a pricing edge.
 
+## Paper check
+
+This check does not place a bet and does not promise a profit. It compares a saved forecast with the price that was on the board before tip, then writes a paper log.
+
+The rule is frozen in `data/nba/paper/rule.json` (`nba_moneyline_paper_v3`). Versions v1 and v2 scored zero picks, so no earlier result is relabeled. The buffer is still 2 percentage points. The stake is 100 contracts. The check reads that file and does not change it. A paper candidate is written only when the low end of the model's probability range is at least 2 percentage points above the venue's break-even, after fees, at that stake. The log is `data/nba/paper/paper_picks.jsonl`. Every row carries the rule version, the buffer, and the stake.
+
+A snapshot is the collector's recorded `run_id`. Live Elo forecasts store that id from `GITHUB_RUN_ID`. Quote rows do not. The collector's `QUOTE_KEYS` and `blank_quote` never set `run_id`. This check does not invent one from the clock, a file name, or a commit. A saved quote with no `run_id` is ungradable, and the missing field is `run_id`. A quote is used only when its `run_id` is the selected run (`quote_source` is `selected_snapshot_only`). An older run is not carried forward, even when the two captures are less than a minute apart. A final counts toward a decision's calibration, or toward the blend weight for a week, only when `result_available_utc` is already before that decision or that week's opening decision.
+
+Each game is judged once. The decision is the latest recorded `run_id` that is still at least 60 minutes before the listed tip. A quote or a forecast captured after that time is not used. The last quote before tip is stored as a closing price so a later look can see the move. It is not part of the decision. Extra snapshots of the same game do not add extra scored games.
+
+DraftKings needs both moneyline sides from the same recorded `run_id`. Each American price becomes a probability, and each side is divided by the sum. That no-vig number is a benchmark. The payout is the posted American price, and no extra fee is added. The saved DraftKings rows have no size and no settlement text, so a paper bet there stays ungraded.
+
+Kalshi uses the buy ask. If 100 contracts is more than the best ask's size, the check walks the saved book and uses the size-weighted average price. The saved quotes store the best bid, the best ask, and those sizes. They do not store the rest of the book. A stake that fits at the best ask can be priced. A larger stake cannot. When the saved series says `quadratic` or `quadratic_with_maker_fees`, the taker fee is the July 7, 2026 schedule: round up to the next cent of multiplier × 0.07 × contracts × price × (1 − price). Buying the ask takes liquidity, so the maker rate is not used. Sources: [Kalshi fee schedule](https://kalshi.com/docs/kalshi-fee-schedule.pdf) and the [series fee_type field](https://docs.kalshi.com/api-reference/market/get-series). The saved rows mark overtime as `series`, which is not an explicit rule, and they do not say what happens if the game is postponed. Those rows stay ungraded.
+
+Polymarket US uses the same ask and the same book walk. The standard fee is coefficient × contracts × price × (1 − price), rounded to the nearest cent. Source: [Polymarket US fees](https://docs.polymarket.us/fees.md). That schedule sets the coefficient by channel and trailing volume. API trades use 0.0695, with a rebate from November 21, 2026. The saved quote stores a coefficient and does not store the channel or the tier, so the fee is unknown and the row stays ungraded. Overtime is marked explicit. Postponement handling is not in the saved quote, so the row stays ungraded for that too. Polymarket outside the US is not used.
+
+Bands are wide. Each band shows the games, the average forecast, the share that won, and a Wilson range. A band with fewer than 30 games is marked insufficient. Pick-engine Elo, the 24-hour seed, and logistic regression are scored on the same verified games. Page Elo has its own count. The DraftKings no-vig price has its own count, and only where both sides were saved from one snapshot. A correction is fit only on earlier verified games and applied to later ones. Until there are 200 earlier verified games, there is not enough evidence to learn a correction, and the reported probabilities stay the raw model outputs.
+
+The blend is a weighted average of the pick-engine forecast and the DraftKings no-vig price. The weight is chosen on earlier weeks, frozen, and then used on the next week. Market-only stays in the comparison. If the blend does not beat the market on later games, the report says the model has not shown added value.
+
+Only verified games are scored. A final counts when this pipeline recorded the time it first saw the result. The 6-hour and 24-hour files use an assumed delay. This check does not score them.
+
+```sh
+python scripts/nba_calibration.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase5.py
+```
+
+The boosted tree is not in this check. The seeds, the live site Elo, and the odds collector are not changed.
+
+## Paper backtest
+
+This is a paper record of what the rule would have done. It does not place a bet, and it does not make a live recommendation.
+
+The rule is frozen in `data/nba/backtest/rule.json` (`nba_moneyline_backtest_v2`). It was written before any return was computed. Version v1 scored zero picks, so no v1 result is relabeled. The buffer is 2 percentage points. Each pick risks 100 dollars, and at most one pick per game. For an exchange, the contract count is the largest whole number whose walked cost plus fees is within that 100 dollars. If the saved book cannot cover that fill, the price is ungradable. DraftKings risks the same 100 dollars at the posted price. A recorded limit is compared with that cash. An unknown limit is not an accepted stake. Wins and losses are reported in dollars and in units of the 100 dollar risk. Every fill is simulated.
+
+Tip time is the earlier of the scheduled tip and a recorded actual tip, when both exist. The captured decision is kept. It counts only when that capture is at least 60 minutes before the earlier tip. If the actual tip makes the captured decision too late, the row is marked `ineligible_actual_tip_earlier` and left out of picks, the return, and closing value. The close is the last DraftKings moneyline snapshot with both sides captured together, from 30 minutes before that tip up to but not including the tip. A quote exactly 30 minutes before tip counts. A quote at tip does not. If that pair is missing, the settled pick stays in the return and is left out of closing value. Every row in `data/nba/backtest/ledger.jsonl` records that version. A later change is a new version, scored only on games after the new version starts. Older rows stay on the old version and are labeled research.
+
+Each game is judged once, from the latest saved snapshot run that is still at least 60 minutes before the scheduled tip. The calibration and the blend weight come only from earlier verified games whose results were already recorded. That freeze stays in place for the rest of the week.
+
+A pick is logged only when the low end of the model range clears the fee-adjusted break-even by 2 percentage points. Among venues with the same overtime treatment and a known postponement rule, the check takes the best after-fee price that can fill the cash risk. The other quotes are kept for comparison. DraftKings needs a recorded size at least as large as the 100 dollar risk. A posted price with no size is an unknown limit, not an accepted stake. Every execution is marked simulated.
+
+Settlement is win, loss, push, or void, using that venue's rules. Fees are in the profit and the loss. A void is left out of the return. A missing close skips the closing-value comparison, and the settled pick still counts in the return.
+
+Closing value is the early test. It uses the last DraftKings two-sided price with the margin removed, in that 30-minute window, on the same side and with the same overtime treatment. Net profit in units of the 100 dollar risk is reported on its own. ROI is total net profit in dollars divided by the cash actually risked, premium plus fees, on settled picks that were not voided. Forecast scores include games that were passed.
+
+The formal review waits for 200 settled picks that have a usable close, across at least 20 different weeks. Until then the report says the review is not reached. The report never turns that into a live recommendation. The 6-hour and 24-hour files use an assumed delay and are not part of this test.
+
+```sh
+python scripts/nba_backtest.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase6.py
+```
+
+## Paper bet selection
+
+Singles stay one flat paper unit of 100 dollars, at most one per game, under the locked 2 percentage point rule. That is the only stake the singles backtest measures. This section does not place a bet, and it does not change the 30-minute close.
+
+For a graded price, net profit on a win is W and net loss on a loss is L, in units of that 100 dollar risk, after fees. Expected value at a probability p is p times W minus (1 minus p) times L. The break-even probability is L divided by W plus L. Every gradable single, whether it is a candidate or a pass, gets EV_low, EV_high, and the break-even. If the depth, the fee, or the settlement rule cannot be checked, the row is ungradable and has no expected value.
+
+A separate, inactive sizer can show a shadow stake. It is off (`nba_live_trial_sizing_v2`). One flat unit in that shadow is 0.25 percent of bankroll, shown as 1 unit. The shadow stake is the smaller of that unit and a quarter of the Kelly fraction at the low end of the range, shown as a fraction of bankroll and as units. The placeholder bankroll in the config is not shown as dollars. If that Kelly cap is below one unit, the shadow row is a pass, reason `kelly_below_unit`. The day's shadow budget is 3 units of potential loss, including bets that are still open. A win does not put that budget back. Anything past the cap is a pass, reason `daily_cap`. None of this sends an order.
+
+Parlays and flex-style tickets are a different paper ledger. A rerun appends tickets and merges them by ticket id, so earlier tickets stay on the ledger. They are not in the singles closing value and they are not in the singles return. A two-leg ticket needs an exact price. Without that price the row is a pass, reason `no_exact_ticket`. The joint chance is P(A) times P(B given A), as a range. If that conditional range is not available, the row is a pass, reason `no_joint_range`. Same-game legs are not treated as independent unless that choice is explicit and labeled. Payout multiples in the tests are hypothetical. They are not a PrizePicks, Underdog, or sportsbook price.
+
+```sh
+python scripts/nba_selection.py --history-dir /path/to/odds-history
+python scripts/test_nba_phase7.py
+```
+
 ## Package for Sites
 
 Build into a separate staging directory, then archive the staged manifest and Worker. The Worker serves the bundled client and reads the OddsLink public board and the public Polymarket sports feeds.

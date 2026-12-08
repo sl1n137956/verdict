@@ -1,0 +1,22 @@
+{
+  "paper_rule_version": "nba_moneyline_paper_v3",
+  "places_bet": false,
+  "buffer": "0.02",
+  "stake_contracts": "100",
+  "decision_minutes_before_tip": 60,
+  "quote_source": "selected_snapshot_only",
+  "snapshot_id_field": "run_id",
+  "bands": [
+    ["0", "0.4"],
+    ["0.4", "0.5"],
+    ["0.5", "0.6"],
+    ["0.6", "1"]
+  ],
+  "min_band_games": 30,
+  "min_games_to_learn_a_correction": 200,
+  "blend_weights": ["0", "0.25", "0.5", "0.75", "1"],
+  "wilson_z": "1.96",
+  "v1_scored_picks": 0,
+  "v2_scored_picks": 0,
+  "note": "nba_moneyline_paper_v3. v1 and v2 scored zero picks, so no earlier result is relabeled. A snapshot is the collector's recorded run_id. A quote or forecast with no run_id is ungradable and is not assigned to a run by the clock. The report reads this file and does not change it."
+}
