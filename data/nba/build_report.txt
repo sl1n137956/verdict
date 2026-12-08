@@ -8,13 +8,13 @@ NBA feature build
   Rating updates skipped for a missing neutral flag: 0.
   Rating updates skipped for a non-positive margin denominator: 0.
   Results that arrived before their own schedule snapshot: 0.
-  Read 34270 quote rows from 4 odds/nba/quotes files. Closing lines were not read.
+  Read 38994 quote rows from 4 odds/nba/quotes files. Closing lines were not read.
   Odds quote files read: 4. Market games: 15.
   Quote venues: draftkings 30, kalshi 30, polymarket_us 30, ballybet 20, bet365 20, betano 20, betmgm 20, bet105 20, 1xbet 20, 888sport 20, shuffle 20, betopenly 20, betonline 20, betrivers 20, bwin 20, caesars 20, bovada 20, betvictor 20, fliff 20, fanduel 20, fanatics 20, cloudbet 20, lowvig 20, paddypower 20, ladbrokes 20, betway 20, unibet 20, skybet 20, sportbet 20, thescore 20, pinnacle 20, rainbet 20, rebet 20, sbobet 20, williamhill 20, thunderpick 20, betr 18, hardrock 18, stake 18, circa 16, betus 16, betfred 14
   polymarket_intl is not in the saved snapshots.
   Quote rows inside 60 minutes: 4314.
-  Newly observed finals this run: 4. Score conflicts with the ledger: 0.
-  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-08T07:27:23Z.
+  Newly observed finals this run: 0. Score conflicts with the ledger: 0.
+  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-08T22:36:14Z.
 
 Finals lacking an observed result_available_utc
   4287 of 4302 finals have no recorded first-seen time.
