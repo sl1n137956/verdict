@@ -10246,12 +10246,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-08",
+      "mode": "forward",
+      "time": "2026-12-08T17:07:47.256Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 218.5,
+          "odds": -113,
+          "sport": "nba",
+          "home": "Memphis Grizzlies",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-09T02:30:00.000Z",
+          "gameId": "nba:memphisgrizzlies-sanantoniospurs:2026-12-09",
+          "recordedAt": "2026-12-08T17:07:47.256Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "be106f6b29852475afc2381168f9d9dbadc58db9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5038,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 218.5,
+          "odds": -107,
+          "sport": "nba",
+          "home": "Memphis Grizzlies",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-09T02:30:00.000Z",
+          "gameId": "nba:memphisgrizzlies-sanantoniospurs:2026-12-09",
+          "recordedAt": "2026-12-08T17:07:47.256Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "be106f6b29852475afc2381168f9d9dbadc58db9",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4962,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-08T16:37:40.707Z",
-  "lastGradingAt": "2026-12-08T16:37:40.799Z",
+  "lastCaptureAt": "2026-12-08T17:07:50.997Z",
+  "lastGradingAt": "2026-12-08T17:07:51.000Z",
   "lastGradingRun": {
-    "at": "2026-12-08T16:37:40.799Z",
+    "at": "2026-12-08T17:07:51.000Z",
     "successful": true,
     "settled": 0
   }
