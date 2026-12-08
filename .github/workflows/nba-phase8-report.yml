@@ -1,0 +1,73 @@
+name: NBA phase 8 paper report
+
+# Runs after Forecast NBA seed Elo has saved the seed rows for one collector
+# snapshot. This job does not collect odds, retrain a model, or place a bet.
+# The snapshot is the collector run that seed job recorded. A newer snapshot
+# already on odds-history is not a substitute. If that snapshot is missing,
+# the job fails and writes nothing.
+on:
+  workflow_run:
+    workflows: ["Forecast NBA seed Elo"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      triggering_run_id:
+        description: 'Exact collector run_id from the snapshot manifest (GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT). The latest snapshot is not used.'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verdict-nba-phase8-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install report dependencies
+        run: pip install -r scripts/requirements-features.txt
+      - name: Write the paper report for the triggering snapshot
+        env:
+          SEED_WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          SEED_WORKFLOW_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          TRIGGERING_RUN_ID: ${{ github.event.inputs.triggering_run_id }}
+        run: |
+          set -euo pipefail
+          SEED_WORKFLOW_RUN_ID="${SEED_WORKFLOW_RUN_ID:-}"
+          SEED_WORKFLOW_RUN_ATTEMPT="${SEED_WORKFLOW_RUN_ATTEMPT:-}"
+          TRIGGERING_RUN_ID="${TRIGGERING_RUN_ID:-}"
+          STAGE="${RUNNER_TEMP}/odds-history"
+          rm -rf "$STAGE"
+          if ! git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then
+            echo "odds-history branch is absent. The triggering snapshot was not found. No paper report was written." >&2
+            exit 1
+          fi
+          # The tip may already be a newer collector run. Fetching it does not
+          # choose the snapshot. The script reads the pointer this seed run
+          # wrote, then the manifest with that collector run_id.
+          git fetch --depth=1 origin odds-history
+          git worktree add --detach "$STAGE" FETCH_HEAD
+          args=(--history-dir "$STAGE")
+          if [[ -n "${SEED_WORKFLOW_RUN_ID}" || -n "${SEED_WORKFLOW_RUN_ATTEMPT}" ]]; then
+            args+=(--seed-workflow-run-id "${SEED_WORKFLOW_RUN_ID}" --seed-workflow-run-attempt "${SEED_WORKFLOW_RUN_ATTEMPT}")
+          elif [[ -n "${TRIGGERING_RUN_ID}" ]]; then
+            args+=(--run-id "${TRIGGERING_RUN_ID}")
+          else
+            echo "No triggering collector run id. Refusing to use the latest snapshot. No paper report was written." >&2
+            exit 1
+          fi
+          python scripts/nba_phase8_report.py "${args[@]}"
+          bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA phase 8 paper report" "Paper report unchanged." odds/nba/paper-reports
