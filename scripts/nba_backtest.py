@@ -770,6 +770,23 @@ def _grade_sides(selection, rule: dict) -> list[dict]:
             quote = (selection['quotes'].get(venue) or {}).get(side)
             limit_value, limit_status = (None, 'not_applicable')
             limit_check = 'not_applicable'
+            if quote is None and (selection.get('missing_run_id') or {}).get((venue, side)):
+                grade = _blank_grade()
+                grade['has_quote'] = True
+                grade['ungraded'] = True
+                grade['ungradable_reasons'] = ['missing_run_id']
+                grade['details'] = ['run_id is missing']
+                graded.append({
+                    'venue': venue,
+                    'side': side,
+                    'quote': None,
+                    'grade': grade,
+                    'ot': None,
+                    'limit': None,
+                    'limit_status': 'unknown' if venue == 'draftkings' else 'not_applicable',
+                    'limit_vs_risk': 'unknown' if venue == 'draftkings' else 'not_applicable',
+                })
+                continue
             if venue == 'draftkings':
                 grade = _draftkings_grade(quote, risk) if quote is not None else paper.grade_quote(venue, None, risk)
                 if quote is None:

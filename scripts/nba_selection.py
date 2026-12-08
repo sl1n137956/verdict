@@ -489,7 +489,7 @@ def render_selection(summary: dict, parlay: dict, sizing: dict) -> str:
         'Pass and candidate counts by reason:',
     ]
     for name in (
-        'model_range_insufficient', 'ungradable_price', 'no_eligible_quote', 'no_eligible_snapshot',
+        'model_range_insufficient', 'ungradable_price', 'missing_run_id', 'no_eligible_quote', 'no_eligible_snapshot',
         'no_pick_engine_forecast', 'failed_edge_check', 'kelly_below_unit', 'daily_cap',
         'no_joint_range', 'no_exact_ticket', 'missing_or_unknown_fees',
         'missing_or_insufficient_depth', 'unknown_or_mismatched_settlement',

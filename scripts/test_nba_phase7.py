@@ -197,6 +197,7 @@ class HandCheckedGame(unittest.TestCase):
             actual_tip_utc=actual,
         ))
         stale = phase6.kalshi(stale_at, scheduled, 'home', price='0.20', game_id='hand')
+        stale['run_id'] = 'run-old'
         stale['ask_levels'] = [['0.20', '500']]
         fresh = phase6.kalshi(decision, scheduled, 'home', price='0.40', game_id='hand')
         fresh['best_ask'] = '0.40'
@@ -252,7 +253,8 @@ class HandCheckedGame(unittest.TestCase):
         self.assertEqual(table['picks'], 1)
         self.assertEqual(table['net_usd'], Decimal('112.36'))
         self.assertEqual(table['net_units'], Decimal('1.1236'))
-        self.assertEqual(table['roi'], Decimal('1.1236'))
+        self.assertEqual(table['cash_risked_usd'], Decimal('99.64'))
+        self.assertEqual(table['roi'], Decimal('112.36') / Decimal('99.64'))
 
         sizing = sel.load_sizing()
         summary = sel.selection_from_ledger(built['ledger'], sizing, rule['buffer'], rule['paper_risk_usd'])
