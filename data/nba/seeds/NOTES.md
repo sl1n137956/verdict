@@ -11,4 +11,4 @@ These games are in the 6-hour seed and not in the frozen 24-hour seed. The local
 - `espn:nba:401909450` — Philadelphia at Atlanta, listed tip 2026-12-05T00:00:00Z. The 6-hour gate is 2026-12-05T06:00:00Z, which is before the freeze. The 24-hour gate is 2026-12-06T00:00:00Z, which is after the freeze.
 - `espn:nba:401909451` — San Antonio at Dallas, listed tip 2026-12-05T02:30:00Z. The 6-hour gate is 2026-12-05T08:30:00Z, before the freeze. The 24-hour gate is 2026-12-06T02:30:00Z, after the freeze.
 
-Both were already final when this pipeline first saved the schedule. The first-seen ledger does not invent a timestamp for a game that was already final, so `result_available_utc` stays blank. The 24-hour seed can never apply them. The 6-hour seed already included them under its assumed lag, and that inclusion is not repeated.
+Both finals were first observed at 3:26 AM PT on Dec 5 (`result_available_utc` 2026-12-05T11:26:02Z), before the freeze, but fell outside the primary seed's 24-hour assumed-availability cutoff. The 24-hour seed can never apply them. The 6-hour seed already included them under its assumed lag, and that inclusion is not repeated.

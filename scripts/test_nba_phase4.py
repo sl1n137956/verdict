@@ -351,6 +351,14 @@ class ComparisonRules(unittest.TestCase):
         text = compare.render_verified(report)
         self.assertIn(seeds.PRIMARY_BASELINE_STATEMENT, text)
         self.assertIn('still a check', text)
+        self.assertIn(
+            'Both finals were first observed at 3:26 AM PT on Dec 5 '
+            '(result_available_utc 2026-12-05T11:26:02Z), before the freeze, but fell outside '
+            "the primary seed's 24-hour assumed-availability cutoff.",
+            text,
+        )
+        self.assertNotIn('have no result_available_utc', text)
+        self.assertNotIn('first-seen ledger existed', text)
 
     def test_inside_60_minutes_is_not_eligible(self):
         forecasts = [
@@ -396,6 +404,14 @@ class ComparisonRules(unittest.TestCase):
         self.assertNotIn('live_elo', text)
         self.assertIn('espn:nba:401909450', text)
         self.assertIn('espn:nba:401909451', text)
+        self.assertIn(
+            'Both finals were first observed at 3:26 AM PT on Dec 5 '
+            '(result_available_utc 2026-12-05T11:26:02Z), before the freeze, but fell outside '
+            "the primary seed's 24-hour assumed-availability cutoff.",
+            text,
+        )
+        self.assertNotIn('have no result_available_utc', text)
+        self.assertNotIn('first-seen ledger existed', text)
 
 
 class ForecastAndDraftKings(unittest.TestCase):

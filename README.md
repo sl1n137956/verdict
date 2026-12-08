@@ -118,7 +118,7 @@ Three rating files were frozen before any verified game is scored. They are not 
 - **new_elo_seed24** is the primary baseline. It replays the research Elo on the 24-hour assumed-lag history. The lag is an assumption, not an observed result time. The file says so.
 - **new_elo_seed6** is a check. It uses the 6-hour assumption. Its included games are its own list. A game already in that list is not applied again if a real timestamp shows up later.
 
-Two Dec 4, 2026 finals are in the 6-hour seed and not in the frozen 24-hour seed: `espn:nba:401909450` (Philadelphia at Atlanta) and `espn:nba:401909451` (San Antonio at Dallas). Both were already final before the first-seen ledger existed, so neither has `result_available_utc`. The 24-hour seed can never apply them. The seed files are not edited to say this. See `data/nba/seeds/NOTES.md`.
+Two Dec 4, 2026 finals are in the 6-hour seed and not in the frozen 24-hour seed: `espn:nba:401909450` (Philadelphia at Atlanta) and `espn:nba:401909451` (San Antonio at Dallas). Both finals were first observed at 3:26 AM PT on Dec 5 (`result_available_utc` 2026-12-05T11:26:02Z), before the freeze, but fell outside the primary seed's 24-hour assumed-availability cutoff. The 24-hour seed can never apply them. The seed files are not edited to say this. See `data/nba/seeds/NOTES.md`.
 - **new_elo_1500** is a check. Every team starts at 1500 and no historical game is included.
 
 A better early score does not promote a check. The 24-hour seed stays the baseline.
