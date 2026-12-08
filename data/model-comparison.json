@@ -10197,12 +10197,61 @@
       "sport": "nfl",
       "quoted": 0,
       "picks": []
+    },
+    {
+      "key": "forward|nba|2026-12-08",
+      "mode": "forward",
+      "time": "2026-12-08T14:07:36.540Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 217.5,
+          "odds": -107,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-09T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-bostonceltics:2026-12-09",
+          "recordedAt": "2026-12-08T14:07:36.540Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f47b1207bb223de9488b10c54c4c7ec7049a6fbc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4973,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 217.5,
+          "odds": -113,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-09T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-bostonceltics:2026-12-09",
+          "recordedAt": "2026-12-08T14:07:36.540Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f47b1207bb223de9488b10c54c4c7ec7049a6fbc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5027,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-08T13:37:41.260Z",
-  "lastGradingAt": "2026-12-08T13:37:41.263Z",
+  "lastCaptureAt": "2026-12-08T14:07:40.127Z",
+  "lastGradingAt": "2026-12-08T14:07:40.131Z",
   "lastGradingRun": {
-    "at": "2026-12-08T13:37:41.263Z",
+    "at": "2026-12-08T14:07:40.131Z",
     "successful": true,
     "settled": 0
   }
