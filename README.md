@@ -222,6 +222,14 @@ The paper bet log records each row. Closing line value uses the backtest's Draft
 
 The venue gap file counts, for DraftKings, Kalshi, and Polymarket US, the rows and sides in that snapshot and how many are missing size or depth, settlement or postponement, and (Polymarket US only) the fee tier. It also records whether that gap blocked grading. Missing fees, sizes, and settlement rules are not filled in.
 
+Quotes and forecasts are copied once at the start of the run. A newer snapshot that lands after that copy is not an input.
+
+When nothing is a candidate, the report counts three reasons, and a side can have more than one: the calibration band is still under 30 verified games, venue data is missing (fee, size or depth, settlement, or `run_id`), or the low end of the range does not clear the fee-adjusted break-even by 2 percentage points.
+
+A paper decision is provisional while the snapshot is still at least 60 minutes before tip, and a later eligible snapshot can replace it. After the cutoff, the latest eligible snapshot is locked. A retry of that same `run_id` does not change the locked entry. A later run may append settlement and closing line value as new lines. It does not rewrite the locked decision. A different paper-rule version has its own lock. The log is `odds/nba/paper-reports/decisions.jsonl`.
+
+The report also prints the last successful Build NBA features run. The time is the run clock recorded in `data/nba/build_report.txt`. The commit is the git commit that last changed that file. The line is marked stale when that recorded run is more than 30 hours before the snapshot.
+
 The seed-forecast job writes `odds/nba/forecasts/triggers/<seed run id>.<attempt>.json` with the collector `run_id`. The workflow "NBA phase 8 paper report" runs after "Forecast NBA seed Elo" and reads that pointer. Reports are committed to `odds-history` under `odds/nba/paper-reports/`, keyed by the collector `run_id`, through `publish_git_changes.sh`.
 
 ```sh

@@ -10,6 +10,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 import collect_odds as odds
 import nba_backtest as backtest
@@ -536,6 +537,275 @@ class MoneyAndGaps(unittest.TestCase):
         self.assertIn('Candidates: 1', result['text'])
 
 
+class ReviewRequirements(unittest.TestCase):
+    def test_a_newer_snapshot_arriving_mid_run_does_not_change_inputs(self):
+        start = at(2027, 4, 2, 0)
+        captured_a = start - timedelta(hours=3)
+        captured_b = start - timedelta(hours=2)
+        sample = game('g-mid', start)
+        quote_a = quote('kalshi', captured_a, start, 'home', RUN_A, price='0.40', game_id='g-mid')
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            write_snapshot(history, captured_a, RUN_A, [slate_for(sample)], [quote_a])
+            odds.append_jsonl_gz(
+                history / 'odds' / 'nba' / 'forecasts' / 'a.jsonl.gz',
+                [forecast(captured_a, 'g-mid', '0.55', RUN_A)],
+            )
+            before = len(paper.load_quotes(history))
+            real_read = phase8.read_saved_inputs
+
+            def read_then_arrive(history_dir, run_id):
+                loaded = real_read(history_dir, run_id)
+                write_snapshot(history_dir, captured_b, RUN_B, [slate_for(sample)], [
+                    quote('kalshi', captured_b, start, 'home', RUN_B, price='0.91', game_id='g-mid'),
+                ])
+                return loaded
+
+            with mock.patch('nba_phase8_report.read_saved_inputs', read_then_arrive):
+                result = phase8.run(history, RUN_A, games=[sample])
+            self.assertGreater(len(paper.load_quotes(history)), before)
+            report = result['report']
+            self.assertEqual(report['snapshot_run_id'], RUN_A)
+            self.assertEqual(report['input_quote_rows'], before)
+            home = side_row(report, 'kalshi', 'home')
+            self.assertLess(Decimal(home['market_probability']), Decimal('0.55'))
+            self.assertNotIn('0.91', json.dumps(home))
+
+    def test_zero_candidates_list_every_reason_and_the_category_counts(self):
+        start = at(2027, 4, 3, 0)
+        captured = start - timedelta(hours=3)
+        sample = game('g-zero', start)
+        thin = quote(
+            'kalshi', captured, start, 'home', RUN_A, size=None, settlement=False,
+            fee=False, price='0.55', game_id='g-zero',
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            write_snapshot(history, captured, RUN_A, [slate_for(sample)], [thin])
+            result = phase8.run(history, RUN_A, games=[sample])
+        report = result['report']
+        self.assertEqual(report['candidate_count'], 0)
+        counts = report['zero_candidates']['counts']
+        self.assertGreater(counts['insufficient_calibration'], 0)
+        self.assertGreater(counts['missing_venue_data'], 0)
+        self.assertEqual(counts['failed_edge_check'], 0)
+        home = side_row(report, 'kalshi', 'home')
+        self.assertEqual(
+            home['reason_categories'],
+            ['insufficient_calibration', 'missing_venue_data'],
+        )
+        self.assertIn('model_range_insufficient', home['main_reasons'])
+        self.assertIn('missing_or_unknown_fees', home['main_reasons'])
+        self.assertIn('missing_or_insufficient_depth', home['main_reasons'])
+        self.assertIn('unknown_or_mismatched_settlement', home['main_reasons'])
+        self.assertIn('insufficient calibration', result['text'])
+        self.assertIn('missing venue data', result['text'])
+        self.assertIn('failed the edge check', result['text'])
+        self.assertIn('Zero candidates', result['text'])
+
+    def test_a_price_that_misses_the_buffer_is_an_edge_failure(self):
+        games = []
+        quotes = []
+        forecasts = []
+        for index in range(30):
+            start = at(2026, 12, 7, 0) + timedelta(days=index)
+            game_id = f'edge-{index}'
+            captured = start - timedelta(hours=3)
+            games.append(game(game_id, start, 110, 100, available=start + timedelta(hours=4)))
+            run_id = f'edge-{index}.1'
+            quotes.append(quote(
+                'draftkings', captured, start, 'home', run_id, size=None, settlement=False,
+                fee=False, price='0.60', implied='0.60', game_id=game_id,
+            ))
+            forecasts.append(forecast(captured, game_id, '0.80', run_id))
+        start = at(2027, 5, 1, 0)
+        captured = start - timedelta(hours=2)
+        sample = game('g-edge', start)
+        games.append(sample)
+        priced = quote('kalshi', captured, start, 'home', RUN_A, price='0.97', game_id='g-edge')
+        quotes.append(priced)
+        forecasts.append(forecast(captured, 'g-edge', '0.80', RUN_A))
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            write_snapshot(history, captured, RUN_A, [slate_for(sample)], [])
+            odds.append_jsonl_gz(history / 'odds' / 'nba' / 'quotes' / 'all.jsonl.gz', quotes)
+            odds.append_jsonl_gz(history / 'odds' / 'nba' / 'forecasts' / 'rows.jsonl.gz', forecasts)
+            result = phase8.run(history, RUN_A, games=games)
+        report = result['report']
+        self.assertEqual(report['candidate_count'], 0)
+        home = side_row(report, 'kalshi', 'home')
+        self.assertEqual(home['reason_categories'], ['failed_edge_check'])
+        self.assertIn('failed_edge_check', home['main_reasons'])
+        self.assertIsNotNone(home['market_probability'])
+        self.assertIsNotNone(home['edge'])
+        self.assertLess(Decimal(home['edge']), Decimal('0.02'))
+        self.assertGreater(report['zero_candidates']['counts']['failed_edge_check'], 0)
+        self.assertIsNone(home['rank'])
+
+    def test_decisions_lock_once_and_later_runs_append_settlement(self):
+        rule_before = PAPER_RULE.read_bytes()
+        tip = at(2027, 6, 1, 0)
+        sample = game('g-lock', tip)
+        captured_a = tip - timedelta(hours=3)
+        captured_b = tip - timedelta(minutes=90)
+        captured_c = tip - timedelta(minutes=20)
+        captured_d = tip + timedelta(hours=3)
+        self.assertTrue(captured_a <= tip - timedelta(minutes=60))
+        self.assertTrue(captured_b <= tip - timedelta(minutes=60))
+        self.assertGreater(captured_c, tip - timedelta(minutes=60))
+        quote_a = quote('kalshi', captured_a, tip, 'home', RUN_A, price='0.40', game_id='g-lock')
+        quote_b = quote('kalshi', captured_b, tip, 'home', RUN_B, price='0.42', game_id='g-lock')
+        quote_c = quote('kalshi', captured_c, tip, 'home', '48036427388.1', price='0.70', game_id='g-lock')
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            write_snapshot(history, captured_a, RUN_A, [slate_for(sample)], [quote_a])
+            phase8.run(history, RUN_A, games=[sample])
+            decisions = history / 'odds' / 'nba' / 'paper-reports' / 'decisions.jsonl'
+            after_a = decisions.read_bytes()
+            report_a = (history / 'odds' / 'nba' / 'paper-reports' / f'{RUN_A}.json').read_bytes()
+            self.assertIn(b'"status":"provisional"', after_a)
+            self.assertIn(f'"{RUN_A}"'.encode(), after_a)
+            home = side_row(json.loads(report_a), 'kalshi', 'home')
+            self.assertEqual(home['lock_status'], 'provisional')
+
+            write_snapshot(history, captured_b, RUN_B, [slate_for(sample)], [quote_b])
+            phase8.run(history, RUN_B, games=[sample])
+            after_b = decisions.read_bytes()
+            self.assertTrue(after_b.startswith(after_a))
+            self.assertEqual((history / 'odds' / 'nba' / 'paper-reports' / f'{RUN_A}.json').read_bytes(), report_a)
+            active = [
+                json.loads(line) for line in after_b.decode().splitlines()
+                if '"status":"provisional"' in line
+            ]
+            self.assertEqual(active[-1]['snapshot_run_id'], RUN_B)
+
+            write_snapshot(history, captured_c, '48036427388.1', [slate_for(sample)], [quote_c])
+            phase8.run(history, '48036427388.1', games=[sample])
+            after_lock = decisions.read_bytes()
+            self.assertTrue(after_lock.startswith(after_b))
+            locks = [
+                json.loads(line) for line in after_lock.decode().splitlines()
+                if '"record":"paper_decision_lock"' in line
+            ]
+            self.assertEqual(len(locks), 1)
+            self.assertEqual(locks[0]['snapshot_run_id'], RUN_B)
+            self.assertEqual(locks[0]['status'], 'locked')
+            self.assertNotEqual(locks[0]['snapshot_run_id'], '48036427388.1')
+            lock_line = [line for line in after_lock.splitlines() if b'"record":"paper_decision_lock"' in line][0]
+
+            phase8.run(history, '48036427388.1', games=[sample])
+            self.assertEqual(decisions.read_bytes(), after_lock)
+            self.assertEqual(
+                [line for line in decisions.read_bytes().splitlines() if b'"record":"paper_decision_lock"' in line][0],
+                lock_line,
+            )
+
+            settled = game('g-lock', tip, 110, 100, available=tip + timedelta(hours=4))
+            close_at = tip - timedelta(minutes=15)
+            close_quotes = [
+                quote('draftkings', close_at, tip, 'home', 'close.1', price='0.48', implied='0.48', game_id='g-lock', size='1000'),
+                quote('draftkings', close_at, tip, 'away', 'close.1', price='0.56', implied='0.56', game_id='g-lock', size='1000'),
+            ]
+            pick = {
+                'record': 'paper_bet', 'paper_pick': True, 'action': 'pick', 'candidate': True,
+                'venue': 'kalshi', 'side': 'home', 'game_id': 'g-lock', 'source': 'snapshot',
+                'break_even': '0.40', 'cash_usd': '93.43', 'win_usd': '10', 'loss_usd': '93.43',
+                'win_units': '0.107030', 'loss_units': '1', 'ot': 'ot_included',
+                'bet': 'Detroit Pistons moneyline', 'platform': 'Kalshi', 'places_bet': False,
+                'live_recommendation': False, 'main_reasons': [], 'run_id': 'picked.1',
+            }
+            rule = backtest.load_rule(BACKTEST_RULE)
+            before_v9 = decisions.read_bytes()
+            phase8.sync_decisions(
+                decisions,
+                run_id='v9-prov.1',
+                capture=captured_a,
+                rule_version='nba_moneyline_paper_v9',
+                minutes=60,
+                table_rows=[pick],
+                games=[sample],
+                quotes=[],
+                backtest_rule=rule,
+            )
+            after_v9_provisional = decisions.read_bytes()
+            self.assertTrue(after_v9_provisional.startswith(before_v9))
+            self.assertEqual(
+                [line for line in after_v9_provisional.splitlines() if line == lock_line],
+                [lock_line],
+            )
+            phase8.sync_decisions(
+                decisions,
+                run_id='v9-lock.1',
+                capture=captured_d,
+                rule_version='nba_moneyline_paper_v9',
+                minutes=60,
+                table_rows=[],
+                games=[settled],
+                quotes=close_quotes,
+                backtest_rule=rule,
+            )
+            settled_bytes = decisions.read_bytes()
+            self.assertTrue(settled_bytes.startswith(after_v9_provisional))
+            self.assertEqual(
+                [line for line in settled_bytes.splitlines() if line == lock_line],
+                [lock_line],
+            )
+            settlements = [
+                json.loads(line) for line in settled_bytes.decode().splitlines()
+                if '"record":"paper_settlement"' in line
+            ]
+            v9 = [row for row in settlements if row.get('paper_rule_version') == 'nba_moneyline_paper_v9']
+            self.assertEqual(len(v9), 1)
+            self.assertEqual(v9[0]['result'], 'win')
+            self.assertEqual(v9[0]['cash_risked_usd'], '93.43')
+            self.assertEqual(Decimal(v9[0]['net_profit_usd']), Decimal('10'))
+            self.assertIsNotNone(v9[0]['clv_per_unit'])
+            v4_locks = [
+                json.loads(line) for line in settled_bytes.decode().splitlines()
+                if '"record":"paper_decision_lock"' in line and 'nba_moneyline_paper_v4' in line
+            ]
+            v9_locks = [
+                json.loads(line) for line in settled_bytes.decode().splitlines()
+                if '"record":"paper_decision_lock"' in line and 'nba_moneyline_paper_v9' in line
+            ]
+            self.assertEqual(len(v4_locks), 1)
+            self.assertEqual(len(v9_locks), 1)
+            self.assertNotEqual(v4_locks[0]['decision_key'], v9_locks[0]['decision_key'])
+            self.assertEqual(PAPER_RULE.read_bytes(), rule_before)
+
+    def test_feature_freshness_uses_the_recorded_build_and_can_be_stale(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            report_dir = root / 'data' / 'nba'
+            report_dir.mkdir(parents=True)
+            built = datetime(2026, 12, 7, 7, 27, 23, tzinfo=UTC)
+            (report_dir / 'build_report.txt').write_text(
+                'Run time used only as an upper bound and as the clock for a newly flipped final: '
+                f'{odds.iso(built)}.\n',
+                encoding='utf-8',
+            )
+            fresh = phase8.read_feature_freshness(root, as_of=built + timedelta(hours=8))
+            stale = phase8.read_feature_freshness(root, as_of=built + timedelta(hours=31))
+            self.assertEqual(fresh['built_at_utc'], odds.iso(built))
+            self.assertIs(fresh['stale'], False)
+            self.assertIs(stale['stale'], True)
+            self.assertIsNone(fresh['commit'])
+            self.assertEqual(fresh['stale_after_hours'], 30)
+            self.assertIs(fresh['places_bet'], False)
+        recorded = phase8.read_feature_freshness(
+            ROOT, as_of=datetime(2026, 12, 8, 15, 37, 43, tzinfo=UTC),
+        )
+        logged = subprocess.check_output(
+            ['git', '-C', str(ROOT), 'log', '-1', '--format=%H', '--', 'data/nba/build_report.txt'],
+            text=True,
+        ).strip()
+        text = (ROOT / 'data' / 'nba' / 'build_report.txt').read_text(encoding='utf-8')
+        self.assertIn(recorded['built_at_utc'], text)
+        self.assertEqual(recorded['commit'], logged)
+        self.assertEqual(recorded['source'], 'data/nba/build_report.txt')
+        self.assertIs(recorded['stale'], False)
+
+
 class Schedule(unittest.TestCase):
     def test_workflow_pins_the_triggering_snapshot_and_does_not_force_push(self):
         phase8_text = (ROOT / '.github' / 'workflows' / 'nba-phase8-report.yml').read_text(encoding='utf-8')
@@ -558,6 +828,7 @@ class Schedule(unittest.TestCase):
         self.assertIn('GITHUB_RUN_ATTEMPT', seed_text)
         self.assertIn('publish_git_changes.sh', seed_text)
         self.assertNotIn('--force', seed_text)
+        self.assertIn('fetch-depth: 0', phase8_text)
         self.assertIn('python scripts/test_nba_phase8.py', ci)
         publish = (ROOT / 'scripts' / 'publish_git_changes.sh').read_text(encoding='utf-8')
         self.assertNotIn('--force', publish)

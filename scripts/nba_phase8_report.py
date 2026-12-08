@@ -27,9 +27,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import re
+import subprocess
 import sys
 from collections import defaultdict
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -55,6 +59,20 @@ BET_LOG_NAME = 'bet-log.jsonl'
 GAP_HISTORY_NAME = 'gap-history.jsonl'
 GAP_SUMMARY_NAME = 'gap-summary.json'
 BET_SUMMARY_NAME = 'bet-log-summary.json'
+DECISIONS_NAME = 'decisions.jsonl'
+FEATURE_STALE_AFTER = timedelta(hours=30)
+FEATURE_RUN_TIME = re.compile(
+    r'Run time used only as an upper bound and as the clock for a newly flipped final: (\S+)\.'
+)
+CALIBRATION_REASONS = frozenset({'model_range_insufficient'})
+VENUE_DATA_REASONS = frozenset({
+    'missing_or_unknown_fees',
+    'missing_or_insufficient_depth',
+    'unknown_or_mismatched_settlement',
+    'missing_run_id',
+    'no_eligible_quote',
+})
+EDGE_REASONS = frozenset({'failed_edge_check'})
 CLOSE_BENCHMARK = (
     'last DraftKings two-sided no-vig quote from 30 minutes before tip up to but not including tip, '
     'on the same overtime treatment'
@@ -487,6 +505,20 @@ def _grade_quote(venue: str, quote: dict, rule: dict):
     else:
         grade = backtest._exchange_grade(venue, quote, rule['paper_risk_usd'])
         limit_value, limit_status, limit_check = None, 'not_applicable', 'not_applicable'
+    # The cash fill stops at the first missing input. The field check still
+    # names every missing fee, size, and settlement rule on the saved quote.
+    field_grade = paper.grade_quote(venue, quote, Decimal('100'))
+    merged = list(dict.fromkeys(
+        list(grade.get('ungradable_reasons') or []) + list(field_grade.get('ungradable_reasons') or [])
+    ))
+    if merged:
+        grade['ungradable_reasons'] = merged
+        grade['details'] = list(dict.fromkeys(
+            list(grade.get('details') or []) + list(field_grade.get('details') or [])
+        ))
+        grade['ungraded'] = True
+        if field_grade.get('ungraded'):
+            grade['break_even'] = None
     return grade, backtest.ot_label(quote), limit_value, limit_status, limit_check
 
 
@@ -761,8 +793,6 @@ def _decision_item(game, slate, venue, side, quote, rule, ranges, range_note, ho
             else:
                 row['action'] = 'pass'
                 row['main_reasons'].append('failed_edge_check')
-                row['edge'] = None
-                row['market_probability'] = None
     if entry_blocked:
         row['candidate'] = False
         row['action'] = 'ineligible'
@@ -988,6 +1018,408 @@ def settle_logged_picks(log_rows: list[dict], games, quotes, rule: dict, frozen)
     }
 
 
+def read_saved_inputs(history: Path, run_id: str):
+    """Copy the triggering snapshot and the rows already on disk.
+
+    The copies are the report's inputs. A snapshot written after this
+    returns does not enter the lists, the slate, or the manifest.
+    """
+    try:
+        snapshot, manifest = forecast.find_triggering_snapshot(history, run_id)
+    except RuntimeError as exc:
+        raise RuntimeError(_translate(exc)) from exc
+    if snapshot.get('run_id') != run_id or manifest.get('run_id') != run_id:
+        raise RuntimeError(
+            f'triggering snapshot {run_id} did not keep its run_id. No paper report was written.'
+        )
+    quotes = copy.deepcopy(paper.load_quotes(history))
+    forecasts = copy.deepcopy(comparison.load_forecast_rows(history))
+    return snapshot, manifest, quotes, forecasts
+
+
+def reason_categories(reasons) -> list[str]:
+    """Every category that applies. A side can be in more than one."""
+    found = []
+    reason_set = set(reasons or [])
+    if reason_set & CALIBRATION_REASONS:
+        found.append('insufficient_calibration')
+    if reason_set & VENUE_DATA_REASONS:
+        found.append('missing_venue_data')
+    if reason_set & EDGE_REASONS:
+        found.append('failed_edge_check')
+    return found
+
+
+def explain_zero_candidates(rows: list[dict]) -> dict:
+    """Why each non-candidate side failed, plus a count by category."""
+    counts = {
+        'sides': 0,
+        'insufficient_calibration': 0,
+        'missing_venue_data': 0,
+        'failed_edge_check': 0,
+    }
+    by_side = []
+    for row in rows:
+        categories = reason_categories(row.get('main_reasons') or [])
+        row['reason_categories'] = categories
+        if row.get('candidate'):
+            continue
+        counts['sides'] += 1
+        for category in categories:
+            counts[category] += 1
+        by_side.append({
+            'bet': row.get('bet'),
+            'platform': row.get('platform'),
+            'venue': row.get('venue'),
+            'side': row.get('side'),
+            'source': row.get('source'),
+            'game_id': row.get('game_id'),
+            'categories': categories,
+            'reasons': list(row.get('main_reasons') or []),
+        })
+    return {'counts': counts, 'by_side': by_side}
+
+
+def _git_file_commit(root: Path, relpath: str) -> dict | None:
+    """Last commit that changed `relpath` in this checkout. Nothing is filled in."""
+    try:
+        output = subprocess.check_output(
+            ['git', '-C', str(root), 'log', '-1', '--format=%H%n%cI', '--', relpath],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError, OSError):
+        return None
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if len(lines) < 2 or not re.fullmatch(r'[0-9a-f]{40}', lines[0]):
+        return None
+    return {'commit': lines[0], 'committed_at': lines[1]}
+
+
+def read_feature_freshness(root: Path, *, as_of=None) -> dict:
+    """Last successful feature build, from the committed build report and git.
+
+    The run time is the line build_nba_features.py writes into
+    data/nba/build_report.txt. The commit is `git log -1` of that file.
+    Stale means that recorded run time is more than 30 hours before `as_of`.
+    A missing line stays missing.
+    """
+    path = Path(root) / 'data' / 'nba' / 'build_report.txt'
+    recorded = None
+    if path.is_file():
+        match = FEATURE_RUN_TIME.search(path.read_text(encoding='utf-8'))
+        if match:
+            recorded = odds.parse_time(match.group(1).rstrip('.'))
+    commit = _git_file_commit(root, 'data/nba/build_report.txt')
+    as_of_dt = None if as_of is None else seeds.as_utc(as_of) if not isinstance(as_of, str) else odds.parse_time(as_of)
+    if isinstance(as_of, str):
+        as_of_dt = odds.parse_time(as_of)
+    elif as_of is not None:
+        as_of_dt = seeds.as_utc(as_of)
+    stale = None
+    age_hours = None
+    if recorded is not None and as_of_dt is not None:
+        age_hours = (Decimal(str((as_of_dt - seeds.as_utc(recorded)).total_seconds())) / Decimal(3600)).quantize(Decimal('0.0001'))
+        stale = age_hours > Decimal(30)
+    return {
+        'source': 'data/nba/build_report.txt',
+        'workflow': 'Build NBA features',
+        'built_at_utc': None if recorded is None else odds.iso(seeds.as_utc(recorded)),
+        'commit': None if commit is None else commit['commit'],
+        'committed_at': None if commit is None else commit['committed_at'],
+        'as_of_utc': None if as_of_dt is None else odds.iso(as_of_dt),
+        'age_hours': None if age_hours is None else format(age_hours, 'f'),
+        'stale': stale,
+        'stale_after_hours': 30,
+        'places_bet': False,
+        'live_recommendation': False,
+    }
+
+
+def _decision_key(rule_version: str, game_id: str) -> str:
+    return f'{rule_version}|{game_id}'
+
+
+def _parse_utc(value):
+    if value is None:
+        return None
+    if hasattr(value, 'tzinfo'):
+        return seeds.as_utc(value)
+    return odds.parse_time(value)
+
+
+def _is_eligible_capture(capture, starts_at, minutes: int) -> bool:
+    return paper.at_or_before_deadline(_parse_utc(capture), _parse_utc(starts_at), minutes)
+
+
+def _is_past_cutoff(capture, starts_at, minutes: int) -> bool:
+    start = _parse_utc(starts_at)
+    moment = _parse_utc(capture)
+    if start is None or moment is None:
+        return False
+    return moment > start - timedelta(minutes=int(minutes))
+
+
+def _decision_rows_for_game(rows: list[dict], game_id: str) -> list[dict]:
+    return [_public_row(row) for row in rows if row.get('game_id') == game_id]
+
+
+def _latest_provisional(lines: list[dict], key: str) -> dict | None:
+    found = [
+        row for row in lines
+        if row.get('record') == 'paper_decision'
+        and row.get('status') == 'provisional'
+        and row.get('decision_key') == key
+    ]
+    if not found:
+        return None
+    return max(found, key=lambda row: (row.get('capture_utc') or '', row.get('snapshot_run_id') or ''))
+
+
+def _first_lock(lines: list[dict], key: str) -> dict | None:
+    for row in lines:
+        if row.get('record') == 'paper_decision_lock' and row.get('decision_key') == key:
+            return row
+    return None
+
+
+def _run_already_wrote(lines: list[dict], run_id: str) -> bool:
+    for row in lines:
+        if run_id in (
+            row.get('written_by_run_id'),
+            row.get('locked_by_run_id'),
+            row.get('appended_by_run_id'),
+        ):
+            return True
+    return False
+
+
+def _provisional_record(rule_version: str, game_id: str, run_id: str, capture, starts_at, game_rows: list[dict]) -> dict:
+    return {
+        'record': 'paper_decision',
+        'status': 'provisional',
+        'decision_key': _decision_key(rule_version, game_id),
+        'paper_rule_version': rule_version,
+        'game_id': game_id,
+        'snapshot_run_id': run_id,
+        'capture_utc': None if capture is None else odds.iso(seeds.as_utc(capture)) if not isinstance(capture, str) else capture,
+        'starts_at_utc': starts_at if isinstance(starts_at, str) or starts_at is None else odds.iso(seeds.as_utc(starts_at)),
+        'written_by_run_id': run_id,
+        'places_bet': False,
+        'live_recommendation': False,
+        'rows': game_rows,
+    }
+
+
+def _lock_record(provisional: dict, locking_run_id: str) -> dict:
+    """Copy the provisional decision. The provisional line itself is not edited."""
+    return {
+        'record': 'paper_decision_lock',
+        'status': 'locked',
+        'decision_key': provisional['decision_key'],
+        'paper_rule_version': provisional['paper_rule_version'],
+        'game_id': provisional['game_id'],
+        'snapshot_run_id': provisional['snapshot_run_id'],
+        'capture_utc': provisional.get('capture_utc'),
+        'starts_at_utc': provisional.get('starts_at_utc'),
+        'locked_by_run_id': locking_run_id,
+        'places_bet': False,
+        'live_recommendation': False,
+        'rows': copy.deepcopy(provisional.get('rows') or []),
+    }
+
+
+def _paper_pick_row(decision: dict) -> dict | None:
+    for row in decision.get('rows') or []:
+        if row.get('paper_pick') is True and row.get('action') == 'pick':
+            return row
+    return None
+
+
+def _settlement_for_lock(decision: dict, game: dict | None, game_quotes: list[dict], rule: dict, appended_by: str) -> dict | None:
+    pick = _paper_pick_row(decision)
+    if pick is None or game is None or pick.get('break_even') is None or pick.get('cash_usd') is None:
+        return None
+    break_even = Decimal(str(pick['break_even']))
+    settled = backtest.settle(pick['side'], game, break_even)
+    win_usd = Decimal(str(pick['win_usd']))
+    loss_usd = Decimal(str(pick['loss_usd']))
+    win_units = Decimal(str(pick['win_units']))
+    loss_units = Decimal(str(pick['loss_units']))
+    cash = Decimal(str(pick['cash_usd']))
+    if settled['result'] == 'win':
+        net_usd, net_units = win_usd, win_units
+    elif settled['result'] == 'loss':
+        net_usd, net_units = -loss_usd, -loss_units
+    elif settled['result'] in {'push', 'void'}:
+        net_usd, net_units = Decimal(0), Decimal(0)
+    else:
+        net_usd, net_units = None, None
+    clv = None
+    clv_reason = None
+    if settled['result'] not in {'push', 'void'}:
+        tip = backtest.tip_time(game)
+        close = None
+        if tip is not None:
+            close = backtest.draftkings_close(game_quotes, tip, rule['close_window_minutes_before_tip'])
+        p_win, p_loss, reason = backtest._comparable_close({'ot': pick.get('ot'), 'side': pick['side']}, close)
+        if reason is None:
+            value, value_reason = backtest.closing_value(p_win, p_loss, win_units, loss_units)
+            clv = value
+            clv_reason = value_reason
+        else:
+            clv_reason = reason
+    if settled['result'] not in {'win', 'loss', 'push', 'void'} and clv is None:
+        return None
+    return {
+        'record': 'paper_settlement',
+        'decision_key': decision['decision_key'],
+        'paper_rule_version': decision.get('paper_rule_version'),
+        'game_id': decision.get('game_id'),
+        'snapshot_run_id': decision.get('snapshot_run_id'),
+        'appended_by_run_id': appended_by,
+        'result': settled['result'],
+        'net_profit_usd': _s(net_usd),
+        'cash_risked_usd': _s(cash) if settled['result'] in {'win', 'loss', 'push'} else None,
+        'clv_per_unit': _s(clv),
+        'clv_reason': clv_reason,
+        'places_bet': False,
+        'live_recommendation': False,
+    }
+
+
+def _same_settlement(left: dict, right: dict) -> bool:
+    fields = ('result', 'net_profit_usd', 'cash_risked_usd', 'clv_per_unit', 'clv_reason', 'snapshot_run_id')
+    return all(left.get(field) == right.get(field) for field in fields)
+
+
+def sync_decisions(path: Path, *, run_id: str, capture, rule_version: str, minutes: int,
+                   table_rows: list[dict], games: list[dict], quotes: list[dict], backtest_rule: dict) -> dict:
+    """Append provisional, lock, and settlement records. Existing lines stay put.
+
+    A retry of `run_id` appends nothing. A later run may append a settlement
+    for a locked entry and does not rewrite that entry.
+    """
+    path = Path(path)
+    existing_bytes = path.read_bytes() if path.exists() else b''
+    lines = _read_jsonl(path) if path.exists() else []
+    if _run_already_wrote(lines, run_id):
+        return {'appended': False, 'lines': lines, 'bytes': existing_bytes}
+    by_game_rows = defaultdict(list)
+    for row in table_rows:
+        if row.get('game_id'):
+            by_game_rows[row['game_id']].append(row)
+    games_by_id = {game['game_id']: game for game in games}
+    capture_text = capture if isinstance(capture, str) or capture is None else odds.iso(seeds.as_utc(capture))
+    new_records = []
+    seen_games = set(by_game_rows)
+    for row in lines:
+        if row.get('record') == 'paper_decision' and row.get('status') == 'provisional' and row.get('game_id'):
+            seen_games.add(row['game_id'])
+    quote_groups = defaultdict(list)
+    by_id = games_by_id
+    by_pair = defaultdict(list)
+    for game in games:
+        if game.get('home') and game.get('away'):
+            by_pair[(game['home'], game['away'])].append(game)
+    for quote in quotes:
+        venue = str(quote.get('venue') or '').strip().lower()
+        if venue not in VENUES:
+            continue
+        matched, _reason = paper.match_to_game(quote, by_id, by_pair)
+        if matched is None:
+            continue
+        prepared = paper._prepare_quote(quote, matched)
+        if prepared is not None:
+            quote_groups[matched['game_id']].append(prepared)
+    working = list(lines)
+    for game_id in sorted(seen_games):
+        key = _decision_key(rule_version, game_id)
+        game = games_by_id.get(game_id)
+        starts_at = None
+        if game is not None and game.get('starts_at') is not None:
+            starts_at = game['starts_at']
+        elif by_game_rows.get(game_id):
+            starts_at = by_game_rows[game_id][0].get('starts_at_utc')
+        else:
+            previous = _latest_provisional(working, key)
+            starts_at = None if previous is None else previous.get('starts_at_utc')
+        if _first_lock(working, key) is not None:
+            continue
+        eligible = _is_eligible_capture(capture, starts_at, minutes)
+        past = _is_past_cutoff(capture, starts_at, minutes)
+        if eligible and game_id in by_game_rows:
+            latest = _latest_provisional(working, key)
+            latest_capture = None if latest is None else latest.get('capture_utc') or ''
+            if latest is None or (capture_text or '') > latest_capture:
+                record = _provisional_record(
+                    rule_version, game_id, run_id, capture_text, starts_at,
+                    _decision_rows_for_game(by_game_rows[game_id], game_id),
+                )
+                new_records.append(record)
+                working.append(record)
+        elif past:
+            latest = _latest_provisional(working, key)
+            if latest is not None:
+                record = _lock_record(latest, run_id)
+                new_records.append(record)
+                working.append(record)
+    for row in list(working):
+        if row.get('record') != 'paper_decision_lock':
+            continue
+        if row.get('paper_rule_version') != rule_version:
+            continue
+        game = games_by_id.get(row.get('game_id'))
+        settlement = _settlement_for_lock(
+            row, game, quote_groups.get(row.get('game_id'), []), backtest_rule, run_id,
+        )
+        if settlement is None:
+            continue
+        prior = [
+            item for item in working
+            if item.get('record') == 'paper_settlement' and item.get('decision_key') == row.get('decision_key')
+        ]
+        if any(_same_settlement(item, settlement) for item in prior):
+            continue
+        new_records.append(settlement)
+        working.append(settlement)
+    if not new_records:
+        return {'appended': False, 'lines': lines, 'bytes': existing_bytes}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a', encoding='utf-8') as handle:
+        for record in new_records:
+            handle.write(_dump(record))
+    return {'appended': True, 'lines': _read_jsonl(path), 'bytes': path.read_bytes()}
+
+
+def annotate_lock_status(rows: list[dict], lines: list[dict], rule_version: str, run_id: str, capture, minutes: int) -> None:
+    for row in rows:
+        game_id = row.get('game_id')
+        key = _decision_key(rule_version, game_id or '')
+        locked = _first_lock(lines, key)
+        provisional = _latest_provisional(lines, key)
+        starts_at = row.get('starts_at_utc')
+        eligible = _is_eligible_capture(capture, starts_at, minutes)
+        if locked is not None and locked.get('snapshot_run_id') == run_id:
+            row['lock_status'] = 'locked'
+            row['decision_snapshot_run_id'] = locked.get('snapshot_run_id')
+        elif locked is not None:
+            row['lock_status'] = 'locked'
+            row['decision_snapshot_run_id'] = locked.get('snapshot_run_id')
+        elif provisional is not None and provisional.get('snapshot_run_id') == run_id:
+            row['lock_status'] = 'provisional'
+            row['decision_snapshot_run_id'] = run_id
+        elif not eligible:
+            row['lock_status'] = 'ineligible'
+            row['decision_snapshot_run_id'] = None if provisional is None else provisional.get('snapshot_run_id')
+        elif provisional is not None:
+            row['lock_status'] = 'superseded'
+            row['decision_snapshot_run_id'] = provisional.get('snapshot_run_id')
+        else:
+            row['lock_status'] = 'provisional' if eligible else 'ineligible'
+            row['decision_snapshot_run_id'] = run_id if eligible else None
+
+
 def render_table(report: dict) -> str:
     columns = (
         'bet', 'platform', 'model probability range', 'market probability',
@@ -1008,9 +1440,43 @@ def render_table(report: dict) -> str:
         '',
         f"Candidates: {report['candidate_count']}.",
         '',
+    ]
+    breakdown = report.get('zero_candidates') or {}
+    counts = breakdown.get('counts') or {}
+    if report['candidate_count'] == 0:
+        lines.extend([
+            'Zero candidates. Each side and venue lists every reason. A side can be in more than one category.',
+            f"  insufficient calibration (band below 30 verified games): {counts.get('insufficient_calibration', 0)}",
+            f"  missing venue data (fee, size/depth, settlement, run_id): {counts.get('missing_venue_data', 0)}",
+            (
+                '  failed the edge check '
+                '(low end does not clear the fee-adjusted break-even by 2 percentage points): '
+                f"{counts.get('failed_edge_check', 0)}"
+            ),
+            '',
+        ])
+        for item in breakdown.get('by_side') or []:
+            categories = ', '.join(item.get('categories') or []) or 'none'
+            reasons = '; '.join(item.get('reasons') or [])
+            lines.append(
+                f"  {item.get('bet')} | {item.get('platform')} | {item.get('side')} | {categories} | {reasons}"
+            )
+        lines.append('')
+    freshness = report.get('feature_freshness') or {}
+    stale_text = 'unknown' if freshness.get('stale') is None else ('yes' if freshness.get('stale') else 'no')
+    lines.extend([
+        (
+            f"Feature build: {freshness.get('built_at_utc') or 'not recorded'} "
+            f"commit {freshness.get('commit') or 'not recorded'} "
+            f"(committed {freshness.get('committed_at') or 'not recorded'}). "
+            f"Source: {freshness.get('source')}. "
+            f"Age at this snapshot: {freshness.get('age_hours') or 'unknown'} hours. "
+            f"Stale: {stale_text}. Stale after {freshness.get('stale_after_hours', 30)} hours."
+        ),
+        '',
         'Ranked paper candidates',
         ' | '.join(columns),
-    ]
+    ])
     if not report['candidates']:
         lines.append('(none)')
     for row in report['candidates']:
@@ -1070,7 +1536,13 @@ def render_table(report: dict) -> str:
 
 
 def _format_row(row: dict) -> str:
+    categories = ', '.join(row.get('reason_categories') or [])
     reasons = '; '.join(row.get('main_reasons') or [])
+    if categories:
+        reasons = f'{categories}: {reasons}' if reasons else categories
+    lock = row.get('lock_status') or ''
+    if lock:
+        reasons = f'{reasons}; lock {lock}' if reasons else f'lock {lock}'
     rank = '' if row.get('rank') is None else str(row['rank'])
     cells = [
         row.get('bet') or '',
@@ -1159,6 +1631,7 @@ def _public_row(row: dict) -> dict:
             'places_bet', 'platform', 'rank', 'record', 'run_id', 'shadow_action',
             'shadow_stake_units', 'side', 'sizing_active', 'snapshot_run_id',
             'source', 'starts_at_utc', 'suggested_stake', 'venue', 'win_units', 'win_usd',
+            'reason_categories', 'lock_status', 'decision_snapshot_run_id',
         )
         if key in row
     }
@@ -1190,24 +1663,35 @@ def _load_flags(root: Path):
 def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dict] | None = None,
         quotes: list[dict] | None = None, forecasts: list[dict] | None = None,
         seed_workflow_run_id: str | None = None) -> dict:
-    """Write the report for `run_id`. A missing snapshot raises before any report file is created."""
+    """Write the report for `run_id`. A missing snapshot raises before any report file is created.
+
+    Quotes and forecasts are copied once, before the table is built. A newer
+    snapshot that appears after that copy is not an input to this run.
+    """
     history = Path(history)
     root = Path(root) if root is not None else repo_root()
     run_id = _safe_token(run_id, 'collector run id')
-    try:
-        snapshot, manifest = forecast.find_triggering_snapshot(history, run_id)
-    except RuntimeError as exc:
-        raise RuntimeError(_translate(exc)) from exc
+    if quotes is None or forecasts is None:
+        snapshot, manifest, loaded_quotes, loaded_forecasts = read_saved_inputs(history, run_id)
+        if quotes is None:
+            quotes = loaded_quotes
+        if forecasts is None:
+            forecasts = loaded_forecasts
+    else:
+        try:
+            snapshot, manifest = forecast.find_triggering_snapshot(history, run_id)
+        except RuntimeError as exc:
+            raise RuntimeError(_translate(exc)) from exc
+        quotes = copy.deepcopy(quotes)
+        forecasts = copy.deepcopy(forecasts)
     if snapshot.get('run_id') != run_id or manifest.get('run_id') != run_id:
         raise RuntimeError(f'triggering snapshot {run_id} did not keep its run_id. No paper report was written.')
     paper_rule, backtest_rule, sizing, frozen = _load_flags(root)
     if games is None:
         import build_nba_features as feat
         games = feat.load_games(root / 'data' / 'nba' / 'games.csv')
-    if quotes is None:
-        quotes = paper.load_quotes(history)
-    if forecasts is None:
-        forecasts = comparison.load_forecast_rows(history)
+    quotes = copy.deepcopy(quotes)
+    forecasts = copy.deepcopy(forecasts)
     capture = odds.parse_time(snapshot.get('capture_utc'))
     slate = snapshot.get('slate') if isinstance(snapshot.get('slate'), list) else []
     table = build_table(
@@ -1216,7 +1700,26 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
     )
     gap = measure_gaps(quotes, run_id, paper_rule['stake_contracts'])
     gap['capture_utc'] = None if capture is None else odds.iso(capture)
+    zero_candidates = explain_zero_candidates(table['rows'])
     directory = report_dir(history)
+    decision_path = directory / DECISIONS_NAME
+    sync_decisions(
+        decision_path,
+        run_id=run_id,
+        capture=capture,
+        rule_version=paper_rule['paper_rule_version'],
+        minutes=paper_rule['decision_minutes_before_tip'],
+        table_rows=table['rows'],
+        games=games,
+        quotes=quotes,
+        backtest_rule=backtest_rule,
+    )
+    decision_lines = _read_jsonl(decision_path) if decision_path.exists() else []
+    annotate_lock_status(
+        table['rows'], decision_lines, paper_rule['paper_rule_version'], run_id, capture,
+        paper_rule['decision_minutes_before_tip'],
+    )
+    freshness = read_feature_freshness(root, as_of=capture)
     log_path = directory / BET_LOG_NAME
     gap_path = directory / GAP_HISTORY_NAME
     header = {
@@ -1263,6 +1766,10 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
         'buffer': _s(paper_rule['buffer']),
         'suggested_stake': FLAT_STAKE,
         'candidate_count': table['candidate_count'],
+        'input_quote_rows': len(quotes),
+        'input_forecast_rows': len(forecasts),
+        'zero_candidates': zero_candidates,
+        'feature_freshness': freshness,
         'candidates': [_public_row(row) for row in table['candidates']],
         'not_ranked': [_public_row(row) for row in table['not_ranked']],
         'rows': bet_rows,
@@ -1304,6 +1811,7 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
             'gap_history': str(gap_path),
             'gap_summary': str(directory / GAP_SUMMARY_NAME),
             'bet_summary': str(directory / BET_SUMMARY_NAME),
+            'decisions': str(decision_path),
         },
     }
 
