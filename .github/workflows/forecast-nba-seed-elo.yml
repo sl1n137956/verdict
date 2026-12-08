@@ -1,12 +1,22 @@
 name: Forecast NBA seed Elo
 
-# Runs after the odds snapshot is already saved. A failure here does not
-# roll back or block that snapshot. This workflow does not collect odds.
+# Runs after Record model comparison has saved an odds snapshot. This job
+# does not collect odds and does not place a bet. It forecasts the snapshot
+# from the triggering collector run. The run id is that workflow's id and
+# attempt, read back from the manifest that run committed. A newer snapshot
+# already on odds-history is not a substitute. If that snapshot is missing,
+# the job fails and writes no rows. A failure here does not roll back the
+# collector snapshot.
 on:
   workflow_run:
     workflows: ["Record model comparison"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      triggering_run_id:
+        description: 'Exact run_id from the collector snapshot manifest (GITHUB_RUN_ID.GITHUB_RUN_ATTEMPT). The latest snapshot is not used.'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -31,16 +41,35 @@ jobs:
           python-version: '3.11'
       - name: Install forecast dependencies
         run: pip install -r scripts/requirements-features.txt
-      - name: Append forecasts for the latest snapshot
+      - name: Append forecasts for the triggering snapshot
+        env:
+          TRIGGERING_WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          TRIGGERING_WORKFLOW_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          TRIGGERING_RUN_ID: ${{ github.event.inputs.triggering_run_id }}
         run: |
           set -euo pipefail
+          TRIGGERING_WORKFLOW_RUN_ID="${TRIGGERING_WORKFLOW_RUN_ID:-}"
+          TRIGGERING_WORKFLOW_RUN_ATTEMPT="${TRIGGERING_WORKFLOW_RUN_ATTEMPT:-}"
+          TRIGGERING_RUN_ID="${TRIGGERING_RUN_ID:-}"
           STAGE="${RUNNER_TEMP}/odds-history"
           rm -rf "$STAGE"
           if ! git ls-remote --heads origin odds-history | grep -q 'refs/heads/odds-history$'; then
-            echo "odds-history branch is absent. Nothing to forecast."
-            exit 0
+            echo "odds-history branch is absent. The triggering snapshot was not found. No forecast rows were written." >&2
+            exit 1
           fi
+          # The tip may already be a newer collector run. Fetching it does not
+          # choose the snapshot. The script reads the manifest whose run_id is
+          # the triggering run, then publish_git_changes.sh pushes those rows.
           git fetch --depth=1 origin odds-history
           git worktree add --detach "$STAGE" FETCH_HEAD
-          python scripts/forecast_nba_seed_elo.py --history-dir "$STAGE"
+          args=(--history-dir "$STAGE")
+          if [[ -n "${TRIGGERING_WORKFLOW_RUN_ID}" || -n "${TRIGGERING_WORKFLOW_RUN_ATTEMPT}" ]]; then
+            args+=(--workflow-run-id "${TRIGGERING_WORKFLOW_RUN_ID}" --workflow-run-attempt "${TRIGGERING_WORKFLOW_RUN_ATTEMPT}")
+          elif [[ -n "${TRIGGERING_RUN_ID}" ]]; then
+            args+=(--run-id "${TRIGGERING_RUN_ID}")
+          else
+            echo "No triggering collector run id. Refusing to use the latest snapshot. No forecast rows were written." >&2
+            exit 1
+          fi
+          python scripts/forecast_nba_seed_elo.py "${args[@]}"
           bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA seed Elo forecasts" "Forecasts unchanged." odds/nba/forecasts
