@@ -463,6 +463,9 @@ class DecisionSnapshot(unittest.TestCase):
         self.assertIn('run_id is missing', row['details'])
         self.assertEqual(report['quotes_missing_run_id'], 1)
         self.assertEqual(report['quotes_with_run_id'], 0)
+        self.assertEqual(report['missing_run_id_by_venue']['kalshi']['missing_rows'], 1)
+        self.assertEqual(report['missing_run_id_by_venue']['kalshi']['decision_games'], 1)
+        self.assertEqual(report['missing_run_id_by_venue']['draftkings']['missing_rows'], 0)
 
     def test_repeated_snapshots_do_not_add_games(self):
         rule = cal.load_rule(RULE_PATH)

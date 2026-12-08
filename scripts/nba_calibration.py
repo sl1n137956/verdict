@@ -1415,6 +1415,20 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
         ):
             closing_later += 1
 
+    missing_rows_by_venue = {venue: 0 for venue in VENUES}
+    quote_rows_by_venue = {venue: 0 for venue in VENUES}
+    for row in quotes:
+        venue = str(row.get('venue') or '').strip().lower()
+        if venue not in quote_rows_by_venue:
+            continue
+        quote_rows_by_venue[venue] += 1
+        if recorded_run_id(row) is None:
+            missing_rows_by_venue[venue] += 1
+    decision_games_missing_run_id = {venue: set() for venue in VENUES}
+    for row in paper_rows:
+        if 'missing_run_id' in (row.get('ungradable_reasons') or []):
+            decision_games_missing_run_id[row['venue']].add(row['game_id'])
+
     return {
         'paper_rule_version': rule['paper_rule_version'],
         'quote_source': rule['quote_source'],
@@ -1424,6 +1438,14 @@ def build_report(games, quotes, forecasts, features, logistic, rule: dict, froze
         'forecasts_missing_run_id': sum(1 for row in forecasts if recorded_run_id(row) is None),
         'forecasts_with_run_id': sum(1 for row in forecasts if recorded_run_id(row) is not None),
         'forecast_run_id_example': next((recorded_run_id(row) for row in forecasts if recorded_run_id(row)), None),
+        'missing_run_id_by_venue': {
+            venue: {
+                'quote_rows': quote_rows_by_venue[venue],
+                'missing_rows': missing_rows_by_venue[venue],
+                'decision_games': len(decision_games_missing_run_id[venue]),
+            }
+            for venue in VENUES
+        },
         'places_bet': False,
         'buffer': rule['buffer'],
         'stake_contracts': rule['stake_contracts'],
@@ -1498,6 +1520,15 @@ def render_report(report: dict) -> str:
         f"Forecast rows missing run_id: {report['forecasts_missing_run_id']} of "
         f"{report['forecasts_missing_run_id'] + report['forecasts_with_run_id']}. "
         f"Example recorded forecast run_id: {report['forecast_run_id_example'] or 'none'}.",
+        'Saved quote rows with no run_id stay ungradable. Nothing is filled in from the clock.',
+    ]
+    for venue in VENUES:
+        block = report['missing_run_id_by_venue'][venue]
+        lines.append(
+            f"  {venue}: {block['missing_rows']} of {block['quote_rows']} quote rows, "
+            f"{block['decision_games']} decision games."
+        )
+    lines.extend([
         'Repeated snapshots do not add extra games.',
         '',
         f"Seed frozen at {report['seed_frozen_utc']}.",
@@ -1513,7 +1544,7 @@ def render_report(report: dict) -> str:
         ASSUMED_TIMING,
         'The boosted tree is not in this check.',
         '',
-    ]
+    ])
     if report['correction_applied']:
         lines.append(
             'A band correction was fit on earlier verified games only and applied to later games. '
