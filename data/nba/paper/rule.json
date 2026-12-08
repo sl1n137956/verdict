@@ -1,5 +1,5 @@
 {
-  "paper_rule_version": "nba_moneyline_paper_v3",
+  "paper_rule_version": "nba_moneyline_paper_v4",
   "places_bet": false,
   "buffer": "0.02",
   "stake_contracts": "100",
@@ -18,5 +18,6 @@
   "wilson_z": "1.96",
   "v1_scored_picks": 0,
   "v2_scored_picks": 0,
-  "note": "nba_moneyline_paper_v3. v1 and v2 scored zero picks, so no earlier result is relabeled. A snapshot is the collector's recorded run_id. A quote or forecast with no run_id is ungradable and is not assigned to a run by the clock. The report reads this file and does not change it."
+  "v3_scored_picks": 0,
+  "note": "nba_moneyline_paper_v4. v1, v2, and v3 scored zero picks, so no earlier result is relabeled. The decision snapshot is the latest quote run_id still at least 60 minutes before tip. A forecast run_id cannot replace that snapshot. A forecast is used only when its recorded run_id is exactly the selected quote run_id. Inside that run the forecast may be stamped a second after the quotes; the decision time is the later of those captures. A historical forecast that stored a bare GITHUB_RUN_ID is left as stored and is not given an attempt suffix, so it does not match a quote id that includes the attempt. A quote or forecast with no run_id is ungradable and is not assigned to a run by the clock. The report reads this file and does not change it."
 }
