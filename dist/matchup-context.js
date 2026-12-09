@@ -1,4 +1,4 @@
-const ESPN_API = 'https://site.web.api.espn.com/apis/site/v2/sports';
+const ESPN_API = 'https://site.api.espn.com/apis/site/v2/sports';
 const ESPN_WEB = 'https://www.espn.com';
 const SUPPORTED_CONTEXT = {
   nba: { path: 'basketball/nba', web: 'nba', labels: ['NBA', 'National Basketball Association'] },
@@ -167,8 +167,10 @@ function normalizeContextEvent(event, sport, config) {
 }
 
 async function contextJSON(url) {
+  // Pages rejects redirect "error" unless fetch_redirect_error is on, and site.web.api.espn.com
+  // answers Workers with 403. This is the same ESPN host the odds board already fetches.
   const response = await fetch(url, {
-    headers: { accept: 'application/json' }, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(CONTEXT_TIMEOUT),
+    headers: { accept: 'application/json' }, credentials: 'omit', redirect: 'manual', signal: AbortSignal.timeout(CONTEXT_TIMEOUT),
   });
   if (!response.ok || !response.body || Number(response.headers.get('content-length')) > CONTEXT_MAX_BYTES) {
     throw new Error('ESPN response unavailable.');
