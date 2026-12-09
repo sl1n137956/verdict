@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { acceptPaperSummary, renderPaperTesting } from '../dist/paper-testing.js';
+import { acceptPaperSummary, formatPaperScore, formatPaperTime, renderPaperTesting } from '../dist/paper-testing.js';
 
 function summary(extra = {}) {
   return {
@@ -167,8 +167,18 @@ test('the two settled passes render as paper records, not as a point probability
   assert.match(html, /Missing\. no pick\./);
   assert.doesNotMatch(html, /0\.5531129007365984/);
   assert.doesNotMatch(html, /0\.428741534763079/);
-  assert.match(html, /0\.6826814043568415/);
-  assert.match(html, /0\.2448765922961273/);
+  assert.match(html, /Log loss<\/dt><dd>0\.683<\/dd>/);
+  assert.match(html, /Brier<\/dt><dd>0\.245<\/dd>/);
+  assert.doesNotMatch(html, /0\.6826814043568415/);
+  assert.doesNotMatch(html, /0\.2448765922961273/);
+  assert.match(html, /Dec 9, 2:07 AM PT/);
+  assert.match(html, /Dec 8, 2:36 PM PT/);
+  assert.match(html, /Dec 8, 4:00 PM PT/);
+  assert.match(html, /Dec 8, 6:30 PM PT/);
+  assert.match(html, /Recorded Dec 8, 6:37 PM PT/);
+  assert.match(html, /Recorded Dec 8, 9:37 PM PT/);
+  assert.doesNotMatch(html, /\b(?:EST|EDT|PST|PDT)\b/);
+  assert.doesNotMatch(html, /\bET\b/);
   assert.match(html, /Passes are included/);
   assert.match(html, /Calibration bands are not in this file/);
   assert.match(html, /No settled paper picks/);
@@ -255,6 +265,60 @@ test('an empty decision log and a missing monitor stay empty', () => {
   assert.match(html, /The count toward that floor is not on file/);
   assert.match(html, /The venue tally is not on file/);
   assert.doesNotMatch(html, /0 of 200/);
+});
+
+test('paper times use Pacific time, including the daylight-saving boundary', () => {
+  assert.equal(formatPaperTime('2026-03-08T09:59:00Z'), 'Mar 8, 1:59 AM PT');
+  assert.equal(formatPaperTime('2026-03-08T10:00:00Z'), 'Mar 8, 3:00 AM PT');
+  assert.equal(formatPaperTime('2026-01-15T08:00:00Z'), 'Jan 15, 12:00 AM PT');
+  assert.equal(formatPaperTime('2026-07-15T08:00:00Z'), 'Jul 15, 1:00 AM PT');
+  assert.equal(formatPaperTime('not-a-time'), null);
+  const boundary = renderPaperTesting(summary({
+    integrity: {
+      status: 'running',
+      reason: null,
+      reasons: [],
+      last_report_run_id: '1.1',
+      last_report_at_utc: '2026-03-08T10:00:00Z',
+      feature_freshness: { built_at_utc: '2026-03-08T09:59:00Z', age_hours: '1.0000', stale: false, stale_after_hours: 30 },
+    },
+    locked_decisions: [{
+      game_id: 'g-dst',
+      away_name: 'Away Team',
+      home_name: 'Home Team',
+      starts_at_utc: '2026-07-15T08:00:00Z',
+      snapshot_run_id: '2.1',
+      pick_or_pass: 'pass',
+      probability_status: 'insufficient',
+      settlement: { result: 'pass', result_available_utc: '2026-01-15T08:00:00Z', clv_reason: 'no_pick' },
+    }],
+  }));
+  assert.match(boundary, /<time datetime="2026-03-08T10:00:00Z">Mar 8, 3:00 AM PT<\/time>/);
+  assert.match(boundary, /<time datetime="2026-03-08T09:59:00Z">Mar 8, 1:59 AM PT<\/time>/);
+  assert.match(boundary, /<time datetime="2026-07-15T08:00:00Z">Jul 15, 1:00 AM PT<\/time>/);
+  assert.match(boundary, /Recorded Jan 15, 12:00 AM PT/);
+  assert.doesNotMatch(boundary, /America\/New_York|EST|EDT/);
+  const source = readFileSync(new URL('../dist/paper-testing.js', import.meta.url), 'utf8');
+  assert.match(source, /timeZone: PAPER_TIME_ZONE/);
+  assert.match(source, /PAPER_TIME_ZONE = 'America\/Los_Angeles'/);
+  assert.doesNotMatch(source, /timeZone:\s*'America\/New_York'/);
+});
+
+test('log loss and Brier render to three decimals without changing the stored score', () => {
+  assert.equal(formatPaperScore('0.6826814043568415'), '0.683');
+  assert.equal(formatPaperScore('0.2448765922961273'), '0.245');
+  assert.equal(formatPaperScore('0.9995'), '1.000');
+  assert.equal(formatPaperScore('0.2444'), '0.244');
+  assert.equal(formatPaperScore('1.2345'), '1.235');
+  assert.equal(formatPaperScore('0.2000000000000000'), '0.200');
+  assert.equal(formatPaperScore('not a score'), null);
+  const html = renderPaperTesting(summary());
+  assert.match(html, /<dt>Log loss<\/dt><dd>0\.683<\/dd>/);
+  assert.match(html, /<dt>Brier<\/dt><dd>0\.245<\/dd>/);
+  assert.equal(summary().forecast.log_loss, '0.6826814043568415');
+  assert.equal(summary().forecast.brier, '0.2448765922961273');
+  const pipeline = readFileSync(new URL('./nba_paper_public_summary.py', import.meta.url), 'utf8');
+  assert.match(pipeline, /Keep a stored decimal string\. Do not reformat a number\./);
 });
 
 test('the page, the worker, and the local server expose only the summary route', async () => {
