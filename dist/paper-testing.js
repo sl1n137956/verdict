@@ -20,9 +20,12 @@ const VENUES = [
   ['polymarket_us', 'Polymarket US'],
 ];
 
+/** Explicit Pacific zone. The clock follows daylight saving; the label stays PT. */
+export const PAPER_TIME_ZONE = 'America/Los_Angeles';
+
 const whenFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  timeZone: 'America/New_York', timeZoneName: 'short',
+  timeZone: PAPER_TIME_ZONE,
 });
 
 function plain(value) {
@@ -30,11 +33,43 @@ function plain(value) {
   return /^[a-z0-9_]+$/.test(text) ? text.replaceAll('_', ' ') : text;
 }
 
+export function formatPaperTime(value) {
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) return null;
+  const clock = whenFormat.format(parsed).replace(/[\u202f\u00a0]/g, ' ');
+  return `${clock} PT`;
+}
+
 function when(value) {
   if (value == null || value === '') return 'missing';
-  const parsed = Date.parse(value);
-  if (!Number.isFinite(parsed)) return escape(value);
-  return `<time datetime="${escape(value)}">${escape(whenFormat.format(parsed))}</time>`;
+  const label = formatPaperTime(value);
+  if (!label) return escape(value);
+  return `<time datetime="${escape(value)}">${escape(label)}</time>`;
+}
+
+/** Display rounding only. The stored log loss and Brier strings are not rewritten. */
+export function formatPaperScore(value) {
+  if (typeof value === 'number' && !Number.isFinite(value)) return null;
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const text = String(value).trim();
+  const match = /^([+-])?(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!match) return null;
+  const negative = match[1] === '-';
+  let whole = match[2].replace(/^0+(?=\d)/, '');
+  const fraction = (match[3] || '').padEnd(4, '0');
+  const keep = [...fraction.slice(0, 3)].map(digit => Number(digit));
+  if (fraction[3] >= '5') {
+    for (let index = 2; index >= 0; index -= 1) {
+      if (keep[index] < 9) {
+        keep[index] += 1;
+        break;
+      }
+      keep[index] = 0;
+      if (index === 0) whole = String(BigInt(whole) + 1n);
+    }
+  }
+  const body = `${whole}.${keep.join('')}`;
+  return negative && body !== '0.000' ? `-${body}` : body;
 }
 
 function shown(value) {
@@ -134,7 +169,10 @@ function resultCell(row) {
   const scores = Number.isInteger(settlement.away_score) && Number.isInteger(settlement.home_score) && row.away_name && row.home_name
     ? `${row.away_name} ${settlement.away_score}, ${row.home_name} ${settlement.home_score}.`
     : '';
-  const recorded = settlement.result_available_utc ? `Recorded ${settlement.result_available_utc}.` : '';
+  const recordedAt = formatPaperTime(settlement.result_available_utc);
+  const recorded = settlement.result_available_utc
+    ? `Recorded ${recordedAt || settlement.result_available_utc}.`
+    : '';
   return [label + '.', scores, winnerText(row, settlement), recorded].filter(Boolean).join(' ');
 }
 
@@ -204,8 +242,8 @@ function forecast(block) {
   return `<h3>Forecast accuracy</h3>
     <p>Includes passes. This is separate from the betting results below. Source: ${escape(source)}.</p>
     <dl>
-      <div><dt>Log loss</dt><dd>${escape(block.log_loss)}</dd></div>
-      <div><dt>Brier</dt><dd>${escape(block.brier)}</dd></div>
+      <div><dt>Log loss</dt><dd>${escape(formatPaperScore(block.log_loss) ?? block.log_loss)}</dd></div>
+      <div><dt>Brier</dt><dd>${escape(formatPaperScore(block.brier) ?? block.brier)}</dd></div>
       <div><dt>Games</dt><dd>${escape(block.games)}</dd></div>
     </dl>
     <p>${escape(passes)}</p>
