@@ -1267,6 +1267,8 @@ def scorecard_inputs(lines: list[dict], games: list[dict], frozen, *, skip_keys:
                 break
         if settlement is None or picked is None:
             continue
+        if settlement.get('paper_pick') is False or settlement.get('clv_reason') == 'no_pick':
+            continue
         result = settlement.get('result')
         if result not in {'win', 'loss', 'push'}:
             continue
@@ -1369,7 +1371,9 @@ def build_weekly(history: Path, *, root: Path, games: list[dict] | None = None, 
     paper_rule, backtest_rule, _sizing, frozen = phase8._load_flags(root)
     if picks is None:
         if games is None:
-            games = feat.load_games(root / 'data' / 'nba' / 'games.csv')
+            games = phase8.apply_first_seen_finals(
+                feat.load_games(root / 'data' / 'nba' / 'games.csv'), history,
+            )
         path = phase8.report_dir(history) / phase8.DECISIONS_NAME
         lines = phase8._read_jsonl(path) if path.exists() else []
         skip = _unverifiable_keys(history)

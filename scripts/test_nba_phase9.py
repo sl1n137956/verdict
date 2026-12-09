@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import collect_odds as odds
+import nba_backtest as backtest
 import nba_phase8_report as phase8
 import nba_phase9_monitor as phase9
 
@@ -169,6 +170,21 @@ def write_locks(history: Path, blobs: list[bytes]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b''.join(blobs))
     return path
+
+
+def _pass_lock(game_id: str, probability: str) -> bytes:
+    record = json.loads(lock_line(game_id))
+    record['rows'] = [{
+        'action': 'pass',
+        'paper_pick': False,
+        'home_win_prob': probability,
+        'run_id': record['snapshot_run_id'],
+        'side': 'home',
+        'venue': 'kalshi',
+        'places_bet': False,
+        'live_recommendation': False,
+    }]
+    return phase8._dump(record).encode('utf-8')
 
 
 def paper_pick(**extra):
@@ -336,6 +352,108 @@ class MonitorGate(unittest.TestCase):
                 quotes=late_quotes, forecasts=[],
             )
             self.assertEqual(stale_decisions.read_bytes(), settled_bytes)
+
+    def test_a_verified_pass_settles_once_and_an_unverified_pass_does_not(self):
+        import tempfile
+        tip = at(2027, 6, 8)
+        verified = game('g-pass', tip, 90, 100, available=tip + timedelta(hours=3))
+        unverified = game('g-open', tip, 110, 100)
+        no_score = game('g-blank', tip, available=tip + timedelta(hours=3))
+        rule = backtest.load_rule(BACKTEST_RULE)
+        blob = _pass_lock('g-pass', '0.55')
+        open_blob = _pass_lock('g-open', '0.61')
+        blank_blob = _pass_lock('g-blank', '0.42')
+        decoys = [
+            quote('draftkings', tip - timedelta(minutes=15), tip, 'home', 'close.1', game_id='g-pass', price='0.48'),
+            quote('draftkings', tip - timedelta(minutes=15), tip, 'away', 'close.1', game_id='g-pass', price='0.52'),
+            quote('kalshi', tip - timedelta(minutes=10), tip, 'home', 'close.1', game_id='g-pass', price='0.33'),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            decisions = write_locks(history, [blob, open_blob, blank_blob])
+            phase8.sync_decisions(
+                decisions, run_id='settle-pass.1', capture=tip + timedelta(hours=5),
+                rule_version='nba_moneyline_paper_v4', minutes=60, table_rows=[],
+                games=[verified, unverified, no_score], quotes=decoys, backtest_rule=rule,
+            )
+            after = decisions.read_bytes()
+            self.assertEqual(after.splitlines()[0], blob.strip())
+            rows = [json.loads(line) for line in after.decode().splitlines()]
+            settlements = [row for row in rows if row.get('record') == 'paper_settlement']
+            self.assertEqual(len(settlements), 1)
+            settlement = settlements[0]
+            self.assertEqual(settlement['game_id'], 'g-pass')
+            self.assertIs(settlement['paper_pick'], False)
+            self.assertEqual(settlement['result'], 'pass')
+            self.assertEqual(settlement['winner'], 'away')
+            self.assertEqual(settlement['home_score'], 90)
+            self.assertEqual(settlement['away_score'], 100)
+            self.assertEqual(settlement['home_win_prob'], '0.55')
+            self.assertIsNone(settlement['clv_per_unit'])
+            self.assertEqual(settlement['clv_reason'], 'no_pick')
+            self.assertIsNone(settlement['cash_risked_usd'])
+            self.assertIsNone(settlement['net_profit_usd'])
+            self.assertIsNone(settlement['net_units'])
+            self.assertIs(settlement['places_bet'], False)
+            self.assertIs(settlement['live_recommendation'], False)
+            saved = json.dumps(settlement, sort_keys=True)
+            for price in ('0.48', '0.52', '0.33'):
+                self.assertNotIn(price, saved)
+            self.assertFalse(any(row.get('game_id') in {'g-open', 'g-blank'} and row.get('record') == 'paper_settlement' for row in rows))
+            phase8.sync_decisions(
+                decisions, run_id='settle-pass.1', capture=tip + timedelta(hours=5),
+                rule_version='nba_moneyline_paper_v4', minutes=60, table_rows=[],
+                games=[verified, unverified, no_score], quotes=decoys, backtest_rule=rule,
+            )
+            self.assertEqual(decisions.read_bytes(), after)
+            phase8.sync_decisions(
+                decisions, run_id='settle-pass.2', capture=tip + timedelta(hours=6),
+                rule_version='nba_moneyline_paper_v4', minutes=60, table_rows=[],
+                games=[verified, unverified, no_score], quotes=decoys, backtest_rule=rule,
+            )
+            self.assertEqual(decisions.read_bytes(), after)
+
+    def test_a_settled_pass_counts_in_calibration_and_not_in_roi(self):
+        tip = at(2027, 6, 8)
+        sample = game('g-pass', tip, 90, 100, available=tip + timedelta(hours=3))
+        _paper_rule, _backtest_rule, _sizing, frozen = phase8._load_flags(ROOT)
+        lines = [
+            json.loads(_pass_lock('g-pass', '0.40')),
+            {
+                'record': 'paper_settlement',
+                'decision_key': 'nba_moneyline_paper_v4|g-pass',
+                'game_id': 'g-pass',
+                'paper_pick': False,
+                'result': 'pass',
+                'winner': 'away',
+                'home_score': 90,
+                'away_score': 100,
+                'home_win_prob': '0.40',
+                'clv_per_unit': None,
+                'clv_reason': 'no_pick',
+                'net_profit_usd': None,
+                'net_units': None,
+                'cash_risked_usd': None,
+                'places_bet': False,
+                'live_recommendation': False,
+            },
+        ]
+        built = phase9.scorecard_inputs(lines, [sample], frozen)
+        self.assertEqual(built['passes'], 1)
+        self.assertEqual(len(built['pairs']), 1)
+        self.assertEqual(built['picks'], [])
+        scored = phase9.score_settled(built['picks'], seed=7, draws=20)
+        self.assertEqual(scored['settled'], 0)
+        self.assertIsNone(scored['roi'])
+        self.assertIsNone(scored['net_units'])
+        self.assertIsNone(scored['max_drawdown_units'])
+        self.assertIsNone(scored['clv_mean'])
+        paper_rule = phase8._load_flags(ROOT)[0]
+        calibration = phase9.calibration_block(built['pairs'], paper_rule)
+        self.assertEqual(calibration['games'], 1)
+        self.assertIs(calibration['includes_passes'], True)
+        self.assertIsNotNone(calibration['brier'])
+        self.assertIsNotNone(calibration['log_loss'])
 
     def test_snapshot_id_mismatch_pauses(self):
         tip = at(2027, 6, 3)

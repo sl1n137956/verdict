@@ -1236,9 +1236,81 @@ def _paper_pick_row(decision: dict) -> dict | None:
     return None
 
 
+def _locked_home_win_prob(decision: dict):
+    """The home-win probability saved on this lock. Disagreeing values stay missing."""
+    snapshot = decision.get('snapshot_run_id')
+    found = []
+    for row in decision.get('rows') or []:
+        if not isinstance(row, dict):
+            continue
+        probability = row.get('home_win_prob')
+        if probability in (None, ''):
+            continue
+        if row.get('run_id') not in (None, snapshot):
+            continue
+        if probability not in found:
+            found.append(probability)
+    if len(found) == 1:
+        return found[0]
+    return None
+
+
+def _result_stamp(value):
+    if value in (None, ''):
+        return None
+    if isinstance(value, str):
+        parsed = odds.parse_time(value)
+        return odds.iso(parsed) if parsed is not None else value
+    return odds.iso(seeds.as_utc(value))
+
+
+def _pass_settlement(decision: dict, game: dict, appended_by: str) -> dict:
+    """Record a verified final for a lock that did not take a paper pick.
+
+    There is no stake, so units, cash, and closing value stay empty. The
+    probability is the one saved on the lock. No quote is read.
+    """
+    home_score = game.get('home_score')
+    away_score = game.get('away_score')
+    if home_score > away_score:
+        winner = 'home'
+    elif away_score > home_score:
+        winner = 'away'
+    else:
+        winner = 'tie'
+    return {
+        'record': 'paper_settlement',
+        'decision_key': decision['decision_key'],
+        'paper_rule_version': decision.get('paper_rule_version'),
+        'game_id': decision.get('game_id'),
+        'snapshot_run_id': decision.get('snapshot_run_id'),
+        'appended_by_run_id': appended_by,
+        'paper_pick': False,
+        'result': 'pass',
+        'winner': winner,
+        'home': game.get('home'),
+        'away': game.get('away'),
+        'home_score': home_score,
+        'away_score': away_score,
+        'result_available_utc': _result_stamp(game.get('result_available_utc')),
+        'home_win_prob': _locked_home_win_prob(decision),
+        'net_profit_usd': None,
+        'net_units': None,
+        'cash_risked_usd': None,
+        'clv_per_unit': None,
+        'clv_reason': 'no_pick',
+        'places_bet': False,
+        'live_recommendation': False,
+    }
+
+
 def _settlement_for_lock(decision: dict, game: dict | None, game_quotes: list[dict], rule: dict, appended_by: str) -> dict | None:
+    if not _verified_result(game):
+        return None
     pick = _paper_pick_row(decision)
-    if pick is None or game is None or pick.get('break_even') is None or pick.get('cash_usd') is None:
+    if pick is None:
+        return _pass_settlement(decision, game, appended_by)
+    if pick.get('break_even') is None or pick.get('cash_usd') is None:
         return None
     break_even = Decimal(str(pick['break_even']))
     settled = backtest.settle(pick['side'], game, break_even)
@@ -1313,6 +1385,44 @@ def decisions_allowed(history: Path) -> bool:
     return document['paused'] is False
 
 
+def apply_first_seen_finals(games: list[dict], history: Path) -> list[dict]:
+    """Copy a collector first-seen final onto a schedule row that has no score yet.
+
+    The ledger is the saved file. A blank score stays blank when the ledger has
+    no complete row. A schedule score that disagrees with the ledger is left
+    unverified. This does not write the schedule file.
+    """
+    import build_nba_features as feat
+    ledger = feat.load_ledger(Path(history) / 'odds' / 'nba' / 'finals_first_seen.csv')
+    by_id = {row['game_id']: row for row in ledger}
+    copied = []
+    for game in games:
+        row = dict(game)
+        observed = by_id.get(row.get('game_id'))
+        if observed is None:
+            copied.append(row)
+            continue
+        if (
+            observed.get('home_score') is None
+            or observed.get('away_score') is None
+            or observed.get('result_available_utc') is None
+        ):
+            copied.append(row)
+            continue
+        home = row.get('home_score')
+        away = row.get('away_score')
+        if home is None and away is None:
+            row['home_score'] = observed['home_score']
+            row['away_score'] = observed['away_score']
+            row['result_available_utc'] = observed['result_available_utc']
+            row['result_available_source'] = observed.get('result_available_source')
+        elif home == observed['home_score'] and away == observed['away_score'] and row.get('result_available_utc') is None:
+            row['result_available_utc'] = observed['result_available_utc']
+            row['result_available_source'] = observed.get('result_available_source')
+        copied.append(row)
+    return copied
+
+
 def _verified_result(game: dict | None) -> bool:
     """A result is verified when the score and the first-seen time are both saved."""
     if not isinstance(game, dict):
@@ -1385,7 +1495,7 @@ def sync_decisions(path: Path, *, run_id: str, capture, rule_version: str, minut
         if row.get('paper_rule_version') != rule_version:
             continue
         game = games_by_id.get(row.get('game_id'))
-        if not allow_new_decisions and not _verified_result(game):
+        if not _verified_result(game):
             continue
         settlement = _settlement_for_lock(
             row, game, quote_groups.get(row.get('game_id'), []), backtest_rule, run_id,
@@ -1759,7 +1869,7 @@ def run(history: Path, run_id: str, *, root: Path | None = None, games: list[dic
     paper_rule, backtest_rule, sizing, frozen = _load_flags(root)
     if games is None:
         import build_nba_features as feat
-        games = feat.load_games(root / 'data' / 'nba' / 'games.csv')
+        games = apply_first_seen_finals(feat.load_games(root / 'data' / 'nba' / 'games.csv'), history)
     quotes = copy.deepcopy(quotes)
     forecasts = copy.deepcopy(forecasts)
     capture = odds.parse_time(snapshot.get('capture_utc'))
