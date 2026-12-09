@@ -10489,12 +10489,28 @@
           "closingAt": "2026-12-09T01:07:32.651Z"
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-09",
+      "mode": "forward",
+      "time": "2026-12-09T05:07:00.226Z",
+      "sport": "nba",
+      "quoted": 0,
+      "picks": []
+    },
+    {
+      "key": "forward|nfl|2026-12-09",
+      "mode": "forward",
+      "time": "2026-12-09T05:07:03.825Z",
+      "sport": "nfl",
+      "quoted": 0,
+      "picks": []
     }
   ],
-  "lastCaptureAt": "2026-12-09T04:37:46.762Z",
-  "lastGradingAt": "2026-12-09T04:37:47.332Z",
+  "lastCaptureAt": "2026-12-09T05:07:04.149Z",
+  "lastGradingAt": "2026-12-09T05:07:04.623Z",
   "lastGradingRun": {
-    "at": "2026-12-09T04:37:47.332Z",
+    "at": "2026-12-09T05:07:04.623Z",
     "successful": true,
     "settled": 0
   }
