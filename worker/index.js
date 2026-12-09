@@ -288,6 +288,77 @@ async function serveModelLedger(request, env) {
   return body ? snapshotResponse(body) : error('The private ledger is temporarily unavailable.', 502);
 }
 
+// The paper log stays on the private odds-history branch. The phase 8 and
+// phase 9 jobs write one sanitized summary there. This route reads that file
+// with the same read-only GitHub token the ledger uses. The token is not
+// sent to the browser, and the raw decision log is not.
+const PAPER_SOURCES = [
+  ['api', 'https://api.github.com/repos/sl1n137956/verdict/contents/odds/nba/paper-reports/public-summary.json?ref=odds-history', 'application/vnd.github.raw+json'],
+  ['raw', 'https://raw.githubusercontent.com/sl1n137956/verdict/odds-history/odds/nba/paper-reports/public-summary.json', 'application/json'],
+];
+const PAPER_BANNED = new Set([
+  'suggested_stake', 'shadow_stake_units', 'shadow_action', 'break_even', 'edge',
+  'win_usd', 'loss_usd', 'win_units', 'loss_units', 'cash_usd', 'net_profit_usd', 'home_win_prob',
+  'authorization', 'api_key', 'token', 'secret', 'password',
+]);
+let syncedPaper;
+let paperRequest;
+
+function paperRejected(value) {
+  if (!value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(paperRejected);
+  if (value.places_bet === true || value.live_recommendation === true || value.sizing_active === true || value.auto_promote === true) return true;
+  for (const [key, child] of Object.entries(value)) {
+    if (PAPER_BANNED.has(key) || paperRejected(child)) return true;
+  }
+  return false;
+}
+
+function paperSummaryOk(body) {
+  let summary;
+  try {
+    summary = JSON.parse(body);
+  } catch {
+    return false;
+  }
+  if (summary?.record !== 'paper_testing_public_summary' || summary.sport !== 'nba' || summary.paper_only !== true) return false;
+  if (summary.places_bet !== false || summary.live_recommendation !== false || summary.sizing_active !== false || summary.auto_promote !== false) return false;
+  return !paperRejected(summary);
+}
+
+async function fetchPaperSummary(token) {
+  for (const [source, url, accept] of PAPER_SOURCES) {
+    try {
+      const upstream = await fetch(url, {
+        headers: { accept, authorization: 'Bearer ' + token, 'user-agent': 'Verdict-Paper-Testing' },
+        redirect: 'follow', signal: AbortSignal.timeout(8000),
+      });
+      if (!upstream.ok) {
+        console.warn('Paper summary upstream HTTP status', source, upstream.status);
+        continue;
+      }
+      if (Number(upstream.headers.get('content-length')) > 1_500_000) throw new Error('size');
+      const body = await upstream.text();
+      if (body.length > 1_500_000 || !paperSummaryOk(body)) throw new Error('format');
+      syncedPaper = { body, expiresAt: Date.now() + 90_000 };
+      return body;
+    } catch (err) {
+      console.warn('Paper summary upstream request failed', source, err?.name, err?.message);
+    }
+  }
+  return null;
+}
+
+async function servePaperTesting(request, env) {
+  if (request.method !== 'GET') return error('Use GET to read the paper summary.', 405);
+  const token = env?.VERDICT_LEDGER_GITHUB_TOKEN?.trim();
+  if (!token) return error('Paper testing sync is not configured.', 503);
+  if (syncedPaper?.expiresAt > Date.now()) return snapshotResponse(syncedPaper.body);
+  paperRequest ??= fetchPaperSummary(token).finally(() => { paperRequest = null; });
+  const body = await paperRequest;
+  return body ? snapshotResponse(body) : error('The paper summary is temporarily unavailable.', 502);
+}
+
 let chatWindowStart = 0;
 let chatRequests = 0;
 
@@ -357,6 +428,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/verdict-chat') return serveVerdictChat(request, env);
     if (url.pathname === '/api/model-ledger') return serveModelLedger(request, env);
+    if (url.pathname === '/api/paper-testing') return servePaperTesting(request, env);
     if (url.pathname === '/api/props') {
       if (request.method !== 'GET') {
         const response = error('Use GET to read player props.', 405);

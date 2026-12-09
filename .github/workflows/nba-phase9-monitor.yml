@@ -108,4 +108,6 @@ jobs:
             message="Record NBA phase 9 daily coverage"
             unchanged="Daily coverage unchanged."
           fi
-          bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "$message" "$unchanged" odds/nba/paper-reports/monitor
+          # Refresh the sanitized summary after the monitor file lands. The raw log stays here.
+          python scripts/nba_paper_public_summary.py --history-dir "$STAGE"
+          bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "$message" "$unchanged" odds/nba/paper-reports/monitor odds/nba/paper-reports/public-summary.json

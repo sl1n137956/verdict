@@ -34,4 +34,6 @@ jobs:
           python scripts/test_nba_phase7.py
           python scripts/test_nba_phase8.py
           python scripts/test_nba_phase9.py
+          python scripts/test_nba_paper_public_summary.py
+          node --test scripts/paper-testing.test.mjs
           bash scripts/test_publish_git_changes.sh
