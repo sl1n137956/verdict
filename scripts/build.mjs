@@ -139,6 +139,26 @@ async function serve(workerPath, port) {
         outgoing.end(body);
         return;
       }
+      if (method === 'GET' && requestPath === '/api/paper-testing' && !runtime.VERDICT_LEDGER_GITHUB_TOKEN) {
+        const summaryPath = process.env.PAPER_SUMMARY_PATH || join(projectRoot, 'data/nba/paper-public-summary.json');
+        try {
+          const body = await readFile(summaryPath);
+          outgoing.writeHead(200, {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'private, no-store',
+            'x-content-type-options': 'nosniff',
+          });
+          outgoing.end(body);
+        } catch {
+          outgoing.writeHead(503, {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'private, no-store',
+            'x-content-type-options': 'nosniff',
+          });
+          outgoing.end(JSON.stringify({ error: 'Paper testing sync is not configured.' }));
+        }
+        return;
+      }
       const headers = new Headers();
       if (typeof incoming.headers['content-type'] === 'string') headers.set('content-type', incoming.headers['content-type']);
       if (typeof incoming.headers['content-length'] === 'string') headers.set('content-length', incoming.headers['content-length']);

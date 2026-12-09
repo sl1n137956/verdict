@@ -255,6 +255,14 @@ Once a month a challenger report can compare a saved challenger, under that chal
 
 The daily, weekly, and monthly reports run on a schedule and can be started by hand. They commit with `scripts/publish_git_changes.sh` and do not force-push. The per-snapshot gate runs inside the phase 8 report job.
 
+## Paper testing on the site
+
+Model Learning has a paper-testing section. It is read-only. It does not place a bet, and it does not turn a paper rule on.
+
+The decision log stays on the private `odds-history` branch. That log is not what the browser fetches. After each phase 8 report and each phase 9 monitor run, `scripts/nba_paper_public_summary.py` writes `odds/nba/paper-reports/public-summary.json` on that same branch. The file copies fields the reports already stored. It does not recompute a score, and it leaves out stake, shadow stake, and point-probability fields. When the weekly scorecard or the daily coverage file is missing, those parts stay missing. Log loss and Brier can still come from the phase 8 paper-log summary, which is a different file and is labeled as such.
+
+The Pages worker serves that one file at `GET /api/paper-testing`. It uses the same server-side `VERDICT_LEDGER_GITHUB_TOKEN` as the model ledger. The token is not sent to the browser. A local server without the token reads `data/nba/paper-public-summary.json`, or the file in `PAPER_SUMMARY_PATH`, and otherwise says the summary is not available.
+
 ```sh
 python scripts/nba_phase9_monitor.py --gate --history-dir /path/to/odds-history --run-id 48036427386.1
 python scripts/nba_phase9_monitor.py --daily --history-dir /path/to/odds-history

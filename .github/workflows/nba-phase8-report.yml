@@ -79,4 +79,6 @@ jobs:
           python scripts/nba_phase9_monitor.py --gate "${args[@]}"
           python scripts/nba_phase8_report.py "${args[@]}"
           python scripts/nba_phase9_monitor.py --gate "${args[@]}"
+          # Sanitized read-only copy for the site. The raw log stays on this branch.
+          python scripts/nba_paper_public_summary.py --history-dir "$STAGE"
           bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA phase 8 paper report" "Paper report unchanged." odds/nba/paper-reports
