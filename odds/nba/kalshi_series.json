@@ -4,10 +4,10 @@
     "fee_multiplier": 1,
     "fee_type": "quadratic_with_maker_fees",
     "series_ticker": "KXNBAGAME",
-    "series_updated_ts": "2026-12-07T23:22:57.885023Z",
+    "series_updated_ts": "2026-12-09T19:48:35.994256Z",
     "venue": "kalshi"
   },
   "scanned_utc": "2026-12-09T12:37:44Z",
   "ticker": "KXNBAGAME",
-  "validated_utc": "2026-12-09T19:37:45Z"
+  "validated_utc": "2026-12-09T20:07:44Z"
 }
