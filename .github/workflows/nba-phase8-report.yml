@@ -71,5 +71,12 @@ jobs:
             echo "No triggering collector run id. Refusing to use the latest snapshot. No paper report was written." >&2
             exit 1
           fi
+          # The phase 9 gate runs in this job, on this same snapshot, before new
+          # paper decisions are written. A pause stops new locks. Phase 8 still
+          # grades a lock that already exists once the result is verified.
+          # The second gate records lock bytes after that write. It does not
+          # resume a pause on its own.
+          python scripts/nba_phase9_monitor.py --gate "${args[@]}"
           python scripts/nba_phase8_report.py "${args[@]}"
+          python scripts/nba_phase9_monitor.py --gate "${args[@]}"
           bash scripts/publish_git_changes.sh --repo "$STAGE" odds-history "Record NBA phase 8 paper report" "Paper report unchanged." odds/nba/paper-reports
