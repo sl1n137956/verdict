@@ -185,11 +185,25 @@ def _write(path: Path, text: str) -> bool:
     return True
 
 
+def _fee_without_series_clock(fee):
+    """Drop Kalshi's series-record update clock. It is not a fee or settlement term.
+
+    collect_odds.fee_from_series copies last_updated_ts onto the quote as
+    series_updated_ts. The series can be touched without a change to the fee
+    type, the multiplier, the contract, or the settlement terms. Those fields
+    stay in the compared line.
+    """
+    if not isinstance(fee, dict) or 'series_updated_ts' not in fee:
+        return fee
+    return {key: value for key, value in fee.items() if key != 'series_updated_ts'}
+
+
 def canonical_config(row: dict) -> str | None:
     """One stable line for the fee and settlement fields actually saved on a row."""
     if not isinstance(row, dict):
         return None
     fee = row.get('fee_schedule') if isinstance(row.get('fee_schedule'), dict) else None
+    fee = _fee_without_series_clock(fee)
     settlement = row.get('settlement') if isinstance(row.get('settlement'), dict) else None
     postponement = row.get('postponement_rule')
     ot_check = row.get('ot_check')
@@ -202,6 +216,25 @@ def canonical_config(row: dict) -> str | None:
         'settlement': settlement,
     }
     return json.dumps(payload, sort_keys=True, separators=(',', ':'), default=str)
+
+
+def stored_config_for_compare(text: str) -> str:
+    """Read a trusted line the same way a new quote is read.
+
+    A line with no series clock is left as it was saved. A line that carries
+    the clock is compared without that clock, so an older trusted line still
+    matches a later quote when the fee and settlement terms are the same.
+    """
+    if not isinstance(text, str) or 'series_updated_ts' not in text:
+        return text
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    if not isinstance(payload, dict):
+        return text
+    normalized = canonical_config(payload)
+    return text if normalized is None else normalized
 
 
 def configs_by_venue(quotes: list[dict]) -> dict[str, list[str]]:
@@ -273,7 +306,12 @@ def fee_causes(observed: dict[str, list[str]], store: dict) -> list[str]:
         prior = trusted.get(venue)
         if prior is None:
             continue
-        if not set(current) <= set(prior.get('configs') or []):
+        trusted_configs = [
+            stored_config_for_compare(item)
+            for item in (prior.get('configs') or [])
+            if isinstance(item, str)
+        ]
+        if not set(current) <= set(trusted_configs):
             return ['unverified_fee_or_settlement_change']
     return []
 
@@ -717,7 +755,11 @@ def replay_entries(lock_lines, stored, venue_store, cleared_reasons) -> list[dic
     """Mark each locked entry trusted, or unverifiable when the bytes or fee cannot be checked."""
     counts = Counter(key for key, _line in lock_lines)
     trusted_sets = {
-        venue: set((block or {}).get('configs') or [])
+        venue: {
+            stored_config_for_compare(item)
+            for item in ((block or {}).get('configs') or [])
+            if isinstance(item, str)
+        }
         for venue, block in (venue_store.get('venues') or {}).items()
     }
     fee_was_the_cause = 'unverified_fee_or_settlement_change' in (cleared_reasons or [])
