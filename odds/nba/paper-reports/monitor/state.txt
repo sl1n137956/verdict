@@ -2,8 +2,5 @@ NBA phase 9 monitor
 
 This is a paper check. It does not place a bet. Live promotion is never automatic.
 Run 48436841031.1. Timestamp 2026-12-10T00:07:43Z.
-State: paused. Reason: awaiting_replay. Causes: none.
-Feature build 2026-12-08T22:36:14Z. Stale: no. Limit 30 hours.
-Forecasts with no recorded information time: 50. That missing time is not treated as leakage.
-New paper decisions and locks are stopped. Previous locks stay. A locked entry is still graded after its result is verified.
-The cause is clear. The replay has not run, so the pause stays.
+State: not paused. Reason: none. Causes: none.
+Replay complete. Trusted entries 0. Unverifiable entries 2.
