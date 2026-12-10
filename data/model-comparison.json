@@ -13905,12 +13905,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T20:07:45.020Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -10.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "Minnesota Timberwolves",
+          "startsAt": "2026-12-11T03:00:00.000Z",
+          "gameId": "espn:nba:401937116",
+          "recordedAt": "2026-12-10T20:07:45.020Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "3210ca00645b841878df9da8877c41791d64adcc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4913,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 10.5,
+          "odds": -114,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "Minnesota Timberwolves",
+          "startsAt": "2026-12-11T03:00:00.000Z",
+          "gameId": "espn:nba:401937116",
+          "recordedAt": "2026-12-10T20:07:45.020Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "3210ca00645b841878df9da8877c41791d64adcc",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5087,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T19:37:43.012Z",
-  "lastGradingAt": "2026-12-10T19:37:43.119Z",
+  "lastCaptureAt": "2026-12-10T20:07:48.952Z",
+  "lastGradingAt": "2026-12-10T20:07:49.272Z",
   "lastGradingRun": {
-    "at": "2026-12-10T19:37:43.119Z",
+    "at": "2026-12-10T20:07:49.272Z",
     "successful": true,
     "settled": 0
   }
