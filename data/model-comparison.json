@@ -13954,12 +13954,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T21:07:44.629Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-11T00:30:00.000Z",
+          "gameId": "espn:nba:401937110",
+          "recordedAt": "2026-12-10T21:07:44.629Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d150dd54439fa74409e6c082adb0816c061f83d4",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5108,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-11T00:30:00.000Z",
+          "gameId": "espn:nba:401937110",
+          "recordedAt": "2026-12-10T21:07:44.629Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d150dd54439fa74409e6c082adb0816c061f83d4",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4892,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T20:37:45.703Z",
-  "lastGradingAt": "2026-12-10T20:37:45.832Z",
+  "lastCaptureAt": "2026-12-10T21:07:47.128Z",
+  "lastGradingAt": "2026-12-10T21:07:47.241Z",
   "lastGradingRun": {
-    "at": "2026-12-10T20:37:45.832Z",
+    "at": "2026-12-10T21:07:47.241Z",
     "successful": true,
     "settled": 0
   }
