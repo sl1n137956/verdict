@@ -562,6 +562,75 @@ class MonitorGate(unittest.TestCase):
             self.assertIs(resumed['state']['automatic_live_promotion'], False)
             self.assertIs(phase8.decisions_allowed(history), True)
 
+    def test_kalshi_series_update_clock_is_not_a_fee_or_settlement_change(self):
+        """These two lines are the Kalshi configs from the Dec 9 pause.
+
+        Fee type, multiplier, contract URL, overtime, and settlement match.
+        Only series_updated_ts, the series record's update clock, differs.
+        That clock is not a fee or a settlement term. A multiplier change
+        still pauses. A pause already on file is not cleared.
+        """
+        accepted = (
+            '{"fee_schedule":{"contract_terms_url":"https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",'
+            '"fee_multiplier":1,"fee_type":"quadratic_with_maker_fees","series_ticker":"KXNBAGAME",'
+            '"series_updated_ts":"2026-12-07T23:22:57.885023Z","venue":"kalshi"},'
+            '"ot_check":"series","postponement_rule":null,"settlement":null}'
+        )
+        accepted_fee = json.loads(accepted)['fee_schedule']
+        flagged_fee = dict(accepted_fee)
+        flagged_fee['series_updated_ts'] = '2026-12-09T19:48:35.994256Z'
+
+        def row(fee):
+            quote_row = quote(
+                'kalshi', at(2026, 12, 9, 21, 7), at(2026, 12, 11), 'home', '48405483433.1', game_id='g-clock',
+            )
+            quote_row['fee_schedule'] = fee
+            quote_row['ot_check'] = 'series'
+            quote_row['settlement'] = None
+            quote_row['postponement_rule'] = None
+            return quote_row
+
+        store = {'venues': {'kalshi': {'configs': [accepted], 'fingerprint': 'stored'}}}
+        self.assertEqual(phase9.fee_causes(phase9.configs_by_venue([row(accepted_fee)]), store), [])
+        self.assertEqual(phase9.fee_causes(phase9.configs_by_venue([row(flagged_fee)]), store), [])
+        moved = dict(flagged_fee)
+        moved['fee_multiplier'] = 2
+        self.assertEqual(
+            phase9.fee_causes(phase9.configs_by_venue([row(moved)]), store),
+            ['unverified_fee_or_settlement_change'],
+        )
+
+        tip = at(2027, 6, 5)
+        captured = tip - timedelta(hours=3)
+        sample = game('g-clock', tip)
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            write_snapshot(history, captured, RUN_A, [slate_for(sample)])
+            features = feature_root(history, captured, 2)
+            forecasts = [forecast(captured, tip, 'g-clock', RUN_A)]
+            opened = phase9.run_gate(
+                history, RUN_A, root=ROOT, feature_root=features,
+                quotes=[row(accepted_fee)], forecasts=forecasts,
+            )
+            self.assertIs(opened['state']['paused'], False)
+            state_file = phase9.state_path(history)
+            saved = json.loads(state_file.read_text(encoding='utf-8'))
+            saved['paused'] = True
+            saved['reason'] = 'unverified_fee_or_settlement_change'
+            saved['reasons'] = ['unverified_fee_or_settlement_change']
+            saved['awaiting_replay'] = False
+            saved['replay'] = {'completed': False, 'entries': []}
+            state_file.write_text(json.dumps(saved), encoding='utf-8')
+            held = phase9.run_gate(
+                history, RUN_A, root=ROOT, feature_root=features,
+                quotes=[row(flagged_fee)], forecasts=forecasts,
+            )
+            self.assertIs(held['state']['paused'], True)
+            self.assertEqual(held['state']['reason'], 'awaiting_replay')
+            self.assertNotIn('unverified_fee_or_settlement_change', held['state']['reasons'])
+            self.assertIs(phase8.decisions_allowed(history), False)
+
     def test_future_leakage_pauses(self):
         tip = at(2027, 6, 6)
         captured = tip - timedelta(hours=3)
