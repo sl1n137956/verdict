@@ -1,0 +1,88 @@
+NBA phase 9 daily coverage
+
+This is a paper coverage count. It does not place a bet. Live promotion is never automatic.
+Day 2026-12-09. Clock 2026-12-10T04:07:59Z. Status counted.
+Eligible closing quotes 0. Missing eligible closing quotes 0. Close window not reached 13. Tip time missing 0.
+Blocked venues: DraftKings, Kalshi, Polymarket US.
+  DraftKings: rows 568, sides 26, missing fees 0, missing depth or limits 568, missing settlement rules 568, blocked sides 26.
+    espn:nba:401937110 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937110 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Kalshi: rows 638, sides 26, missing fees 0, missing depth or limits 91, missing settlement rules 638, blocked sides 26.
+    espn:nba:401937110 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937110 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient; missing_or_insufficient_depth. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Polymarket US: rows 638, sides 26, missing fees 638, missing depth or limits 36, missing settlement rules 638, blocked sides 26.
+    espn:nba:401937110 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937110 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937111 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937112 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937113 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937114 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937115 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937116 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401937117 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938680 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401938765 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-newyorkknicks:2026-12-11 home: ungradable. missing_or_insufficient_depth; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:chicagobulls-orlandomagic:2026-12-11 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:indianapacers-washingtonwizards:2026-12-11 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+No coverage drop against the earlier days.
