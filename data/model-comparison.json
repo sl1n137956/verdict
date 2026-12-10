@@ -12966,12 +12966,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T12:37:41.736Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 8.5,
+          "odds": -118,
+          "sport": "nba",
+          "home": "Orlando Magic",
+          "away": "Chicago Bulls",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "nba:chicagobulls-orlandomagic:2026-12-11",
+          "recordedAt": "2026-12-10T12:37:41.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d9968c4cc451433f37ed2dc639308a55815d2393",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5151,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -8.5,
+          "odds": -103,
+          "sport": "nba",
+          "home": "Orlando Magic",
+          "away": "Chicago Bulls",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "nba:chicagobulls-orlandomagic:2026-12-11",
+          "recordedAt": "2026-12-10T12:37:41.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d9968c4cc451433f37ed2dc639308a55815d2393",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4849,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T12:07:41.841Z",
-  "lastGradingAt": "2026-12-10T12:07:42.040Z",
+  "lastCaptureAt": "2026-12-10T12:37:44.900Z",
+  "lastGradingAt": "2026-12-10T12:37:44.990Z",
   "lastGradingRun": {
-    "at": "2026-12-10T12:07:42.040Z",
+    "at": "2026-12-10T12:37:44.990Z",
     "successful": true,
     "settled": 0
   }
