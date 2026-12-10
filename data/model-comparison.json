@@ -13856,12 +13856,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T19:06:45.736Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 40.5,
+          "odds": -109,
+          "sport": "nfl",
+          "home": "New England Patriots",
+          "away": "Minnesota Vikings",
+          "startsAt": "2026-12-11T01:15:00.000Z",
+          "gameId": "nfl:minnesotavikings-newenglandpatriots:2026-12-11",
+          "recordedAt": "2026-12-10T19:06:45.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "9ffbd10df1a73c3c139b328a459eab840e577e1b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4932,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 40.5,
+          "odds": -110,
+          "sport": "nfl",
+          "home": "New England Patriots",
+          "away": "Minnesota Vikings",
+          "startsAt": "2026-12-11T01:15:00.000Z",
+          "gameId": "nfl:minnesotavikings-newenglandpatriots:2026-12-11",
+          "recordedAt": "2026-12-10T19:06:45.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "9ffbd10df1a73c3c139b328a459eab840e577e1b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5068,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T18:37:47.423Z",
-  "lastGradingAt": "2026-12-10T18:37:47.869Z",
+  "lastCaptureAt": "2026-12-10T19:07:46.565Z",
+  "lastGradingAt": "2026-12-10T19:07:46.777Z",
   "lastGradingRun": {
-    "at": "2026-12-10T18:37:47.869Z",
+    "at": "2026-12-10T19:07:46.777Z",
     "successful": true,
     "settled": 0
   }
