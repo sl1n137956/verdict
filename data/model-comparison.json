@@ -12739,12 +12739,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T07:07:40.844Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 213.5,
+          "odds": -114,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "espn:nba:401938680",
+          "recordedAt": "2026-12-10T07:07:40.844Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b67d1949b48f1a409832b767575be7590fa2451e",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5087,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 213.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "espn:nba:401938680",
+          "recordedAt": "2026-12-10T07:07:40.844Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b67d1949b48f1a409832b767575be7590fa2451e",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4913,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T06:37:43.441Z",
-  "lastGradingAt": "2026-12-10T06:37:43.528Z",
+  "lastCaptureAt": "2026-12-10T07:07:44.219Z",
+  "lastGradingAt": "2026-12-10T07:07:44.431Z",
   "lastGradingRun": {
-    "at": "2026-12-10T06:37:43.528Z",
+    "at": "2026-12-10T07:07:44.431Z",
     "successful": true,
     "settled": 0
   }
