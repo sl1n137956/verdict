@@ -455,6 +455,124 @@ class MonitorGate(unittest.TestCase):
         self.assertIsNotNone(calibration['brier'])
         self.assertIsNotNone(calibration['log_loss'])
 
+    def test_fee_terms_unverifiable_pass_counts_in_forecast_not_in_money(self):
+        """A fee audit tag does not change the saved forecast or the final.
+
+        The tagged pass stays in the sample, log loss, and Brier. It has no
+        stake, so ROI, net units, CLV, and drawdown stay on the untagged pick.
+        A tagged pick stays out of those money figures. A different
+        unverifiable reason stays out of the forecast sample too.
+        """
+        tip = at(2027, 6, 2)
+        games = [
+            game('g-pass', tip, 90, 100, available=tip + timedelta(hours=3)),
+            game('g-clean', tip, 110, 100, available=tip + timedelta(hours=3)),
+            game('g-tagged-pick', tip, 80, 100, available=tip + timedelta(hours=3)),
+            game('g-changed', tip, 120, 90, available=tip + timedelta(hours=3)),
+        ]
+
+        def with_probability(blob: bytes, probability: str) -> bytes:
+            record = json.loads(blob)
+            record['rows'][0]['home_win_prob'] = probability
+            return phase8._dump(record).encode('utf-8')
+
+        def settlement(game_id, **fields):
+            row = {
+                'record': 'paper_settlement',
+                'decision_key': f'nba_moneyline_paper_v4|{game_id}',
+                'game_id': game_id,
+                'places_bet': False,
+                'live_recommendation': False,
+            }
+            row.update(fields)
+            return phase8._dump(row).encode('utf-8')
+
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            history = Path(folder)
+            decisions = write_locks(history, [
+                with_probability(_pass_lock('g-pass', '0.40'), '0.40'),
+                with_probability(lock_line('g-clean'), '0.70'),
+                with_probability(lock_line('g-tagged-pick'), '0.30'),
+                with_probability(_pass_lock('g-changed', '0.90'), '0.90'),
+            ])
+            with decisions.open('ab') as handle:
+                handle.write(settlement(
+                    'g-pass', paper_pick=False, result='pass', winner='away',
+                    home_score=90, away_score=100, home_win_prob='0.40',
+                    clv_per_unit=None, clv_reason='no_pick', net_profit_usd=None,
+                    net_units=None, cash_risked_usd=None,
+                ))
+                handle.write(settlement(
+                    'g-clean', paper_pick=True, result='win', cash_risked_usd='100',
+                    net_profit_usd='10', clv_per_unit='0.02',
+                ))
+                handle.write(settlement(
+                    'g-tagged-pick', paper_pick=True, result='loss', cash_risked_usd='100',
+                    net_profit_usd='-100', clv_per_unit='-0.05',
+                ))
+                handle.write(settlement(
+                    'g-changed', paper_pick=False, result='pass', clv_reason='no_pick',
+                    cash_risked_usd=None, net_profit_usd=None, net_units=None, clv_per_unit=None,
+                ))
+            phase9._write(phase9.state_path(history), phase9._dump({
+                'paused': False,
+                'replay': {
+                    'completed': True,
+                    'entries': [
+                        {
+                            'decision_key': 'nba_moneyline_paper_v4|g-pass',
+                            'status': 'unverifiable',
+                            'reason': 'fee terms unverifiable',
+                        },
+                        {
+                            'decision_key': 'nba_moneyline_paper_v4|g-tagged-pick',
+                            'status': 'unverifiable',
+                            'reason': 'the locked entry does not carry the trusted fee and settlement config',
+                        },
+                        {
+                            'decision_key': 'nba_moneyline_paper_v4|g-changed',
+                            'status': 'unverifiable',
+                            'reason': 'the lock bytes differ from the recorded copy',
+                        },
+                    ],
+                },
+            }))
+            before = decisions.read_bytes()
+            report = phase9.build_weekly(
+                history, root=ROOT, games=games, as_of=tip + timedelta(days=2), draws=20,
+            )
+            self.assertEqual(decisions.read_bytes(), before)
+            calibration = report['calibration']
+            self.assertEqual(calibration['games'], 3)
+            self.assertIs(calibration['includes_passes'], True)
+            self.assertEqual(report['passes_included'], 1)
+            self.assertIsNotNone(calibration['brier'])
+            self.assertIsNotNone(calibration['log_loss'])
+            alone = phase9.calibration_block([('0.70', 1)], phase8._load_flags(ROOT)[0])
+            self.assertNotEqual(calibration['brier'], alone['brier'])
+            settled = report['settled']
+            self.assertEqual(settled['settled'], 1)
+            self.assertEqual(settled['cash_risked_usd'], '100')
+            self.assertEqual(settled['net_profit_usd'], '10')
+            self.assertEqual(settled['net_units'], '0.10')
+            self.assertEqual(settled['roi'], '0.1')
+            self.assertEqual(settled['clv_mean'], '0.02')
+            self.assertEqual(settled['max_drawdown_units'], '0')
+            self.assertEqual(report['fee_audit'], [
+                'nba_moneyline_paper_v4|g-pass',
+                'nba_moneyline_paper_v4|g-tagged-pick',
+            ])
+            self.assertEqual(report['unverifiable'], ['nba_moneyline_paper_v4|g-changed'])
+            self.assertIs(report['places_bet'], False)
+            self.assertIs(report['live_recommendation'], False)
+            self.assertIs(report['sizing_active'], False)
+            text = phase9.render_weekly(report)
+            self.assertIn('Verified games, including passes: 3.', text)
+            self.assertIn('Fee terms unverifiable: 2.', text)
+            self.assertIn('Those games stay in the forecast sample.', text)
+            self.assertIn('Other unverifiable entries left out: 1.', text)
+
     def test_snapshot_id_mismatch_pauses(self):
         tip = at(2027, 6, 3)
         captured = tip - timedelta(hours=3)
