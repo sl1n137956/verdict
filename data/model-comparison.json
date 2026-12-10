@@ -13718,12 +13718,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T18:07:43.608Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 219.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "LA Clippers",
+          "away": "Houston Rockets",
+          "startsAt": "2026-12-11T03:30:00.000Z",
+          "gameId": "espn:nba:401937117",
+          "recordedAt": "2026-12-10T18:07:43.608Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "17c705ecff42d92dbe3bf7abb572c0ccf2c47eef",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5108,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 219.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "LA Clippers",
+          "away": "Houston Rockets",
+          "startsAt": "2026-12-11T03:30:00.000Z",
+          "gameId": "espn:nba:401937117",
+          "recordedAt": "2026-12-10T18:07:43.608Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "17c705ecff42d92dbe3bf7abb572c0ccf2c47eef",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4892,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T17:37:46.436Z",
-  "lastGradingAt": "2026-12-10T17:37:46.572Z",
+  "lastCaptureAt": "2026-12-10T18:07:45.944Z",
+  "lastGradingAt": "2026-12-10T18:07:46.125Z",
   "lastGradingRun": {
-    "at": "2026-12-10T17:37:46.572Z",
+    "at": "2026-12-10T18:07:46.125Z",
     "successful": true,
     "settled": 0
   }
