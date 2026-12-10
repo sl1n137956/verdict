@@ -1,0 +1,1019 @@
+{
+  "board_games_outside_today_tomorrow": [],
+  "capture_utc": "2026-12-10T11:08:02Z",
+  "draftkings_games": 14,
+  "errors": [],
+  "finals_first_seen": 0,
+  "kalshi_games": 14,
+  "kalshi_series": "KXNBAGAME",
+  "live_elo_forecasts": {
+    "eligible_pregame": 28,
+    "missing": 0,
+    "ok": 28,
+    "page": 14,
+    "pick_engine": 14,
+    "primary_model": "verdict_live_elo_pick_engine"
+  },
+  "polymarket_us_events_outside_window": 36,
+  "polymarket_us_games": 1,
+  "polymarket_us_league": "nba",
+  "polymarket_us_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key.",
+  "polymarket_us_paging": "Stopped requesting later league events after the slate window.",
+  "priced_rows": 292,
+  "rows_with_missing_price": 26,
+  "run_id": "48532153956.1",
+  "samples": {
+    "draftkings": [
+      {
+        "ask_size": null,
+        "away": "New York Knicks",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "capture_utc": "2026-12-10T11:08:03Z",
+        "game_id": "nba:charlottehornets-newyorkknicks:2026-12-11",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.6633,
+        "minutes_to_start": 771.94,
+        "observation": "live",
+        "outcome": "New York Knicks",
+        "price_format": "american",
+        "provider_timestamp": "2026-12-10T11:07:42Z",
+        "provider_timestamp_source": "book_last_update",
+        "raw_price": -197,
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "away",
+        "source": "verdict",
+        "sport": "nba",
+        "venue": "draftkings",
+        "venue_market_id": "draftkings:nba:charlottehornets-newyorkknicks:2026-12-11:h2h"
+      },
+      {
+        "ask_size": null,
+        "away": "New York Knicks",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "capture_utc": "2026-12-10T11:08:03Z",
+        "game_id": "nba:charlottehornets-newyorkknicks:2026-12-11",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.377358,
+        "minutes_to_start": 771.94,
+        "observation": "live",
+        "outcome": "Charlotte Hornets",
+        "price_format": "american",
+        "provider_timestamp": "2026-12-10T11:07:42Z",
+        "provider_timestamp_source": "book_last_update",
+        "raw_price": 165,
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "home",
+        "source": "verdict",
+        "sport": "nba",
+        "venue": "draftkings",
+        "venue_market_id": "draftkings:nba:charlottehornets-newyorkknicks:2026-12-11:h2h"
+      }
+    ],
+    "kalshi": [
+      {
+        "ask_derived": true,
+        "ask_size": "3077.62",
+        "away": "Chicago Bulls",
+        "best_ask": "0.2600",
+        "best_bid": "0.2500",
+        "bid_size": "144.51",
+        "capture_utc": "2026-12-10T11:08:03Z",
+        "fee_schedule": {
+          "contract_terms_url": "https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",
+          "fee_multiplier": 1,
+          "fee_type": "quadratic_with_maker_fees",
+          "series_ticker": "KXNBAGAME",
+          "series_updated_ts": "2026-12-09T19:48:35.994256Z",
+          "venue": "kalshi"
+        },
+        "game_id": "nba:chicagobulls-orlandomagic:2026-12-11",
+        "game_status": "pre",
+        "home": "Orlando Magic",
+        "implied_prob": 0.26,
+        "minutes_to_start": 771.93,
+        "observation": "live",
+        "ot_check": "series",
+        "outcome": "Chicago Bulls",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": "yes ask = 1 - best no bid; ask size is that no bid size",
+        "provider_timestamp": null,
+        "raw_price": "0.2600",
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "away",
+        "source": "kalshi",
+        "sport": "nba",
+        "venue": "kalshi",
+        "venue_market_id": "KXNBAGAME-26DEC10CHIORL-CHI"
+      },
+      {
+        "ask_derived": true,
+        "ask_size": "5752.76",
+        "away": "Chicago Bulls",
+        "best_ask": "0.7500",
+        "best_bid": "0.7400",
+        "bid_size": "7.00",
+        "capture_utc": "2026-12-10T11:08:04Z",
+        "fee_schedule": {
+          "contract_terms_url": "https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",
+          "fee_multiplier": 1,
+          "fee_type": "quadratic_with_maker_fees",
+          "series_ticker": "KXNBAGAME",
+          "series_updated_ts": "2026-12-09T19:48:35.994256Z",
+          "venue": "kalshi"
+        },
+        "game_id": "nba:chicagobulls-orlandomagic:2026-12-11",
+        "game_status": "pre",
+        "home": "Orlando Magic",
+        "implied_prob": 0.75,
+        "minutes_to_start": 771.93,
+        "observation": "live",
+        "ot_check": "series",
+        "outcome": "Orlando Magic",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": "yes ask = 1 - best no bid; ask size is that no bid size",
+        "provider_timestamp": null,
+        "raw_price": "0.7500",
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "home",
+        "source": "kalshi",
+        "sport": "nba",
+        "venue": "kalshi",
+        "venue_market_id": "KXNBAGAME-26DEC10CHIORL-ORL"
+      }
+    ],
+    "polymarket_us": [
+      {
+        "ask_derived": false,
+        "ask_size": null,
+        "away": "Chicago Bulls",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "book_state": "MARKET_STATE_OPEN",
+        "capture_utc": "2026-12-10T11:08:10Z",
+        "fee_schedule": {
+          "fee_coefficient": 0.11,
+          "schedule_note": "feeCoefficient is the number on this market. The published schedule is fee = coefficient * contracts * price * (1 - price). This collector does not turn that into a dollar fee.",
+          "schedule_url": "https://docs.polymarket.us/fees.md",
+          "venue": "polymarket_us"
+        },
+        "game_id": "nba:chicagobulls-orlandomagic:2026-12-11",
+        "game_status": "pre",
+        "home": "Orlando Magic",
+        "implied_prob": null,
+        "minutes_to_start": 771.83,
+        "observation": "live",
+        "ot_check": "explicit",
+        "outcome": "Chicago Bulls",
+        "price_format": null,
+        "price_missing_reason": "order book had no bids or offers inside (0, 1)",
+        "price_note": null,
+        "provider_timestamp": "2026-12-10T11:06:19Z",
+        "raw_price": null,
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "away",
+        "source": "polymarket_us",
+        "sport": "nba",
+        "venue": "polymarket_us",
+        "venue_market_id": "aec-nba-chi-orl-2026-12-10:yes",
+        "venue_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key."
+      },
+      {
+        "ask_derived": true,
+        "ask_size": null,
+        "away": "Chicago Bulls",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "book_state": "MARKET_STATE_OPEN",
+        "capture_utc": "2026-12-10T11:08:10Z",
+        "fee_schedule": {
+          "fee_coefficient": 0.11,
+          "schedule_note": "feeCoefficient is the number on this market. The published schedule is fee = coefficient * contracts * price * (1 - price). This collector does not turn that into a dollar fee.",
+          "schedule_url": "https://docs.polymarket.us/fees.md",
+          "venue": "polymarket_us"
+        },
+        "game_id": "nba:chicagobulls-orlandomagic:2026-12-11",
+        "game_status": "pre",
+        "home": "Orlando Magic",
+        "implied_prob": null,
+        "minutes_to_start": 771.83,
+        "observation": "live",
+        "ot_check": "explicit",
+        "outcome": "Orlando Magic",
+        "price_format": null,
+        "price_missing_reason": "order book had no bids or offers inside (0, 1)",
+        "price_note": "short-side bid and ask are 1 minus the other side of the yes book",
+        "provider_timestamp": "2026-12-10T11:06:19Z",
+        "raw_price": null,
+        "run_id": "48532153956.1",
+        "scheduled_start_utc": "2026-12-11T00:00:00Z",
+        "side": "home",
+        "source": "polymarket_us",
+        "sport": "nba",
+        "venue": "polymarket_us",
+        "venue_market_id": "aec-nba-chi-orl-2026-12-10:no",
+        "venue_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key."
+      }
+    ]
+  },
+  "slate": [
+    {
+      "away": "New York Knicks",
+      "draftkings": true,
+      "game_id": "nba:charlottehornets-newyorkknicks:2026-12-11",
+      "home": "Charlotte Hornets",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:00:00Z",
+      "venues": [
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bet105",
+        "bet365",
+        "betano",
+        "betfred",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betr",
+        "betrivers",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "kalshi",
+        "ladbrokes",
+        "lowvig",
+        "paddypower",
+        "pinnacle",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "unibet",
+        "williamhill"
+      ]
+    },
+    {
+      "away": "Chicago Bulls",
+      "draftkings": true,
+      "game_id": "nba:chicagobulls-orlandomagic:2026-12-11",
+      "home": "Orlando Magic",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:00:00Z",
+      "venues": [
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bet105",
+        "bet365",
+        "betano",
+        "betfred",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betr",
+        "betrivers",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "kalshi",
+        "ladbrokes",
+        "lowvig",
+        "paddypower",
+        "pinnacle",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "unibet",
+        "williamhill"
+      ]
+    },
+    {
+      "away": "Indiana Pacers",
+      "draftkings": true,
+      "game_id": "nba:indianapacers-washingtonwizards:2026-12-11",
+      "home": "Washington Wizards",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:00:00Z",
+      "venues": [
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bet105",
+        "bet365",
+        "betano",
+        "betfred",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betr",
+        "betrivers",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "kalshi",
+        "ladbrokes",
+        "lowvig",
+        "paddypower",
+        "pinnacle",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "unibet",
+        "williamhill"
+      ]
+    },
+    {
+      "away": "Detroit Pistons",
+      "draftkings": true,
+      "game_id": "espn:nba:401938680",
+      "home": "Philadelphia 76ers",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "New Orleans Pelicans",
+      "draftkings": true,
+      "game_id": "espn:nba:401937110",
+      "home": "Brooklyn Nets",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:30:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Cleveland Cavaliers",
+      "draftkings": true,
+      "game_id": "espn:nba:401937111",
+      "home": "Miami Heat",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T00:30:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Toronto Raptors",
+      "draftkings": true,
+      "game_id": "espn:nba:401937112",
+      "home": "Milwaukee Bucks",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T01:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Portland Trail Blazers",
+      "draftkings": true,
+      "game_id": "espn:nba:401938765",
+      "home": "Dallas Mavericks",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2026-12-11T01:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Oklahoma City Thunder",
+      "draftkings": true,
+      "game_id": "espn:nba:401937113",
+      "home": "Phoenix Suns",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T02:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Denver Nuggets",
+      "draftkings": true,
+      "game_id": "espn:nba:401937114",
+      "home": "Golden State Warriors",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T03:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Utah Jazz",
+      "draftkings": true,
+      "game_id": "espn:nba:401937115",
+      "home": "Los Angeles Lakers",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T03:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Minnesota Timberwolves",
+      "draftkings": true,
+      "game_id": "espn:nba:401937116",
+      "home": "Sacramento Kings",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T03:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "Houston Rockets",
+      "draftkings": true,
+      "game_id": "espn:nba:401937117",
+      "home": "LA Clippers",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-11T03:30:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    },
+    {
+      "away": "San Antonio Spurs",
+      "draftkings": true,
+      "game_id": "espn:nba:401909456",
+      "home": "Boston Celtics",
+      "kalshi": true,
+      "polymarket_us": false,
+      "scheduled_start_utc": "2026-12-12T01:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi"
+      ]
+    }
+  ],
+  "slate_game_ids": [
+    "nba:charlottehornets-newyorkknicks:2026-12-11",
+    "nba:chicagobulls-orlandomagic:2026-12-11",
+    "nba:indianapacers-washingtonwizards:2026-12-11",
+    "espn:nba:401938680",
+    "espn:nba:401937110",
+    "espn:nba:401937111",
+    "espn:nba:401937112",
+    "espn:nba:401938765",
+    "espn:nba:401937113",
+    "espn:nba:401937114",
+    "espn:nba:401937115",
+    "espn:nba:401937116",
+    "espn:nba:401937117",
+    "espn:nba:401909456"
+  ],
+  "slate_games": 14,
+  "sport": "nba",
+  "unmatched": [
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Memphis"
+      ],
+      "title": "Milwaukee wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12MILMEM-MIL"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Memphis"
+      ],
+      "title": "Memphis wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12MILMEM-MEM"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Charlotte",
+        "Washington"
+      ],
+      "title": "Charlotte wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12CHAWAS-CHA"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Charlotte",
+        "Washington"
+      ],
+      "title": "Washington wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12CHAWAS-WAS"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Orlando",
+        "Philadelphia"
+      ],
+      "title": "Orlando wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12ORLPHI-ORL"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Orlando",
+        "Philadelphia"
+      ],
+      "title": "Philadelphia wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12ORLPHI-PHI"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Golden State",
+        "Cleveland"
+      ],
+      "title": "Golden State wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12GSWCLE-GSW"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Golden State",
+        "Cleveland"
+      ],
+      "title": "Cleveland wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12GSWCLE-CLE"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Miami"
+      ],
+      "title": "New York wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12NYKMIA-NYK"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Miami"
+      ],
+      "title": "Miami wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12NYKMIA-MIA"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Minnesota",
+        "Phoenix"
+      ],
+      "title": "Minnesota wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12MINPHX-MIN"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Minnesota",
+        "Phoenix"
+      ],
+      "title": "Phoenix wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12MINPHX-PHX"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Denver",
+        "Utah"
+      ],
+      "title": "Denver wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12DENUTA-DEN"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Denver",
+        "Utah"
+      ],
+      "title": "Utah wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12DENUTA-UTA"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Portland"
+      ],
+      "title": "Atlanta wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12ATLPOR-ATL"
+    },
+    {
+      "listed_date": "2026-12-12",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Portland"
+      ],
+      "title": "Portland wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC12ATLPOR-POR"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Boston",
+        "Brooklyn"
+      ],
+      "title": "Boston wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13BOSBKN-BOS"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Boston",
+        "Brooklyn"
+      ],
+      "title": "Brooklyn wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13BOSBKN-BKN"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Toronto",
+        "Oklahoma City"
+      ],
+      "title": "Toronto wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13TOROKC-TOR"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Toronto",
+        "Oklahoma City"
+      ],
+      "title": "Oklahoma City wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13TOROKC-OKC"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Indiana"
+      ],
+      "title": "Detroit wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13DETIND-DET"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Indiana"
+      ],
+      "title": "Indiana wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13DETIND-IND"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Houston",
+        "Chicago"
+      ],
+      "title": "Houston wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13HOUCHI-HOU"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Houston",
+        "Chicago"
+      ],
+      "title": "Chicago wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13HOUCHI-CHI"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "San Antonio"
+      ],
+      "title": "Los Angeles C wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13LACSAS-LAC"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "San Antonio"
+      ],
+      "title": "San Antonio wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13LACSAS-SAS"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New Orleans",
+        "Sacramento"
+      ],
+      "title": "New Orleans wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13NOPSAC-NOP"
+    },
+    {
+      "listed_date": "2026-12-13",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New Orleans",
+        "Sacramento"
+      ],
+      "title": "Sacramento wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC13NOPSAC-SAC"
+    },
+    {
+      "listed_date": "2026-12-14",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Dallas"
+      ],
+      "title": "Milwaukee wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC14MILDAL-MIL"
+    },
+    {
+      "listed_date": "2026-12-14",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Dallas"
+      ],
+      "title": "Dallas wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC14MILDAL-DAL"
+    },
+    {
+      "listed_date": "2026-12-14",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New Orleans",
+        "Los Angeles L"
+      ],
+      "title": "New Orleans wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC14NOPLAL-NOP"
+    },
+    {
+      "listed_date": "2026-12-14",
+      "reason": "no slate game with these teams",
+      "run_id": "48532153956.1",
+      "start": null,
+      "teams": [
+        "New Orleans",
+        "Los Angeles L"
+      ],
+      "title": "Los Angeles L wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-26DEC14NOPLAL-LAL"
+    }
+  ],
+  "unmatched_count": 32,
+  "unmatched_reasons": {
+    "no slate game with these teams": 32
+  },
+  "venues": {
+    "1xbet": 6,
+    "888sport": 6,
+    "ballybet": 6,
+    "bet105": 6,
+    "bet365": 6,
+    "betano": 6,
+    "betfred": 6,
+    "betmgm": 6,
+    "betonline": 6,
+    "betopenly": 6,
+    "betr": 6,
+    "betrivers": 6,
+    "betus": 6,
+    "betvictor": 6,
+    "betway": 6,
+    "bovada": 6,
+    "bwin": 6,
+    "caesars": 6,
+    "circa": 6,
+    "cloudbet": 6,
+    "draftkings": 28,
+    "fanatics": 6,
+    "fanduel": 6,
+    "fliff": 6,
+    "hardrock": 6,
+    "kalshi": 28,
+    "ladbrokes": 6,
+    "lowvig": 6,
+    "paddypower": 6,
+    "pinnacle": 6,
+    "polymarket_us": 2,
+    "rainbet": 6,
+    "rebet": 6,
+    "sbobet": 6,
+    "shuffle": 6,
+    "skybet": 6,
+    "sportbet": 6,
+    "stake": 6,
+    "thescore": 6,
+    "thunderpick": 6,
+    "unibet": 6,
+    "williamhill": 6
+  }
+}
