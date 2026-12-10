@@ -1213,12 +1213,38 @@ def week_rows_from_pairs(pairs_by_week: dict, picks: list[dict]) -> list[dict]:
     return rows
 
 
-def _unverifiable_keys(history: Path) -> set[str]:
+# A fee audit tag says the bet's cost could not be checked. It does not change
+# the saved pregame forecast or the verified final. The phrase is the one
+# Stanley uses. The longer phrase is what the replay writes today.
+FEE_AUDIT_REASONS = frozenset({
+    'fee terms unverifiable',
+    'the locked entry does not carry the trusted fee and settlement config',
+})
+
+
+def _replay_entries(history: Path) -> list[dict]:
     state = load_state(history)
     replay = state.get('replay') if isinstance(state.get('replay'), dict) else {}
+    entries = replay.get('entries') if isinstance(replay.get('entries'), list) else []
+    return [row for row in entries if isinstance(row, dict)]
+
+
+def _is_fee_audit(row: dict) -> bool:
+    return row.get('status') == 'unverifiable' and row.get('reason') in FEE_AUDIT_REASONS
+
+
+def _unverifiable_keys(history: Path) -> set[str]:
     keys = set()
-    for row in replay.get('entries') or []:
-        if isinstance(row, dict) and row.get('status') == 'unverifiable' and row.get('decision_key'):
+    for row in _replay_entries(history):
+        if row.get('status') == 'unverifiable' and row.get('decision_key'):
+            keys.add(row['decision_key'])
+    return keys
+
+
+def _fee_audit_keys(history: Path) -> set[str]:
+    keys = set()
+    for row in _replay_entries(history):
+        if _is_fee_audit(row) and row.get('decision_key'):
             keys.add(row['decision_key'])
     return keys
 
@@ -1249,12 +1275,18 @@ def _latest_provisional_by_key(lines: list[dict]) -> dict[str, dict]:
     return found
 
 
-def scorecard_inputs(lines: list[dict], games: list[dict], frozen, *, skip_keys: set[str] | None = None):
+def scorecard_inputs(lines: list[dict], games: list[dict], frozen, *, skip_keys: set[str] | None = None,
+                     forecast_keys: set[str] | None = None):
     """One row per verified game from the locked decision, or the latest provisional.
 
     Eligible passes stay in. A duplicate lock is left out rather than picked.
+    `skip_keys` stay out of stake, net units, ROI, CLV, and drawdown. Keys also
+    listed in `forecast_keys` still count in the forecast sample. A fee audit
+    tag is that kind of key: the cost could not be checked, and the saved
+    forecast and the verified final are unchanged.
     """
     skip = skip_keys or set()
+    in_forecast = forecast_keys or set()
     by_id = {game.get('game_id'): game for game in games if game.get('game_id')}
     locks = _first_locks(lines)
     provisional = _latest_provisional_by_key(lines)
@@ -1272,7 +1304,7 @@ def scorecard_inputs(lines: list[dict], games: list[dict], frozen, *, skip_keys:
     picks = []
     passes = 0
     for key, decision in {**provisional, **locks}.items():
-        if key in skip or key in duplicate_keys:
+        if key in duplicate_keys or (key in skip and key not in in_forecast):
             continue
         decision = locks.get(key, decision)
         game = by_id.get(decision.get('game_id'))
@@ -1301,6 +1333,8 @@ def scorecard_inputs(lines: list[dict], games: list[dict], frozen, *, skip_keys:
             pairs_by_week[week].append((home_prob, label))
         if not took:
             passes += 1
+        if key in skip:
+            continue
         settlement = settlements.get(key)
         picked = None
         for row in decision.get('rows') or []:
@@ -1400,8 +1434,14 @@ def render_weekly(report: dict) -> str:
         lines.append(window.get('note') or '')
     if report.get('duplicate_locks'):
         lines.append(f"Duplicate locks left out: {len(report['duplicate_locks'])}.")
+    if report.get('fee_audit'):
+        lines.append(
+            f"Fee terms unverifiable: {len(report['fee_audit'])}. "
+            'Those games stay in the forecast sample. '
+            'They stay out of stake, net units, ROI, CLV, and drawdown.'
+        )
     if report.get('unverifiable'):
-        lines.append(f"Unverifiable entries left out: {len(report['unverifiable'])}.")
+        lines.append(f"Other unverifiable entries left out: {len(report['unverifiable'])}.")
     lines.append('')
     return '\n'.join(lines)
 
@@ -1419,17 +1459,20 @@ def build_weekly(history: Path, *, root: Path, games: list[dict] | None = None, 
         path = phase8.report_dir(history) / phase8.DECISIONS_NAME
         lines = phase8._read_jsonl(path) if path.exists() else []
         skip = _unverifiable_keys(history)
-        built = scorecard_inputs(lines, games, frozen, skip_keys=skip)
+        fee_audit = _fee_audit_keys(history)
+        built = scorecard_inputs(lines, games, frozen, skip_keys=skip, forecast_keys=fee_audit)
         picks = built['picks']
         pairs = built['pairs']
         pairs_by_week = built['pairs_by_week']
         duplicate_locks = built['duplicate_locks']
         passes = built['passes']
-        unverifiable = sorted(skip)
+        unverifiable = sorted(skip - fee_audit)
+        fee_audit_keys = sorted(fee_audit)
     else:
         duplicate_locks = []
         passes = None
         unverifiable = []
+        fee_audit_keys = []
         pairs = pairs or []
         pairs_by_week = pairs_by_week or {}
     seed = int(backtest_rule['bootstrap_seed'] if seed is None else seed)
@@ -1454,6 +1497,7 @@ def build_weekly(history: Path, *, root: Path, games: list[dict] | None = None, 
         'rolling': rolling,
         'duplicate_locks': duplicate_locks,
         'unverifiable': unverifiable,
+        'fee_audit': fee_audit_keys,
         'fee_adjusted_clv': True,
         'note': (
             'Insufficient means the saved paper rows do not support a score. '
