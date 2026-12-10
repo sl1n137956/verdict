@@ -12917,12 +12917,61 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-10",
+      "mode": "forward",
+      "time": "2026-12-10T10:37:16.059Z",
+      "sport": "nba",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -4.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Indiana Pacers",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "nba:indianapacers-washingtonwizards:2026-12-11",
+          "recordedAt": "2026-12-10T10:37:16.059Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "088084108f0b336f150a16b815d4da53e4263073",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5111,
+          "stars": 3,
+          "ms": ""
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 4.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Indiana Pacers",
+          "startsAt": "2026-12-11T00:00:00.000Z",
+          "gameId": "nba:indianapacers-washingtonwizards:2026-12-11",
+          "recordedAt": "2026-12-10T10:37:16.059Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "088084108f0b336f150a16b815d4da53e4263073",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4889,
+          "stars": 3,
+          "ms": ""
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-10T10:07:44.166Z",
-  "lastGradingAt": "2026-12-10T10:07:44.431Z",
+  "lastCaptureAt": "2026-12-10T10:37:44.464Z",
+  "lastGradingAt": "2026-12-10T10:37:44.539Z",
   "lastGradingRun": {
-    "at": "2026-12-10T10:07:44.431Z",
+    "at": "2026-12-10T10:37:44.539Z",
     "successful": true,
     "settled": 0
   }
