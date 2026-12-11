@@ -15313,11 +15313,11 @@
       "picks": []
     }
   ],
-  "lastCaptureAt": "2026-12-11T06:07:47.034Z",
-  "lastGradingAt": "2026-12-11T06:07:47.041Z",
+  "lastCaptureAt": "2026-12-11T06:37:45.164Z",
+  "lastGradingAt": "2026-12-11T06:37:45.167Z",
   "lastGradingRun": {
-    "at": "2026-12-11T06:07:47.041Z",
+    "at": "2026-12-11T06:37:45.167Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
