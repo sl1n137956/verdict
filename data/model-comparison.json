@@ -11911,7 +11911,7 @@
           "reason": "",
           "probability": 0.33461642014747606,
           "closingOdds": -166,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -11933,7 +11933,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -166,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -11953,7 +11953,7 @@
           "reason": "",
           "probability": 0.6653835798525239,
           "closingOdds": 140,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -11975,7 +11975,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 140,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -11997,7 +11997,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -115,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12019,7 +12019,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -105,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "over",
@@ -12077,7 +12077,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.4407922330765325
+          "probability": 0.4407922330765325,
+          "closingOdds": -130,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12097,7 +12099,9 @@
           "reason": "No edge",
           "probability": 0.5132,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -130,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12115,7 +12119,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.5592077669234675
+          "probability": 0.5592077669234675,
+          "closingOdds": 110,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12135,7 +12141,9 @@
           "reason": "No edge",
           "probability": 0.4868,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 110,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12233,7 +12241,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.2648344870385394
+          "probability": 0.2648344870385394,
+          "closingOdds": 197,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12253,7 +12263,9 @@
           "reason": "No edge",
           "probability": 0.3225,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 197,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12271,7 +12283,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.7351655129614606
+          "probability": 0.7351655129614606,
+          "closingOdds": -238,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12291,7 +12305,9 @@
           "reason": "No edge",
           "probability": 0.6775,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -238,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12311,7 +12327,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -114,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12331,7 +12349,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -106,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "over",
@@ -12389,7 +12409,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.6696847673613606
+          "probability": 0.6696847673613606,
+          "closingOdds": -440,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12409,7 +12431,9 @@
           "reason": "Extreme favorite",
           "probability": 0.7772,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -440,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12427,7 +12451,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.3303152326386393
+          "probability": 0.3303152326386393,
+          "closingOdds": 343,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -12447,7 +12473,9 @@
           "reason": "Longshot without enough edge",
           "probability": 0.2228,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 343,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -12942,7 +12970,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -115,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "under",
@@ -12962,7 +12992,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -105,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "away",
@@ -13947,7 +13979,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -113,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "under",
@@ -13969,7 +14001,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -107,
-          "closingAt": "2026-12-11T01:07:29.804Z"
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "over",
@@ -13989,7 +14021,9 @@
           "reason": "No edge",
           "probability": 0.4892,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -113,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "under",
@@ -14009,7 +14043,9 @@
           "reason": "No edge",
           "probability": 0.5108,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -107,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         }
       ]
     },
@@ -14087,7 +14123,9 @@
           "reason": "No edge",
           "probability": 0.4913,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -14107,7 +14145,9 @@
           "reason": "No edge",
           "probability": 0.5087,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -110,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         }
       ]
     },
@@ -14481,7 +14521,9 @@
           "reason": "No edge",
           "probability": 0.486,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -104,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "home",
@@ -14501,7 +14543,9 @@
           "reason": "No edge",
           "probability": 0.514,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -116,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "over",
@@ -14521,7 +14565,9 @@
           "reason": "No edge",
           "probability": 0.4935,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -107,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         },
         {
           "side": "under",
@@ -14541,15 +14587,17 @@
           "reason": "No edge",
           "probability": 0.5065,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -113,
+          "closingAt": "2026-12-11T01:37:26.747Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-11T01:07:45.194Z",
-  "lastGradingAt": "2026-12-11T01:07:45.500Z",
+  "lastCaptureAt": "2026-12-11T01:37:43.575Z",
+  "lastGradingAt": "2026-12-11T01:37:43.702Z",
   "lastGradingRun": {
-    "at": "2026-12-11T01:07:45.500Z",
+    "at": "2026-12-11T01:37:43.702Z",
     "successful": true,
     "settled": 0
   }
