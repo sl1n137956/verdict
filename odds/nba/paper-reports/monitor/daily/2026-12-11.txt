@@ -1,0 +1,26 @@
+NBA phase 9 daily coverage
+
+This is a paper coverage count. It does not place a bet. Live promotion is never automatic.
+Day 2026-12-11. Clock 2026-12-11T06:35:58Z. Status counted.
+Eligible closing quotes 0. Missing eligible closing quotes 0. Close window not reached 3. Tip time missing 0.
+Blocked venues: DraftKings, Kalshi, Polymarket US.
+  DraftKings: rows 6, sides 4, missing fees 0, missing depth or limits 6, missing settlement rules 6, blocked sides 4.
+    espn:nba:401909456 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401909456 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Kalshi: rows 8, sides 6, missing fees 0, missing depth or limits 1, missing settlement rules 8, blocked sides 6.
+    espn:nba:401909456 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401909456 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Polymarket US: rows 8, sides 6, missing fees 8, missing depth or limits 2, missing settlement rules 8, blocked sides 6.
+    espn:nba:401909456 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401909456 home: ungradable. missing_or_insufficient_depth; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:bostonceltics-sanantoniospurs:2026-12-12 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 away: ungradable. missing_or_insufficient_depth; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+No coverage drop against the earlier days.
