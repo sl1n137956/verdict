@@ -19,7 +19,7 @@ node --test scripts/*.test.mjs
 ## How picks work
 
 - **Fair line**: Pinnacle with the vig removed, or the consensus of sportsbooks when Pinnacle is missing. Exchanges and prediction markets never set the fair line.
-- **Your books**: Bovada, Novig, Polymarket and Kalshi (`BET_BOOKS` in `dist/model/odds.js`). Each pick uses the best price at those books. Exchange prices are shown after their fee (`EXCHANGE_FEES`): Kalshi 7%, Polymarket 11%, Novig 7% (an assumption: check your real fee).
+- **Your books**: Bovada, Novig, Polymarket and Kalshi (`BET_BOOKS` in `dist/model/odds.js`). Each pick uses the best price at those books. Exchange prices are shown after their fee (`EXCHANGE_FEES`): Kalshi 7%, Polymarket 11%, Novig 3% (from two real bet slips).
 - **Edge** = fair chance − the chance the price implies.
   - **Main Game Picks**: edge 2.5% or more, plus every safety check (injuries, starters, line moves, juice, −150 floor).
   - **Daily picks**: edge 1% or more, with the same safety checks, one per game, up to 5 a day.
