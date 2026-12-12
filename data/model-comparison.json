@@ -15442,11 +15442,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T03:37:50.923Z",
-  "lastGradingAt": "2026-12-12T03:37:51.570Z",
+  "lastCaptureAt": "2026-12-12T04:07:45.393Z",
+  "lastGradingAt": "2026-12-12T04:07:45.400Z",
   "lastGradingRun": {
-    "at": "2026-12-12T03:37:51.570Z",
+    "at": "2026-12-12T04:07:45.400Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
