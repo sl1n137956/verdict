@@ -14,9 +14,9 @@ export const BET_BOOKS = ['bovada', 'novig', 'polymarket', 'kalshi'];
 /**
  * Taker fee coefficient θ per $1 contract: fee = θ × p × (1 − p).
  * Kalshi 0.07 (kalshi.com/docs/kalshi-fee-schedule.pdf). Polymarket US app tiers run 0.0695–0.11 (docs.polymarket.us/fees.md): the top tier is used.
- * shortcut: Novig's fee is unclear (public reviews say 0 on pregame trades, or 0.06–0.07 per contract), so 0.07 is assumed; set it to the owner's confirmed rate.
+ * shortcut: Novig's 0.028 comes from one owner bet slip ($5 at 2.08x paid $10.25); recheck with a heavy-favorite slip if Novig prices look off.
  */
-export const EXCHANGE_FEES = { kalshi: 0.07, polymarket: 0.11, novig: 0.07 };
+export const EXCHANGE_FEES = { kalshi: 0.07, polymarket: 0.11, novig: 0.028 };
 
 /** The American price actually paid at a book after its exchange fee, rounded toward the worse price. */
 export function afterFees(book, price) {

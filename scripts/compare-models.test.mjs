@@ -122,8 +122,8 @@ test('the forward ledger bets the best price at the owner\'s books and saves the
     await run({ ...options, inputs: [second] });
     const file = JSON.parse(await readFile(output, 'utf8'));
     const away = file.runs[0].picks.find(pick => pick.model === 'Current Verdict' && pick.side === 'away');
-    // Novig +155 after the assumed 0.07 fee pays +144, ahead of Bovada +140. DraftKings +160 is not the owner's book.
-    assert.equal(away.odds, 144);
+    // Novig +155 after the 0.028 fee pays +150, ahead of Bovada +140. DraftKings +160 is not the owner's book.
+    assert.equal(away.odds, 150);
     assert.equal(away.book, 'Novig after fees');
     assert.ok(away.closingFair > 0.43 && away.closingFair < 0.45, String(away.closingFair));
     assert.equal(file.runs.flatMap(r => r.picks).some(pick => pick.model === 'Earlier Elo' && pick.recordedAt >= '2026-12-02T15:00'), false);
