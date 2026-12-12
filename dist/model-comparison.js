@@ -318,7 +318,7 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
   const gradingRelative = formatQuoteAge(gradingAge);
   const control = (key, value, text, active) => `<button type="button" class="chip${active ? ' active' : ''}" data-comparison-${key}="${value}" aria-pressed="${active}">${text}</button>`;
   return `<section class="panel model-panel"><h2>Model comparison</h2>
-    <p>NBA and NFL moneylines at recorded DraftKings prices. Both models use the same quoted slate and one unit per qualifying bet.</p>
+    <p>NBA and NFL picks at the recorded price, one unit per qualifying bet. Earlier Elo was retired on Dec 12, 2026: it was less accurate than Pinnacle's fair line and did not beat the closing price. Its past results stay here for the record.</p>
     <div class="model-freshness" aria-label="Ledger freshness and coverage">
       <p><span>Last odds capture</span> <time datetime="${escape(fresh.capture)}">${escape(formatStamp(fresh.capture))}</time></p>
       <p><span>Last successful grading</span>

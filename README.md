@@ -284,9 +284,9 @@ tar -czf /tmp/verdict.tgz -C /tmp/verdict-build .openai/hosting.json dist
 
 Bundled OCR software and model licenses are in `dist/vendor/ocr`.
 
-## Head-to-head model results
+## Model results ledger
 
-The private GitHub workflow records NBA and NFL DraftKings moneyline decisions every 30 minutes and grades them with ESPN finals. The first observed pregame price for each model and side is frozen. The comparison keeps qualifying bets separate from hypothetical watch and pass returns. For automatic sync, set the server-side Sites secret `VERDICT_LEDGER_GITHUB_TOKEN` to a fine-grained GitHub token for this repository alone with Contents read-only access. The Site fetches the private ledger on the server and keeps the published snapshot and JSON import available as fallbacks.
+The private GitHub workflow records Current Verdict NBA and NFL decisions every 30 minutes at the best price among major US sportsbooks, saves the fair chance near the start for closing value, and grades them with ESPN finals. The first observed pregame price for each side is frozen. Earlier Elo was retired on 2026-12-12; its past rows stay in the ledger. For automatic sync, set the server-side Sites secret `VERDICT_LEDGER_GITHUB_TOKEN` to a fine-grained GitHub token for this repository alone with Contents read-only access. The Site fetches the private ledger on the server and keeps the published snapshot and JSON import available as fallbacks.
 
 ### Optional hosted chat
 

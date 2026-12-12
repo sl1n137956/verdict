@@ -2,12 +2,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { attachEspnScoreboard } from '../dist/espn-board.js';
 import { normalizeOddsBoard } from '../dist/live-odds.js';
-import { loadNbaModelResults, loadNflModelResults, loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
+import { loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
 import { quotesFromGame, bestBetPrice } from '../dist/model/pipeline.js';
 import { createModelLearning as createVerdict } from '../dist/model/store.js';
 import { americanToDecimal, impliedProbability, isPlayableOdds } from '../dist/engine.js';
 
-const sports = { nba: { results: loadNbaModelResults, advantage: 65, rate: 22 }, nfl: { results: loadNflModelResults, advantage: 48, rate: 24 } };
+// Earlier Elo was retired on 2026-12-12: worse than Pinnacle's fair line and no closing value. Its past rows stay in the ledger.
+const sports = { nba: {}, nfl: {} };
 const STALE_MS = 10 * 60_000;
 const originalFetch = globalThis.fetch;
 function modelFetch(url, opts) {
@@ -16,38 +17,6 @@ function modelFetch(url, opts) {
     : originalFetch(url, opts);
 }
 const day = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York', year:'numeric',month:'2-digit',day:'2-digit'});
-const probability = (home, away, advantage) => 1 / (1 + 10 ** ((away - home - advantage) / 400));
-
-function earlierElo(history, slate, now, config) {
-  const ratings = new Map();
-  const get = id => ratings.get(id) ?? {rating:1500, played:0};
-  const past = [...new Map(history.filter(game => day.format(new Date(game.startsAt)) < day.format(new Date(now)))
-    .map(game => [game.id, game])).values()].sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
-  for (const games of Map.groupBy(past, game => day.format(new Date(game.startsAt))).values()) {
-    const updates = new Map();
-    for (const game of games) {
-      const chance = probability(get(game.home.id).rating,get(game.away.id).rating,config.advantage);
-      const change = config.rate * (Number(game.winner === 'home') - chance);
-      for (const [id, delta] of [[game.home.id,change],[game.away.id,-change]]) {
-        const update = updates.get(id) ?? {rating:0,played:0};
-        update.rating += delta; update.played++; updates.set(id,update);
-      }
-    }
-    for (const [id, update] of updates) ratings.set(id, {rating:get(id).rating+update.rating,played:get(id).played+update.played});
-  }
-  const teams = [...new Map(past.flatMap(game=>[game.home,game.away]).map(team=>[team.id,team])).values()];
-  return slate.flatMap(game => {
-    const rating = side => get(teams.find(team => sameScheduledTeams(game[side],team,game.sport))?.id);
-    const home = rating('home'), away = rating('away');
-    if (home.played < 3 || away.played < 3) return [];
-    const chance = probability(home.rating, away.rating, config.advantage);
-    return game.markets.flatMap(({options}) => options.flatMap(option => {
-      const odds = option.odds.draftkings;
-      const margin = (option.id==='home' ? chance : 1-chance)*americanToDecimal(odds)-1;
-      return [{gameId:game.id,side:option.id,odds,margin, probability: (option.id==='home' ? chance : 1-chance), decision:isPlayableOdds(odds) && margin > 0 ? 'Bet' : 'Pass'}];
-    }));
-  }).sort((a,b)=>b.margin-a.margin);
-}
 
 function pinnacleChance(market, side, books) {
   const pinnacle = books.find(book => book.id === 'pinnacle' || /^pinnacle$/i.test(book.name));
@@ -57,7 +26,7 @@ function pinnacleChance(market, side, books) {
   return index >= 0 && values.every(Number.isFinite) ? values[index] / (values[0] + values[1]) : null;
 }
 
-async function compare(payload, loadHistory, now) {
+async function compare(payload, now) {
   const board = normalizeOddsBoard(payload);
   const games = board.games.filter(game => !game.inPlay && Date.parse(game.startsAt) > now
     && day.format(new Date(game.startsAt)) === day.format(new Date(now)));
@@ -66,29 +35,21 @@ async function compare(payload, loadHistory, now) {
   const model = createVerdict({sport:board.sport,fetchResults:async()=>[],clock:()=>now,
     storage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)}});
   const current = (await model.recordSlate({games,books:board.books})).evaluations;
-  const legacyGames = games.map(game => ({ ...game, markets: game.markets.filter(market => market.type === 'moneyline'
-    && market.options.length === 2 && market.options.every(option => Number.isFinite(americanToDecimal(option.odds.draftkings)))) }))
-    .filter(game => game.markets.length);
-  const old = legacyGames.length ? earlierElo(await loadHistory(), legacyGames, now, sports[board.sport]) : [];
   const picks = [];
   for (const game of games) {
-    const moneyline = legacyGames.find(item => item.id === game.id)?.markets[0];
+    const moneyline = game.markets.find(market => market.type === 'moneyline' && market.options.length === 2);
     const quotes = quotesFromGame(game, board.books);
     const selections = current.filter(row => String(row.gameId) === String(game.id));
     for (const [mk, sides] of Object.entries(quotes)) for (const [side, prices] of Object.entries(sides)) {
-      const dk = prices.find(price => price.bk === 'draftkings' || price.bk === 'dk');
-      // Current Verdict bets the best price at a major US book. Earlier Elo stays on DraftKings so its record stays comparable.
+      // Current Verdict bets the best price at a major US book.
       const offer = bestBetPrice(quotes, mk, side);
       if (!offer) continue;
       const { price: odds, point } = offer;
       const verdict = selections.find(row => row.mk === mk && row.side === side
         && (mk === 'ml' || row.point === point) && row.odds === odds);
-      const earlier = mk === 'ml' && moneyline && dk && old.find(row => row.gameId === game.id && row.side === side);
       const base = { side, mk, point, odds, sport:game.sport, home:game.home.name, away:game.away.name,
         startsAt:game.startsAt, gameId:game.id, recordedAt:board.fetchedAt,
         pinnacle: mk === 'ml' && moneyline ? pinnacleChance(moneyline, side, board.books) : null };
-      if (mk === 'ml' && moneyline && dk) picks.push({ ...base, odds: dk.price, model:'Earlier Elo', modelVersion:'elo-original',
-        decision:earlier?.decision ?? 'Unavailable', reason:earlier ? '' : 'Insufficient team history', probability:earlier?.probability });
       const decision = verdict?.verdict === 'good' && isPlayableOdds(odds)
         ? 'Bet' : verdict?.verdict === 'watch' ? 'Watch' : verdict?.verdict === 'avoid' ? 'Avoid' : 'Pass';
       picks.push({ ...base, model:'Current Verdict', modelVersion:process.env.GITHUB_SHA || 'verdict-full-market',
@@ -180,10 +141,7 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
       const key = [mode, payload.sport_key, day.format(new Date(now))].join('|');
       const previous = ledger.runs.filter(run => run.key === key);
       if (mode === 'backtest' && previous.length) continue;
-      const comparison = await compare(payload, async () => {
-        try { return await config.results(now); }
-        catch { return config.results(now); }
-      }, now);
+      const comparison = await compare(payload, now);
       const identity = pick => [pick.model, pick.sport, pick.startsAt, pick.home, pick.away, pick.side, pick.mk || 'ml', pick.point ?? ''].join('|');
       const latest = new Map(comparison.picks.map(pick => [identity(pick), pick]));
       if (mode === 'forward') {
