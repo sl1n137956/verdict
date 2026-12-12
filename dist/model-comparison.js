@@ -46,9 +46,10 @@ export function marketBenchmark(picks) {
 }
 
 function closeLine(rows) {
+  const close = row => Number.isFinite(row.closingFair) ? row.closingFair : impliedProbability(row.closingOdds);
   const compared = rows.filter(row => row.decision === 'Bet' && ['Won','Lost','Push'].includes(row.result)
-    && Number.isFinite(impliedProbability(row.closingOdds)));
-  const differences = compared.map(row => impliedProbability(row.closingOdds) - impliedProbability(row.odds));
+    && Number.isFinite(close(row)));
+  const differences = compared.map(row => close(row) - impliedProbability(row.odds));
   return { count: compared.length, beat: differences.filter(edge => edge > 0).length,
     average: compared.length ? differences.reduce((sum, edge) => sum+edge, 0) / compared.length : null };
 }
@@ -244,7 +245,7 @@ function calibrationTable(rows) {
 }
 
 export function comparisonCsv(rows) {
-  const columns = ['model','sport','away','home','startsAt','side','odds','decision','recordedAt','probability','pinnacle','closingOdds','result','settledAt'];
+  const columns = ['model','sport','away','home','startsAt','side','odds','decision','recordedAt','probability','pinnacle','closingOdds','closingFair','result','settledAt'];
   const cell = value => {
     const text = typeof value === 'string' && /^[\s]*[=+@-]/.test(value) ? "'" + value : String(value ?? '');
     return '"' + text.replaceAll('"','""') + '"';

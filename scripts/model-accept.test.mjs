@@ -89,9 +89,11 @@ test('nine model candidates leave one behind the daily cap', () => {
     F: [{ key: 'stats', pts: 1.2 }, { key: 'form', pts: 1 }, { key: 'rest', pts: 1 }],
   }));
   const out = v212ApplyBoard(plays, Date.parse('2026-12-02T18:00:00Z'));
-  const bets = out.filter(play => play.verdict === 'good' && play.ms === 'model');
+  const bets = out.filter(play => play.verdict === 'good');
+  const tracked = out.filter(play => play.reason === 'Model-only pick: tracked, not a Bet');
   const capped = out.filter(play => play.reason === 'Daily cap of 8 model game picks reached');
-  assert.equal(bets.length, 8);
+  assert.equal(bets.length, 0);
+  assert.equal(tracked.length, 8);
   assert.equal(capped.length, 1);
 });
 

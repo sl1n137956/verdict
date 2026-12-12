@@ -3,15 +3,16 @@
 import { clamp, inv, logit, Phi, PhiInv } from './odds.js';
 import { SPORT, SIGMA, sportOf, pfpa } from './factors.js';
 
+// All 0: these were hand-set, never fitted. Re-enable one only after graded data shows it helps.
 export const CAL = {
-  b2b: { coef: -0.15 },
-  margin: { coef: 0.028 },
-  split: { coef: 0.011 },
+  b2b: { coef: 0 },
+  margin: { coef: 0 },
+  split: { coef: 0 },
   model: { coef: 0 },
   form: { coef: 0 },
   h2h: { coef: 0 },
   rest: { coef: 0 },
-  totMove: { coef: -0.011 },
+  totMove: { coef: 0 },
   inj: { coef: 0 },
 };
 

@@ -126,13 +126,14 @@ export function v212ApplyBoard(plays, now = Date.now()) {
     for (const row of list) {
       if (slots > 0) {
         promoted.add(row.play.id);
-        row.play.verdict = 'good';
+        // Shadow only: this path blends ESPN's chance with untested nudges and has no proven edge.
+        row.play.verdict = 'watch';
         row.play.ms = 'model';
         row.play.est = row.evaled.modelP;
         row.play.modelP = row.evaled.modelP;
         row.play.modelEdge = row.evaled.modelEdge;
         row.play.pureScore = row.evaled.pureScore;
-        row.play.reason = 'Model price beats the best sportsbook price';
+        row.play.reason = 'Model-only pick: tracked, not a Bet';
         slots -= 1;
       } else {
         row.play.verdict = 'watch';

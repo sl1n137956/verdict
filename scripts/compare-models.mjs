@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { attachEspnScoreboard } from '../dist/espn-board.js';
 import { normalizeOddsBoard } from '../dist/live-odds.js';
 import { loadNbaModelResults, loadNflModelResults, loadModelScoreboardResults, sameScheduledMatchup, sameScheduledTeams } from '../dist/matchup-context.js';
-import { quotesFromGame } from '../dist/model/pipeline.js';
+import { quotesFromGame, bestBetPrice } from '../dist/model/pipeline.js';
 import { createModelLearning as createVerdict } from '../dist/model/store.js';
 import { americanToDecimal, impliedProbability, isPlayableOdds } from '../dist/engine.js';
 
@@ -76,22 +76,24 @@ async function compare(payload, loadHistory, now) {
     const quotes = quotesFromGame(game, board.books);
     const selections = current.filter(row => String(row.gameId) === String(game.id));
     for (const [mk, sides] of Object.entries(quotes)) for (const [side, prices] of Object.entries(sides)) {
-      const offer = prices.find(price => price.bk === 'draftkings' || price.bk === 'dk');
+      const dk = prices.find(price => price.bk === 'draftkings' || price.bk === 'dk');
+      // Current Verdict bets the best price at a major US book. Earlier Elo stays on DraftKings so its record stays comparable.
+      const offer = bestBetPrice(quotes, mk, side);
       if (!offer) continue;
       const { price: odds, point } = offer;
       const verdict = selections.find(row => row.mk === mk && row.side === side
         && (mk === 'ml' || row.point === point) && row.odds === odds);
-      const earlier = mk === 'ml' && moneyline && old.find(row => row.gameId === game.id && row.side === side);
+      const earlier = mk === 'ml' && moneyline && dk && old.find(row => row.gameId === game.id && row.side === side);
       const base = { side, mk, point, odds, sport:game.sport, home:game.home.name, away:game.away.name,
         startsAt:game.startsAt, gameId:game.id, recordedAt:board.fetchedAt,
         pinnacle: mk === 'ml' && moneyline ? pinnacleChance(moneyline, side, board.books) : null };
-      if (mk === 'ml' && moneyline) picks.push({ ...base, model:'Earlier Elo', modelVersion:'elo-original',
+      if (mk === 'ml' && moneyline && dk) picks.push({ ...base, odds: dk.price, model:'Earlier Elo', modelVersion:'elo-original',
         decision:earlier?.decision ?? 'Unavailable', reason:earlier ? '' : 'Insufficient team history', probability:earlier?.probability });
       const decision = verdict?.verdict === 'good' && isPlayableOdds(odds)
         ? 'Bet' : verdict?.verdict === 'watch' ? 'Watch' : verdict?.verdict === 'avoid' ? 'Avoid' : 'Pass';
       picks.push({ ...base, model:'Current Verdict', modelVersion:process.env.GITHUB_SHA || 'verdict-full-market',
         decision, reason:verdict?.reason ?? 'No model evaluation for the posted line', probability:verdict?.probability,
-        stars:verdict?.stars, ms:verdict?.ms });
+        stars:verdict?.stars, ms:verdict?.ms, book: offer.book, fair: verdict?.fair ?? null });
     }
   }
   return {sport:board.sport,quoted:games.length,picks};
@@ -190,6 +192,7 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
           const minutes = (Date.parse(pick.startsAt) - now) / 60_000;
           if (!quote || minutes <= 0 || minutes > 90 || now <= Date.parse(pick.recordedAt) || now <= (Date.parse(pick.closingAt) || 0)) continue;
           pick.closingOdds = quote.odds;
+          if (Number.isFinite(quote.fair)) pick.closingFair = quote.fair;
           pick.closingAt = payload.generated_at;
         }
       }
