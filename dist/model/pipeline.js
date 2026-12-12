@@ -160,7 +160,7 @@ function decorate(g, mk, A, sd, base, settings) {
     play.verdict = 'watch';
     play.reason = "DraftKings doesn't offer this line";
   }
-  const est = estimate(play, { noBonus: true, cal: settings.cal });
+  const est = estimate(play, { cal: settings.cal });
   play.est = est.final;
   play.evNum = est.ev;
   return play;
@@ -203,7 +203,7 @@ export function gradeSelection(game, mk, side, point, ctx = {}) {
   play = evaluateAll([play], { ...SUPER_PICKY, ...(ctx.settings || {}) }, learn)[0];
   play = applySharpGate([play])[0];
   if (play.price != null && play.price < HARD_FLOOR && play.verdict === 'good') {
-    play = { ...play, verdict: 'watch', reason: '−250 floor' };
+    play = { ...play, verdict: 'watch', reason: '−150 floor' };
   }
   const done = finish(play);
   const sportKey = sportOf(game.league || game.sport);
@@ -258,7 +258,7 @@ export function evaluateSlate(games, ctx = {}) {
   plays = v214Merge(plays, coordByGame, ctx.now);
   plays = plays.map(play => {
     if (play.price != null && play.price < HARD_FLOOR && play.verdict === 'good') {
-      return { ...play, verdict: 'watch', reason: '−250 floor' };
+      return { ...play, verdict: 'watch', reason: '−150 floor' };
     }
     return play;
   });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { imp, noVig, probToAm, playable, units, isPredictionBook } from '../dist/model/odds.js';
 import { analyzeMarket } from '../dist/model/fair.js';
 import { applyPriceFloor, applySharpGate, v212ApplyBoard, v212EvalModelPlay } from '../dist/model/gates.js';
-import { onePickPerGame } from '../dist/model/strict.js';
+import { onePickPerGame, evaluateAll } from '../dist/model/strict.js';
 import { v213CoordinateGame } from '../dist/model/specialists.js';
 import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.js';
 import { applyLock, boardPickAtLock, cooled, podUpdate } from '../dist/model/locks.js';
@@ -291,4 +291,17 @@ test('a slate with no strict bet still returns a research card and does not rewr
   }
   const verdicts = snap.evaluations.map(play => [play.id, play.verdict]);
   assert.deepEqual(model.snapshot().evaluations.map(play => [play.id, play.verdict]), verdicts);
+});
+
+test('strict mode bets a clean underdog with no predictor agreement, and blocks steam and missing injuries', () => {
+  const base = {
+    id: 'g|ml|away', ev: 'g', sport: 'nba', league: 'nba', mk: 'ml', side: 'away', price: 130, nv: 0.47,
+    cost: imp(130), decimal: 2.3, hasPredictor: true, pred: 0.4, predWinner: 'home', posNoPrice: 0, conf: 10, live: true, X: {},
+  };
+  const [clean] = evaluateAll([base]);
+  assert.equal(clean.verdict, 'good');
+  assert.equal(clean.est, 0.47);
+  assert.deepEqual(evaluateAll([{ ...base, adverse: true }])[0].fails, ['steam']);
+  assert.equal(evaluateAll([{ ...base, injuryMissing: true }])[0].fails.includes('injury report'), true);
+  assert.equal(applySharpGate([clean])[0].ms, 'sharp');
 });

@@ -43,7 +43,7 @@ export function renderLearningPanels(learning = {}) {
       <dl>
         <div><dt>Main picks</dt><dd>${main.w || 0}–${main.l || 0} · ${units(main.u)}</dd></div>
         <div><dt>Props shadow</dt><dd>${learning.shadow?.w || 0}–${learning.shadow?.l || 0} · ${units(learning.shadow?.u)}</dd></div>
-        <div><dt>Price band</dt><dd>${band.lo ?? -250} to ${band.hi == null ? 'no long-shot cap' : '+' + band.hi}</dd></div>
+        <div><dt>Price band</dt><dd>${Math.max(band.lo ?? -150, -150)} to ${band.hi == null ? 'no long-shot cap' : '+' + band.hi}</dd></div>
         <div><dt>Props</dt><dd>${learning.propsPaused ? 'Paused · shadow' : 'Live'}</dd></div>
         <div><dt>Models</dt><dd>${learning.artifacts === true ? 'Specialist weights loaded' : learning.artifacts === 'missing' ? 'Specialist file missing' : 'Specialist weights not loaded yet'}</dd></div>
       </dl>

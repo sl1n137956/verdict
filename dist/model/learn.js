@@ -1,6 +1,6 @@
 /** Auto-learner decisions: games ridge gate, v131 tuner, segments, band, props, tracks. */
 
-import { units, priceBand, juiceDistance } from './odds.js';
+import { units, priceBand, juiceDistance, HARD_FLOOR } from './odds.js';
 import { CAL, LEARN_SIGN } from './estimate.js';
 import { anomalyCheck, THRESHOLD_STEPS } from './props.js';
 import { BAND_LO, BAND_HI } from './gates.js';
@@ -32,7 +32,7 @@ export function segmentDecision(seg, { activeDays = 0 } = {}) {
 export function applySegmentMove(play, move) {
   if (!move) return play;
   if (move === 'demote' && play.verdict === 'good') return { ...play, verdict: 'watch', reason: 'This kind of Pick has been losing' };
-  if (move === 'promote' && play.verdict === 'watch' && play.base !== 'avoid' && (play.valueEdge || 0) > (play.mk ? 0 : 0.02) && (play.fails?.length || 0) <= 2 && play.price >= -250 && play.onlyInGame) {
+  if (move === 'promote' && play.verdict === 'watch' && play.base !== 'avoid' && (play.valueEdge || 0) > (play.mk ? 0 : 0.02) && (play.fails?.length || 0) <= 2 && play.price >= HARD_FLOOR && play.onlyInGame) {
     return { ...play, verdict: 'good', reason: 'Promoted from a proven watch segment' };
   }
   return play;
@@ -44,12 +44,12 @@ export function bandScore(rows, lo, hi) {
   return { n: kept.length, u, s: u / (kept.length + 30) };
 }
 
-export function learnBand(rows, current = { lo: -250, hi: null }) {
+export function learnBand(rows, current = { lo: HARD_FLOOR, hi: null }) {
   if (rows.length < 80) return { ...current, adopted: false };
   const base = bandScore(rows, current.lo, current.hi);
   let best = { ...current, s: base.s, adopted: false };
   for (const lo of BAND_LO) {
-    if (lo < -250) continue;
+    if (lo < HARD_FLOOR) continue;
     for (const hi of BAND_HI) {
       const scored = bandScore(rows, lo, hi);
       if (scored.n < Math.max(50, rows.length * 0.5)) continue;
@@ -316,7 +316,7 @@ export function defaultLearnState() {
     cal: structuredClone(CAL),
     autoOff: {},
     moves: {},
-    band: { lo: -250, hi: null, at: 0 },
+    band: { lo: HARD_FLOOR, hi: null, at: 0 },
     pod: structuredClone({ G: { p: 0.58, lo: -250, hi: 150 }, P: { kinds: ['ast', 'threes'], edge: 0.12, lo: -140, hi: 150 }, capG: 4, capP: 4 }),
     props: { thr: 0.60, sig: '', at: 0 },
     log: [],
