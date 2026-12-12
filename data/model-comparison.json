@@ -15559,8 +15559,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -117,
-          "closingFair": 0.5232153996969967,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingFair": 0.526440410418311,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "home",
@@ -15597,8 +15597,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": 107,
-          "closingFair": 0.47678460030300335,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingFair": 0.473559589581689,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "away",
@@ -15619,9 +15619,9 @@
           "probability": 0.4792,
           "stars": 3,
           "ms": "",
-          "closingOdds": -108,
-          "closingFair": 0.4977100984657659,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingOdds": -106,
+          "closingFair": 0.5022899015342339,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "home",
@@ -15640,8 +15640,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -104,
-          "closingFair": 0.5022899015342339,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingFair": 0.4977100984657659,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "away",
@@ -15680,9 +15680,9 @@
           "probability": 0.4274,
           "stars": 3,
           "ms": "",
-          "closingOdds": 116,
+          "closingOdds": 113,
           "closingFair": 0.45864012175558383,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "home",
@@ -15718,9 +15718,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": -126,
+          "closingOdds": -124,
           "closingFair": 0.5413598782444161,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "away",
@@ -17364,8 +17364,8 @@
           "book": "Caesars",
           "fair": 0.49994940210611305,
           "closingOdds": 100,
-          "closingFair": 0.49698001354446997,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingFair": 0.4965724569566025,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "under",
@@ -17389,8 +17389,8 @@
           "book": "Hard Rock",
           "fair": 0.500050597893887,
           "closingOdds": -110,
-          "closingFair": 0.50301998645553,
-          "closingAt": "2026-12-12T23:30:26.064Z"
+          "closingFair": 0.5034275430433975,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "away",
@@ -17970,7 +17970,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4977100984657659
+          "fair": 0.4977100984657659,
+          "closingOdds": -104,
+          "closingFair": 0.4999198043262762,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         },
         {
           "side": "under",
@@ -17992,15 +17995,18 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5022899015342339
+          "fair": 0.5022899015342339,
+          "closingOdds": -106,
+          "closingFair": 0.5000801956737237,
+          "closingAt": "2026-12-12T23:39:53.861Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T23:30:31.708Z",
-  "lastGradingAt": "2026-12-12T23:30:32.079Z",
+  "lastCaptureAt": "2026-12-12T23:40:41.118Z",
+  "lastGradingAt": "2026-12-12T23:40:41.338Z",
   "lastGradingRun": {
-    "at": "2026-12-12T23:30:32.079Z",
+    "at": "2026-12-12T23:40:41.338Z",
     "successful": true,
     "settled": 0
   }
