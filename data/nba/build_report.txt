@@ -1,33 +1,33 @@
 NBA feature build
-  Seasons: 2024 (1319 games, 1319 final), 2025 (1321 games, 1321 final), 2026 (1322 games, 1322 final), 2027 (1231 games, 351 final)
-  Games in cache: 5193 (4313 with a final score, 19 neutral-site).
+  Seasons: 2024 (1319 games, 1319 final), 2025 (1321 games, 1321 final), 2026 (1322 games, 1322 final), 2027 (1231 games, 356 final)
+  Games in cache: 5193 (4318 with a final score, 19 neutral-site).
   Local dates using the Eastern fallback: 0.
   Games with no neutral-site flag: 0.
-  Feature rows: 5222 (5193 schedule, 29 market).
-  Quote rows: 1168.
+  Feature rows: 5230 (5193 schedule, 37 market).
+  Quote rows: 1518.
   Rating updates skipped for a missing neutral flag: 0.
   Rating updates skipped for a non-positive margin denominator: 0.
   Results that arrived before their own schedule snapshot: 0.
-  Read 63176 quote rows from 6 odds/nba/quotes files. Closing lines were not read.
-  Odds quote files read: 6. Market games: 29.
-  Quote venues: draftkings 58, kalshi 58, polymarket_us 58, ballybet 26, bet365 26, betano 26, betmgm 26, bet105 26, 1xbet 26, 888sport 26, shuffle 26, betopenly 26, betonline 26, betrivers 26, bwin 26, caesars 26, bovada 26, betvictor 26, fliff 26, fanduel 26, fanatics 26, cloudbet 26, lowvig 26, paddypower 26, ladbrokes 26, betway 26, unibet 26, skybet 26, sportbet 26, thescore 26, pinnacle 26, rainbet 26, rebet 26, sbobet 26, williamhill 26, thunderpick 26, betr 24, hardrock 24, stake 24, circa 22, betus 22, betfred 20
+  Read 69744 quote rows from 7 odds/nba/quotes files. Closing lines were not read.
+  Odds quote files read: 7. Market games: 37.
+  Quote venues: draftkings 74, polymarket_us 74, kalshi 74, 1xbet 34, bet365 34, betmgm 34, betrivers 34, betopenly 34, bovada 34, 888sport 34, ballybet 34, bet105 34, williamhill 34, thunderpick 34, sportbet 34, skybet 34, cloudbet 34, fanduel 34, caesars 34, betway 34, fliff 34, ladbrokes 34, fanatics 34, thescore 34, pinnacle 34, rebet 34, paddypower 34, bwin 34, unibet 32, betr 32, betano 32, betonline 32, betvictor 32, shuffle 32, lowvig 32, hardrock 32, sbobet 32, rainbet 32, stake 30, circa 30, betfred 26, betus 24, onyxodds 8, pointsbet 8
   polymarket_intl is not in the saved snapshots.
-  Quote rows inside 60 minutes: 7506.
-  Newly observed finals this run: 9. Score conflicts with the ledger: 0.
-  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-11T04:39:29Z.
+  Quote rows inside 60 minutes: 7924.
+  Newly observed finals this run: 5. Score conflicts with the ledger: 0.
+  Run time used only as an upper bound and as the clock for a newly flipped final: 2026-12-12T04:28:21Z.
 
 Finals lacking an observed result_available_utc
-  4287 of 4313 finals have no recorded first-seen time.
+  4287 of 4318 finals have no recorded first-seen time.
   Season 2024: 1319 of 1319 finals lack an observed timestamp.
   Season 2025: 1321 of 1321 finals lack an observed timestamp.
   Season 2026: 1322 of 1322 finals lack an observed timestamp.
-  Season 2027: 325 of 351 finals lack an observed timestamp.
+  Season 2027: 325 of 356 finals lack an observed timestamp.
   verified_timing excludes every one of those results. The time is left blank. It is not filled with a lag.
 
 Prediction rows that lose inputs because the timing rule blocks an earlier final:
   verified_timing: 4287 of 5193 schedule rows lose Elo inputs on a side that has an earlier final; 891 lose some but not all; 4287 lose form entirely on such a side; 891 keep a shorter form.
-  historical_research assumed_lag=6h: 0 of 5193 schedule rows lose Elo inputs on a side that has an earlier final; 732 lose some but not all; 0 lose form entirely on such a side; 0 keep a shorter form.
-  historical_research assumed_lag=24h: 0 of 5193 schedule rows lose Elo inputs on a side that has an earlier final; 1768 lose some but not all; 0 lose form entirely on such a side; 33 keep a shorter form.
+  historical_research assumed_lag=6h: 0 of 5193 schedule rows lose Elo inputs on a side that has an earlier final; 114 lose some but not all; 0 lose form entirely on such a side; 0 keep a shorter form.
+  historical_research assumed_lag=24h: 0 of 5193 schedule rows lose Elo inputs on a side that has an earlier final; 1150 lose some but not all; 0 lose form entirely on such a side; 33 keep a shorter form.
   historical_research lag hours are an assumption (availability_basis=assumed_lag). They are not observed times.
 
 verified_timing form missingness. Form is blank when no earlier result has an observed timestamp.
@@ -38,7 +38,7 @@ verified_timing form missingness. Form is blank when no earlier result has an ob
   All schedule rows: 82.8% with any form missing (4302 of 5193).
 
 Sample schedule rows (no scores, no prices):
-  game_id=espn:nba:401909938 season=2027 cutoff_at_utc=2026-11-07T21:00:00Z game_date_local=2026-11-07 home_team=ind away_team=den neutral=1 home_elo=1500.00 away_elo=1500.00 elo_diff=0.00 home_elo_games=0 away_elo_games=0 home_form= away_form= form_diff= home_form_games=0 away_form_games=0 home_sos= away_sos= sos_diff= home_rest_days= away_rest_days= home_b2b=<NA> away_b2b=<NA>
+  game_id=espn:nba:401909456 season=2027 cutoff_at_utc=2026-12-12T00:00:00Z game_date_local=2026-12-11 home_team=bos away_team=sas neutral=1 home_elo=1530.74 away_elo=1528.94 elo_diff=1.80 home_elo_games=2 away_elo_games=2 home_form=15.78 away_form=15.07 form_diff=0.71 home_form_games=2 away_form_games=2 home_sos=1503.93 away_sos=1507.78 sos_diff=-3.85 home_rest_days=3.0 away_rest_days=3.0 home_b2b=0 away_b2b=0
   game_id=espn:nba:401937117 season=2027 cutoff_at_utc=2026-12-11T02:30:00Z game_date_local=2026-12-10 home_team=lac away_team=hou neutral=0 home_elo=1496.74 away_elo=1508.89 elo_diff=-12.16 home_elo_games=1 away_elo_games=1 home_form=0.93 away_form=9.07 form_diff=-8.15 home_form_games=1 away_form_games=1 home_sos=1500.00 away_sos=1500.00 sos_diff=0.00 home_rest_days=4.0 away_rest_days=4.0 home_b2b=0 away_b2b=0
   game_id=espn:nba:401937116 season=2027 cutoff_at_utc=2026-12-11T02:00:00Z game_date_local=2026-12-10 home_team=sac away_team=min neutral=0 home_elo=1490.11 away_elo=1503.26 elo_diff=-13.16 home_elo_games=1 away_elo_games=1 home_form=-11.07 away_form=-0.93 form_diff=-10.15 home_form_games=1 away_form_games=1 home_sos=1500.00 away_sos=1500.00 sos_diff=0.00 home_rest_days=4.0 away_rest_days=4.0 home_b2b=0 away_b2b=0
 Sample market row (joins to nba_quotes.csv on game_id and snapshot_at_utc):
