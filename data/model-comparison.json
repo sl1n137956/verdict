@@ -15483,8 +15483,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": 276,
-          "closingFair": 0.2682605421686747,
-          "closingAt": "2026-12-12T21:20:42.666Z"
+          "closingFair": 0.27072711531326016,
+          "closingAt": "2026-12-12T21:30:36.426Z"
         },
         {
           "side": "home",
@@ -15521,8 +15521,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -301,
-          "closingFair": 0.7317394578313252,
-          "closingAt": "2026-12-12T21:20:42.666Z"
+          "closingFair": 0.7292728846867399,
+          "closingAt": "2026-12-12T21:30:36.426Z"
         },
         {
           "side": "away",
@@ -17728,8 +17728,8 @@
           "book": "Novig after fees",
           "fair": 0.49294494975017367,
           "closingOdds": -102,
-          "closingFair": 0.49480640510949764,
-          "closingAt": "2026-12-12T21:20:42.666Z"
+          "closingFair": 0.4937032794780606,
+          "closingAt": "2026-12-12T21:30:36.426Z"
         },
         {
           "side": "under",
@@ -17753,16 +17753,16 @@
           "book": "Novig after fees",
           "fair": 0.5070550502498262,
           "closingOdds": -108,
-          "closingFair": 0.5051935948905024,
-          "closingAt": "2026-12-12T21:20:42.666Z"
+          "closingFair": 0.5062967205219393,
+          "closingAt": "2026-12-12T21:30:36.426Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T21:20:43.895Z",
-  "lastGradingAt": "2026-12-12T21:20:44.230Z",
+  "lastCaptureAt": "2026-12-12T21:30:37.676Z",
+  "lastGradingAt": "2026-12-12T21:30:37.843Z",
   "lastGradingRun": {
-    "at": "2026-12-12T21:20:44.230Z",
+    "at": "2026-12-12T21:30:37.843Z",
     "successful": true,
     "settled": 0
   }
