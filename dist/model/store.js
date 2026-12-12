@@ -5,7 +5,7 @@ import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate, specialistPackSeason } from './pipeline.js';
 import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
 import { starsFromEdge } from './strength.js';
-import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, calibrationBuckets, trackShouldSuspend, proofChecklist, propsRetune, learnBand, segmentDecision, shrunk } from './learn.js';
+import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, betKey, clvOf, clvSummary, calibrationBuckets, trackShouldSuspend, proofChecklist } from './learn.js';
 import { seedHistoryAsync } from './specialists.js';
 import { answerModelQuestion } from './ask.js';
 import { describeMatchup } from '../matchup-case.js';
@@ -230,6 +230,12 @@ function gradeRows(rows, results) {
   }
 }
 
+// The specialists were trained on 2017–22 seasons and never beat the fair line in their own backtests.
+const SPECIALISTS_OFF = Object.freeze({ coord: true, total: true, spread: true, ml: true });
+const SPECIALISTS_OFF_WHY = 'Off: trained on old seasons and never beat the fair line';
+// Paused until the shared ledger has a few hundred graded bets. Saved learner changes in this browser are ignored.
+const LEARNER_PAUSED = Object.freeze({});
+
 function rollTracks(state) {
   const groups = {
     sharp: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
@@ -250,7 +256,9 @@ function rollTracks(state) {
       track.why = reason === 'units' ? 'Auto-suspended at −10u' : 'Auto-suspended after 4 losing weeks';
     }
     track.proof = proofChecklist(track);
+    Object.assign(track, clvSummary(list));
   }
+  for (const key of ['coord', 'ml', 'spread', 'total']) Object.assign(state.tracks[key], { suspended: true, why: SPECIALISTS_OFF_WHY });
   for (const key of ['ml', 'spread', 'total']) {
     const list = state.rows.filter(row => row.ms === 'coord' && row.sp === key);
     const sum = summarizeRows(list);
@@ -258,30 +266,6 @@ function rollTracks(state) {
     const reason = trackShouldSuspend(state.tracks[key]);
     if (reason && !state.tracks[key].ownerUnlock) state.tracks[key].suspended = true;
   }
-}
-
-function runLearners(state, now) {
-  const graded = mainLineRows(state.rows).filter(row => row.res === 'win' || row.res === 'loss');
-  const days = new Set(graded.map(row => pacificDayKey(row.t))).size;
-  const band = learnBand(graded.filter(row => row.v === 'good'), state.learn.band);
-  if (band.adopted) {
-    state.learn.log.unshift({ at: now, what: 'band', from: `${state.learn.band.lo}/${state.learn.band.hi}`, to: `${band.lo}/${band.hi}`, why: '60-day band improved' });
-    state.learn.prev = { ...(state.learn.prev || {}), band: { ...state.learn.band } };
-    state.learn.band = { lo: band.lo, hi: band.hi, at: now };
-  }
-  const props = propsRetune(mainLineRows(state.shadow).map(row => ({ ...row, s: 'sb', p: row.p, res: row.res, pr: row.pr, g: row.g, alt: row.alt, yes: row.yes })), state.learn.props.thr, {
-    prevSignature: state.learn.props.sig, lastAt: state.learn.props.at, now,
-  });
-  if (!props.skipped && props.adopted) {
-    state.learn.log.unshift({ at: now, what: 'props threshold', from: state.learn.props.thr, to: props.thr, why: 'Hold-out hit rate and ROI improved' });
-    state.learn.props = { thr: props.thr, sig: props.signature, at: now };
-  } else if (props.signature) state.learn.props.sig = props.signature;
-  const seg = segmentDecision({
-    good: { n: graded.filter(row => row.v === 'good').length, shr: shrunk(summarizeRows(graded.filter(row => row.v === 'good')).u, graded.length) },
-    watch: { n: 0, roi: 0, shr: 0 },
-  }, { activeDays: days });
-  if (seg?.move === 'demote') state.learn.moves = { ...state.learn.moves };
-  state.learn.log = state.learn.log.slice(0, 40);
 }
 
 function toRow(play, now) {
@@ -511,7 +495,7 @@ function toEvaluation(row) {
     result, mk: row.mk, point: row.pt ?? null, fair: row.nv, edge: row.e, stars: row.stars,
     playableText: row.playableText, ms: row.ms, cooled: cooled(row),
     elo: row.elo || null, modelChances: row.modelChances || null,
-    lock: row.lkd ? { price: row.lpr ?? row.pr, call: row.sv, mins: row.lmn } : null,
+    lock: row.lkd ? { price: row.lpr ?? row.pr, call: row.sv, mins: row.lmn, clv: clvOf(row) } : null,
     day: pacificDayKey(row.t || row.at),
     label: `${row.away} at ${row.home} · ${row.mk} ${row.sd}`,
   };
@@ -648,14 +632,9 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     try {
       plays = evaluateSlate(adapted, {
         now,
-        learn: bag.state.learn,
+        learn: LEARNER_PAUSED,
         specialists: pack,
-        suspended: {
-          coord: bag.state.tracks.coord.suspended,
-          total: bag.state.tracks.total.suspended,
-          spread: bag.state.tracks.spread.suspended,
-          ml: bag.state.tracks.ml.suspended,
-        },
+        suspended: SPECIALISTS_OFF,
       });
     } catch (cause) {
       error = 'The model could not read this board.';
@@ -664,11 +643,15 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     }
     const incoming = plays.map(play => toRow(play, now));
     const minsOf = play => (play.t - now) / 60000;
-    for (const row of incoming) {
-      const mins = (row.t - now) / 60000;
-      if (lockWindow(mins) && row.pr != null) Object.assign(row, applyLock(row, { mins, price: row.pr, call: row.v, at: now }));
-    }
     bag.state.rows = onePerBet([...bag.state.rows, ...incoming]);
+    // Lock the saved row with the current price and fair chance. Locking the new copy was lost when onePerBet kept the older row.
+    const current = new Map(incoming.map(row => [betKey(row), row]));
+    bag.state.rows = bag.state.rows.map(row => {
+      const latest = current.get(betKey(row));
+      const mins = (row.t - now) / 60000;
+      if (!latest || !lockWindow(mins) || latest.pr == null) return row;
+      return applyLock(row, { mins, price: latest.pr, call: latest.v, at: now, nv: latest.nv });
+    });
     const samples = plays.filter(play => qualifiesGame(play, bag.state.learn.pod || POD_PRIOR)).map(play => ({
       id: `g|${play.ev}|${play.mk}|${play.side}`,
       ok: true,
@@ -682,7 +665,6 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     const day = pacificDayKey(now);
     bag.state.coverage[`${day}|${sport}`] = new Date(now).toISOString();
     gradeRows(bag.state.rows, results);
-    runLearners(bag.state, now);
     rollTracks(bag.state);
     if (pack) bag.signatures[sport] = signature;
     bag.persist();
@@ -747,13 +729,10 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
 
   async function ask(question, { games, books } = {}) {
     const suspended = {
-      coord: bag.state.tracks.coord.suspended,
-      total: bag.state.tracks.total.suspended,
-      spread: bag.state.tracks.spread.suspended,
-      ml: bag.state.tracks.ml.suspended,
+      ...SPECIALISTS_OFF,
     };
     return answerModelQuestion(question, {
-      games, books, learn: bag.state.learn, suspended, loadPack,
+      games, books, learn: LEARNER_PAUSED, suspended, loadPack,
     });
   }
 

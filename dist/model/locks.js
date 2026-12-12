@@ -28,9 +28,10 @@ export function cooled(row) {
   return row.v === 'good' && row.sv && row.sv !== 'good' && !row.pod;
 }
 
-export function applyLock(row, { mins, price, call, at }) {
+export function applyLock(row, { mins, price, call, at, nv }) {
   if (!lockWindow(mins) || row.lkd) return row;
   const next = { ...row, sv: call, lv: call, lmn: mins, lat: at, lkd: 1 };
+  if (nv != null) next.lnv = nv;
   if (price != null && price !== row.pr) next.lpr = price;
   if (earlyLock(mins)) next.earlyLock = 1;
   return next;

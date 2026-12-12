@@ -232,3 +232,16 @@ test('calendar cells show pick and simulated records with units before opening a
   assert.match(html, /ledger-units">[−-]1.00u/);
   assert.match(html, /ledger-extra">Simulated/);
 });
+
+test('the 30-minute lock sticks to the saved pick and records how it did against the close', async () => {
+  let now = Date.parse('2026-12-02T20:00:00Z');
+  const model = createModelLearning({ sport: 'nba', storage: memoryStorage(), clock: () => now, fetchResults: async () => trainingGames() });
+  await model.recordSlate(slate(150, -170));
+  now = Date.parse('2026-12-02T22:40:00Z');
+  await model.recordSlate(slate(130, -150), true);
+  const home = model.snapshot().evaluations.find(play => play.side === 'home');
+  assert.equal(home.lock.mins, 20);
+  assert.equal(home.lock.price, 130);
+  // Recorded at +150 (40%); fair chance near the start is about 42%, so the price beat the close.
+  assert.ok(home.lock.clv > 0.015 && home.lock.clv < 0.03, String(home.lock.clv));
+});
