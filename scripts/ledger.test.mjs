@@ -101,6 +101,8 @@ test('the model records qualified and pass plays once, then grades them without 
   assert.equal(play.book, 'DraftKings');
   assert.equal(snap.coverage['2026-12-02'] ? 'stamped' : '', 'stamped');
   assert.equal(snap.learning.tracks.coord.suspended, true);
+  assert.equal(snap.learning.tracks.lean.name, 'Daily picks (1%+ edge)');
+  assert.equal(snap.learning.tracks.sharp.name, 'Main Game Picks (2.5%+ edge)');
   assert.equal(snap.learning.tracks.total.suspended, true);
   assert.equal(snap.learning.propsPaused, true);
   assert.deepEqual(board, []);
@@ -236,9 +238,14 @@ test('calendar cells show pick and simulated records with units before opening a
 test('the 30-minute lock sticks to the saved pick and records how it did against the close', async () => {
   let now = Date.parse('2026-12-02T20:00:00Z');
   const model = createModelLearning({ sport: 'nba', storage: memoryStorage(), clock: () => now, fetchResults: async () => trainingGames() });
-  await model.recordSlate(slate(150, -170));
+  const bovada = (home, away) => {
+    const s = slate(home, away);
+    for (const option of s.games[0].markets[0].options) option.odds = { bovada: option.odds.dk };
+    return { ...s, books: [{ id: 'bovada', name: 'Bovada' }] };
+  };
+  await model.recordSlate(bovada(150, -170));
   now = Date.parse('2026-12-02T22:40:00Z');
-  await model.recordSlate(slate(130, -150), true);
+  await model.recordSlate(bovada(130, -150), true);
   const home = model.snapshot().evaluations.find(play => play.side === 'home');
   assert.equal(home.lock.mins, 20);
   assert.equal(home.lock.price, 130);

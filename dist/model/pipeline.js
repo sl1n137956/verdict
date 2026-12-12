@@ -1,6 +1,6 @@
 /** Full board pipeline: fair line → factors → gates → model picks → specialists. */
 
-import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR, chooseMainLine, pairBalance, BET_BOOKS } from './odds.js';
+import { imp, dec, priceOk, pacificDayKey, HARD_FLOOR, chooseMainLine, pairBalance, BET_BOOKS, EXCHANGE_FEES, afterFees } from './odds.js';
 import { analyzeMarket } from './fair.js';
 import { buildFactors, sportOf, SPORT, injBurden } from './factors.js';
 import { judgeSide, chooseSide, factorScore } from './verdict.js';
@@ -78,7 +78,8 @@ export function quotesFromGame(game, books = []) {
       const side = option.id;
       if (!['home', 'away', 'draw', 'over', 'under'].includes(side)) continue;
       for (const [bk, price] of Object.entries(option.odds || {})) {
-        if (isPredictionBook(bk) || !priceOk(price)) continue;
+        // Exchange prices are kept for betting; analyzeMarket leaves them out of the fair line.
+        if (!priceOk(price)) continue;
         const bookName = names.get(bk) || bk;
         (quotes[mk][side] ||= []).push({
           bk, book: bookName, price: +price,
@@ -96,14 +97,14 @@ export function quotesFromGame(game, books = []) {
 }
 
 function betBookRank(q) {
-  const id = String(q.bk || '').toLowerCase();
-  return BET_BOOKS.indexOf(id === 'dk' ? 'draftkings' : id);
+  return BET_BOOKS.indexOf(String(q.bk || '').toLowerCase());
 }
 
-/** Best price for this side among the major US sportsbooks. */
+/** Best price for this side at the owner's books, after exchange fees. `posted` keeps the listed price. */
 export function bestBetPrice(quotes, mk, side, point) {
   const list = (quotes?.[mk]?.[side] || []).filter(q => betBookRank(q) >= 0 && (point == null || q.point == null
-    || +q.point === +point || (mk === 'spread' && side === 'away' && +q.point === -point)));
+    || +q.point === +point || (mk === 'spread' && side === 'away' && +q.point === -point)))
+    .map(q => EXCHANGE_FEES[q.bk] ? { ...q, posted: q.price, price: afterFees(q.bk, q.price), book: `${q.book} after fees` } : q);
   return list.sort((a, b) => dec(b.price) - dec(a.price) || betBookRank(a) - betBookRank(b))[0] || null;
 }
 
@@ -124,7 +125,7 @@ function decorate(g, mk, A, sd, base, settings) {
     mk, side: sd.side,
     t: Date.parse(g.startsAt),
     price,
-    bk: dk ? (dk.bk === 'dk' ? 'draftkings' : dk.bk) : null,
+    bk: dk?.bk ?? null,
     book: dk?.book ?? null,
     nv: sd.nv,
     truth: A.truth,
@@ -161,7 +162,7 @@ function decorate(g, mk, A, sd, base, settings) {
   };
   if (!dk && play.verdict !== 'avoid' && play.verdict !== 'started') {
     play.verdict = 'watch';
-    play.reason = "No major US sportsbook offers this line";
+    play.reason = "None of your books offer this line";
   }
   const est = estimate(play, { cal: settings.cal });
   play.est = est.final;

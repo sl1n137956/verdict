@@ -6,11 +6,26 @@ export const G_EDGE = 0.025;
 export const MODEL_MIN_EDGE = 0.015;
 export const MODEL_MIN_CONF = 70;
 export const DAILY_CAP = 8;
-/** A daily pick needs the best US-book price to beat the fair chance by 1 point. Replay on saved NBA prices: 4 of 4 such sides beat the close. */
+/** A daily pick needs the best price at the owner's books to beat the fair chance by 1 point after fees. */
 export const LEAN_EDGE = 0.01;
 export const DAILY_PICKS = 5;
-/** Major US sportsbooks a pick can be placed at. DraftKings first so it wins a tie. */
-export const BET_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'caesars', 'fanatics', 'bet365', 'hardrock', 'betrivers', 'thescore'];
+/** The books the owner has accounts with. Picks are priced only here. */
+export const BET_BOOKS = ['bovada', 'novig', 'polymarket', 'kalshi'];
+/**
+ * Taker fee coefficient θ per $1 contract: fee = θ × p × (1 − p).
+ * Kalshi 0.07 (kalshi.com/docs/kalshi-fee-schedule.pdf). Polymarket US app tiers run 0.0695–0.11 (docs.polymarket.us/fees.md): the top tier is used.
+ * shortcut: Novig's fee is unclear (public reviews say 0 on pregame trades, or 0.06–0.07 per contract), so 0.07 is assumed; set it to the owner's confirmed rate.
+ */
+export const EXCHANGE_FEES = { kalshi: 0.07, polymarket: 0.11, novig: 0.07 };
+
+/** The American price actually paid at a book after its exchange fee, rounded toward the worse price. */
+export function afterFees(book, price) {
+  const theta = EXCHANGE_FEES[String(book || '').toLowerCase()];
+  const p = imp(price);
+  if (!theta || p == null || !(p > 0 && p < 1)) return price;
+  const d = 1 / (p + theta * p * (1 - p));
+  return Math.floor(d >= 2 ? (d - 1) * 100 : -100 / (d - 1));
+}
 export const LOCK_LEAD = 30;
 export const PROPS_PAUSE_AT = Date.parse('2026-11-26T00:00:00Z');
 export const PRICE_MIN = -5000;

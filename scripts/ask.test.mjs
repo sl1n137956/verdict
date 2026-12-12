@@ -98,6 +98,7 @@ function game(id, away, home, markets) {
 
 const books = [
   { id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' },
+  { id: 'bovada', name: 'Bovada', kind: 'sportsbook' },
   { id: 'pinnacle', name: 'Pinnacle', kind: 'sportsbook' },
 ];
 
@@ -105,8 +106,8 @@ function moneyline(awayName, homeName, awayPrice, homePrice) {
   return {
     id: 'moneyline:2', type: 'moneyline', label: 'Moneyline',
     options: [
-      { id: 'away', label: awayName, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
-      { id: 'home', label: homeName, odds: { draftkings: homePrice, pinnacle: homePrice } },
+      { id: 'away', label: awayName, odds: { draftkings: awayPrice, bovada: awayPrice, pinnacle: awayPrice } },
+      { id: 'home', label: homeName, odds: { draftkings: homePrice, bovada: homePrice, pinnacle: homePrice } },
     ],
   };
 }
@@ -115,8 +116,8 @@ function spread(awayName, homeName, awayLine, awayPrice, homePrice) {
   return {
     id: `spread:${awayLine}`, type: 'spread', label: 'Spread', line: awayLine,
     options: [
-      { id: 'away', label: `${awayName} ${awayLine}`, line: awayLine, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
-      { id: 'home', label: `${homeName} ${-awayLine}`, line: -awayLine, odds: { draftkings: homePrice, pinnacle: homePrice } },
+      { id: 'away', label: `${awayName} ${awayLine}`, line: awayLine, odds: { draftkings: awayPrice, bovada: awayPrice, pinnacle: awayPrice } },
+      { id: 'home', label: `${homeName} ${-awayLine}`, line: -awayLine, odds: { draftkings: homePrice, bovada: homePrice, pinnacle: homePrice } },
     ],
   };
 }
@@ -162,8 +163,8 @@ test('ranked questions return real cards, including a lean when nothing is a str
     game('2', 'Denver Nuggets', 'Los Angeles Lakers', [moneyline('Denver Nuggets', 'Los Angeles Lakers', 130, -150), {
       id: 'total:225.5', type: 'total', label: 'Total 225.5', line: 225.5,
       options: [
-        { id: 'over', label: 'Over 225.5', line: 225.5, odds: { draftkings: -110, pinnacle: -110 } },
-        { id: 'under', label: 'Under 225.5', line: 225.5, odds: { draftkings: -110, pinnacle: -110 } },
+        { id: 'over', label: 'Over 225.5', line: 225.5, odds: { draftkings: -110, bovada: -110, pinnacle: -110 } },
+        { id: 'under', label: 'Under 225.5', line: 225.5, odds: { draftkings: -110, bovada: -110, pinnacle: -110 } },
       ],
     }]),
   ];
@@ -203,8 +204,8 @@ test('All Sports snapshot includes every sport and a day filter matches that tot
       markets: [{
         id: 'moneyline:2', type: 'moneyline',
         options: [
-          { id: 'away', label: away, odds: { draftkings: 140, pinnacle: 135 } },
-          { id: 'home', label: home, odds: { draftkings: -160, pinnacle: -155 } },
+          { id: 'away', label: away, odds: { draftkings: 140, bovada: 140, pinnacle: 135 } },
+          { id: 'home', label: home, odds: { draftkings: -160, bovada: -160, pinnacle: -155 } },
         ],
       }],
     }],

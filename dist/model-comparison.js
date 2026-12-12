@@ -344,7 +344,7 @@ export function renderComparison(runs, mode, show, sport, notice, openSections =
     <div class="model-comparison-actions">
       <button type="button" class="button subtle compact" data-action="export-comparison"${!comparisonRows(runs,mode,show,sport).length ? ' disabled' : ''}>Export CSV</button>
       <button type="button" class="button compact" data-action="import-comparison">Import results</button>
-      <a class="button subtle compact" href="https://github.com/sl1n137956/verdict/blob/main/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Ledger on GitHub</a>
+      <a class="button subtle compact" href="https://github.com/sl1n137956/verdict/blob/ledger/data/model-comparison.json" target="_blank" rel="noopener noreferrer">Ledger on GitHub</a>
       <input type="file" id="model-comparison-file" accept="application/json,.json" hidden>
     </div>
     <p class="model-comparison-notice" role="status">${escape(notice)}</p>

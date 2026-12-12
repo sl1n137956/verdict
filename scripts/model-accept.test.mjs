@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { imp, noVig, probToAm, playable, units, isPredictionBook } from '../dist/model/odds.js';
+import { imp, noVig, probToAm, playable, units, isPredictionBook, afterFees } from '../dist/model/odds.js';
 import { analyzeMarket } from '../dist/model/fair.js';
 import { applyPriceFloor, applySharpGate, v212ApplyBoard, v212EvalModelPlay, applyDailyPicks } from '../dist/model/gates.js';
 import { onePickPerGame, evaluateAll } from '../dist/model/strict.js';
@@ -177,17 +177,19 @@ test('a track at -10 units suspends and main results drop model siblings', () =>
   assert.equal(once[0].v, 'good');
 });
 
-test('prediction-market prices never enter a model quote', () => {
+test('exchange prices can be bet but never set the fair line', () => {
   assert.equal(isPredictionBook('polymarket'), true);
   assert.equal(isPredictionBook('kalshi'), true);
-  const quotes = quotesFromGame({
-    markets: [{ type: 'moneyline', options: [
-      { id: 'home', odds: { draftkings: -120, polymarket: -140, kalshi: -130 } },
-      { id: 'away', odds: { draftkings: 100, polymarket: 120 } },
-    ] }],
-  }, [{ id: 'draftkings', name: 'DraftKings' }, { id: 'polymarket', name: 'Polymarket' }]);
-  const books = quotes.ml.home.map(quote => quote.bk);
-  assert.deepEqual(books, ['draftkings']);
+  assert.equal(isPredictionBook('novig'), true);
+  const game = { markets: [{ type: 'moneyline', options: [
+    { id: 'home', odds: { pinnacle: -120, polymarket: -200, kalshi: -130 } },
+    { id: 'away', odds: { pinnacle: 100, polymarket: 300 } },
+  ] }] };
+  const quotes = quotesFromGame(game, [{ id: 'pinnacle', name: 'Pinnacle' }, { id: 'polymarket', name: 'Polymarket' }]);
+  assert.deepEqual(quotes.ml.home.map(quote => quote.bk), ['pinnacle', 'polymarket', 'kalshi']);
+  const fair = analyzeMarket({ quotes }, 'ml');
+  assert.equal(fair.truth, 'Pinnacle');
+  assert.ok(Math.abs(fair.sides.home.nv - imp(-120) / (imp(-120) + imp(100))) < 1e-9);
   const source = ['odds.js', 'fair.js', 'pipeline.js', 'props.js', 'store.js'].map(name => readFileSync(new URL(`../dist/model/${name}`, import.meta.url), 'utf8')).join('\n');
   assert.equal(/api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{12,}/i.test(source), false);
 });
@@ -209,8 +211,8 @@ function slateGame(id, awayPrice, homePrice) {
     markets: [{
       id: 'moneyline:2', type: 'moneyline', label: 'Moneyline',
       options: [
-        { id: 'away', label: `Away ${id}`, odds: { draftkings: awayPrice, pinnacle: awayPrice } },
-        { id: 'home', label: `Home ${id}`, odds: { draftkings: homePrice, pinnacle: homePrice } },
+        { id: 'away', label: `Away ${id}`, odds: { draftkings: awayPrice, bovada: awayPrice, pinnacle: awayPrice } },
+        { id: 'home', label: `Home ${id}`, odds: { draftkings: homePrice, bovada: homePrice, pinnacle: homePrice } },
       ],
     }],
   };
@@ -218,6 +220,7 @@ function slateGame(id, awayPrice, homePrice) {
 
 const slateBooks = [
   { id: 'draftkings', name: 'DraftKings', kind: 'sportsbook' },
+  { id: 'bovada', name: 'Bovada', kind: 'sportsbook' },
   { id: 'pinnacle', name: 'Pinnacle', kind: 'sportsbook' },
 ];
 
@@ -276,7 +279,7 @@ test('a slate with no strict bet still returns a research card and does not rewr
   });
   const answer = await model.dailyPlay({ games, books: slateBooks });
   assert.ok(answer.related?.length >= 1);
-  assert.equal(answer.related[0].best.book.name, 'DraftKings');
+  assert.equal(answer.related[0].best.book.name, 'Bovada');
   assert.doesNotMatch(`${answer.title} ${answer.summary}`, /cleared the DraftKings price/);
   const snap = model.snapshot();
   const slate = snap.evaluations.filter(play => play.gameId === 'thin');
@@ -305,21 +308,26 @@ test('strict mode bets a clean underdog with no predictor agreement, and blocks 
   assert.equal(clean.est, 0.47);
   assert.deepEqual(evaluateAll([{ ...base, adverse: true }])[0].fails, ['steam']);
   assert.equal(evaluateAll([{ ...base, injuryMissing: true }])[0].fails.includes('injury report'), true);
+  assert.deepEqual(evaluateAll([{ ...base, price: null }])[0].fails, ['price']);
   assert.equal(applySharpGate([clean])[0].ms, 'sharp');
 });
 
-test('a pick takes the best price among major US books, DraftKings on a tie, never an offshore book', () => {
+test('a pick takes the best price at the owner\'s books after exchange fees, never another book', () => {
+  // Kalshi +110 is 47.6¢; the 0.07 fee adds 1.75¢, so it pays like +102. Bovada +105 is better.
+  assert.equal(afterFees('kalshi', 110), 102);
+  assert.equal(afterFees('bovada', 110), 110);
   const quotes = { ml: { home: [
-    { bk: 'draftkings', book: 'DraftKings', price: 120 },
-    { bk: 'fanduel', book: 'FanDuel', price: 125 },
-    { bk: 'bovada', book: 'Bovada', price: 140 },
+    { bk: 'draftkings', book: 'DraftKings', price: 130 },
+    { bk: 'kalshi', book: 'Kalshi', price: 110 },
+    { bk: 'bovada', book: 'Bovada', price: 105 },
   ], away: [
-    { bk: 'fanduel', book: 'FanDuel', price: -110 },
-    { bk: 'draftkings', book: 'DraftKings', price: -110 },
+    { bk: 'novig', book: 'Novig', price: -100 },
+    { bk: 'bovada', book: 'Bovada', price: -115 },
   ] } };
-  assert.equal(bestBetPrice(quotes, 'ml', 'home').bk, 'fanduel');
-  assert.equal(bestBetPrice(quotes, 'ml', 'away').bk, 'draftkings');
-  assert.equal(bestBetPrice({ ml: { home: [{ bk: 'bovada', price: 140 }] } }, 'ml', 'home'), null);
+  assert.equal(bestBetPrice(quotes, 'ml', 'home').bk, 'bovada');
+  const away = bestBetPrice(quotes, 'ml', 'away');
+  assert.deepEqual([away.bk, away.posted, away.price, away.book], ['novig', -100, afterFees('novig', -100), 'Novig after fees']);
+  assert.equal(bestBetPrice({ ml: { home: [{ bk: 'draftkings', price: 140 }] } }, 'ml', 'home'), null);
 });
 
 test('daily picks: 1-point edges fill up to 5 a day after real Bets, one per game, never with a safety flag', () => {

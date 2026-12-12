@@ -249,8 +249,8 @@ function serveAsset(path, method) {
 }
 
 const LEDGER_SOURCES = [
-  ['api', 'https://api.github.com/repos/sl1n137956/verdict/contents/data/model-comparison.json?ref=main', 'application/vnd.github.raw+json'],
-  ['raw', 'https://raw.githubusercontent.com/sl1n137956/verdict/main/data/model-comparison.json', 'application/json'],
+  ['api', 'https://api.github.com/repos/sl1n137956/verdict/contents/data/model-comparison.json?ref=ledger', 'application/vnd.github.raw+json'],
+  ['raw', 'https://raw.githubusercontent.com/sl1n137956/verdict/ledger/data/model-comparison.json', 'application/json'],
 ];
 let syncedLedger;
 let ledgerRequest;

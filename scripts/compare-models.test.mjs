@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { finish, runComparison } from './compare-models.mjs';
+import { finish, runComparison, alertFor } from './compare-models.mjs';
 
 const clock = () => new Date('2026-12-03T12:00:00.000Z');
 
@@ -96,7 +96,7 @@ test('forward ledger grades the recorded spread and total, including pushes', as
   assert.deepEqual(picks.map(pick => pick.result), ['Push', 'Lost', 'Won', 'Lost']);
 });
 
-test('the forward ledger bets the best US-book price and saves the fair chance near the start', async () => {
+test('the forward ledger bets the best price at the owner\'s books and saves the fair chance near the start', async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async url => new Response(JSON.stringify(String(url).includes('espn') ? { events: [] } : {}));
   try {
@@ -108,25 +108,35 @@ test('the forward ledger bets the best US-book price and saves the fair chance n
       sport_key: 'nba', generated_at: at,
       fixtures: [{ id: 'g1', sport_key: 'nba', commence_time: '2026-12-02T23:00:00.000Z',
         home_team: 'Memphis Grizzlies', away_team: 'Milwaukee Bucks', in_play: false, bookmakers: [
-          book('draftkings', 'DraftKings', 140, -165), book('fanduel', 'FanDuel', fanduelAway, -170),
+          book('draftkings', 'DraftKings', 160, -165), book('bovada', 'Bovada', 140, -175), book('novig', 'Novig', fanduelAway, -170),
           book('pinnacle', 'Pinnacle', pinnacleAway, pinnacleHome)] }],
     });
     const dir = await mkdtemp(join(tmpdir(), 'verdict-ledger-'));
     const output = join(dir, 'ledger.json');
     const first = join(dir, 'a.json');
     const second = join(dir, 'b.json');
-    await writeFile(first, JSON.stringify(snapshot('2026-12-02T15:00:00.000Z', 150, 140, -150)));
-    await writeFile(second, JSON.stringify(snapshot('2026-12-02T22:00:00.000Z', 150, 120, -130)));
+    await writeFile(first, JSON.stringify(snapshot('2026-12-02T15:00:00.000Z', 155, 140, -150)));
+    await writeFile(second, JSON.stringify(snapshot('2026-12-02T22:00:00.000Z', 155, 120, -130)));
     const options = { mode: 'forward', output, loadResults: async () => [], clock: () => new Date('2026-12-02T23:30:00.000Z') };
     await run({ ...options, inputs: [first] });
     await run({ ...options, inputs: [second] });
     const file = JSON.parse(await readFile(output, 'utf8'));
     const away = file.runs[0].picks.find(pick => pick.model === 'Current Verdict' && pick.side === 'away');
-    assert.equal(away.odds, 150);
-    assert.equal(away.book, 'FanDuel');
+    // Novig +155 after the assumed 0.07 fee pays +144, ahead of Bovada +140. DraftKings +160 is not the owner's book.
+    assert.equal(away.odds, 144);
+    assert.equal(away.book, 'Novig after fees');
     assert.ok(away.closingFair > 0.43 && away.closingFair < 0.45, String(away.closingFair));
     assert.equal(file.runs.flatMap(r => r.picks).some(pick => pick.model === 'Earlier Elo' && pick.recordedAt >= '2026-12-02T15:00'), false);
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('a new pick becomes a short alert with the price, book and edge', () => {
+  const alert = alertFor({ model: 'Current Verdict', decision: 'Bet', mk: 'spread', point: 4.5, side: 'away', odds: 105,
+    book: 'Novig after fees', fair: 0.5, sport: 'nba', home: 'Boston Celtics', away: 'New York Knicks',
+    startsAt: '2026-12-13T00:30:00.000Z', reason: 'Price beats the fair chance by 1.2%' });
+  assert.equal(alert.title, 'Pick: New York Knicks spread +4.5 +105 at Novig after fees');
+  assert.match(alert.body, /Sat 7:30 PM ET/);
+  assert.match(alert.body, /fair chance 50\.0% · edge 1\.2%/);
 });

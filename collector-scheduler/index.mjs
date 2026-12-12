@@ -1,5 +1,6 @@
 const workflow = 'https://api.github.com/repos/sl1n137956/verdict/actions/workflows/record-model-comparison.yml';
-const recentWindow = 27 * 60 * 1000;
+// Every 10 minutes, unless a run already started in the last 7 (the GitHub cron at :17 and :47).
+const recentWindow = 7 * 60 * 1000;
 
 export default {
   async scheduled(event, env) {

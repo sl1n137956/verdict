@@ -3,7 +3,7 @@
 import { loadModelScoreboardResults, sameScheduledTeams } from '../matchup-context.js';
 import { liveBestPrice, liveConsensus } from '../live-analysis.js';
 import { quotesFromGame, evaluateSlate, specialistPackSeason } from './pipeline.js';
-import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR } from './odds.js';
+import { pacificDayKey, units, dec, PROPS_PAUSE_AT, HARD_FLOOR, afterFees } from './odds.js';
 import { starsFromEdge } from './strength.js';
 import { defaultLearnState, summarizeRows, mainRows, mainLineRows, onePerBet, betKey, clvOf, clvSummary, calibrationBuckets, trackShouldSuspend, proofChecklist } from './learn.js';
 import { seedHistoryAsync } from './specialists.js';
@@ -32,7 +32,8 @@ TEAM_MODELS.soccer.label = 'Soccer';
 
 function emptyTracks() {
   return {
-    sharp: { name: 'Main Game Picks', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
+    sharp: { name: 'Main Game Picks (2.5%+ edge)', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
+    lean: { name: 'Daily picks (1%+ edge)', suspended: false, why: 'Best price at your books beats the fair chance by 1–2.5% after fees. Up to 5 a day.', w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
     model: { name: 'Model-only games', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '9–10, −4.81u in v226' },
     coord: { name: 'Coordinator', suspended: true, why: 'Auto-suspended at −10u. A new version does not auto-unsuspend.', w: 0, l: 0, u: 0, clvSum: 0, clvN: 0, prior: '22–35, −14.77u' },
     ml: { name: 'Moneyline specialist', suspended: false, w: 0, l: 0, u: 0, clvSum: 0, clvN: 0 },
@@ -66,7 +67,7 @@ function load(storage) {
       ...base,
       ...parsed,
       learn: { ...base.learn, ...(parsed.learn || {}) },
-      tracks: { ...base.tracks, ...(parsed.tracks || {}) },
+      tracks: { ...base.tracks, ...(parsed.tracks || {}), sharp: { ...base.tracks.sharp, ...(parsed.tracks?.sharp || {}), name: base.tracks.sharp.name } },
       coverage: parsed.coverage || {},
       rows: Array.isArray(parsed.rows) ? parsed.rows : [],
       shadow: Array.isArray(parsed.shadow) ? parsed.shadow : [],
@@ -238,7 +239,8 @@ const LEARNER_PAUSED = Object.freeze({});
 
 function rollTracks(state) {
   const groups = {
-    sharp: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
+    sharp: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props' && row.ms !== 'lean'),
+    lean: mainRows(state.rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.ms === 'lean'),
     model: state.rows.filter(row => row.ms === 'model'),
     coord: state.rows.filter(row => row.ms === 'coord'),
     props: mainLineRows(state.shadow),
@@ -314,7 +316,7 @@ function marketForPlay(game, play) {
 function postedBest(option, books, odds, bookId = 'draftkings') {
   const list = Array.isArray(books) ? books : [];
   const dk = list.find(book => book?.id === bookId || (bookId === 'draftkings' && /draft\s*kings/i.test(book?.name || '')));
-  const fromOption = dk ? Number(option?.odds?.[dk.id]) : NaN;
+  const fromOption = dk ? afterFees(dk.id, Number(option?.odds?.[dk.id])) : NaN;
   const price = Number.isFinite(Number(odds)) ? Number(odds) : fromOption;
   const decimal = dec(price);
   if (dk && Number.isFinite(decimal)) return { book: dk, odds: price, decimal };
@@ -533,7 +535,8 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
       ? state.shadow
       : state.shadow.filter(row => row.sport === sport || row.l === sport));
     const groups = {
-      sharp: mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props'),
+      sharp: mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.b !== 'props' && row.ms !== 'lean'),
+      lean: mainRows(rows).filter(row => boardPickAtLock(row) && !cooled(row) && row.ms === 'lean'),
       model: rows.filter(row => row.ms === 'model'),
       coord: rows.filter(row => row.ms === 'coord'),
       props: shadow,
@@ -544,7 +547,7 @@ export function createModelLearning({ sport = 'nba', fetchResults = TEAM_MODELS[
     const tracks = {};
     for (const [key, track] of Object.entries(state.tracks)) {
       const sum = summarizeRows(groups[key] || []);
-      tracks[key] = { ...track, w: sum.w, l: sum.l, u: Math.round(sum.u * 100) / 100, n: sum.n };
+      tracks[key] = { ...track, w: sum.w, l: sum.l, u: Math.round(sum.u * 100) / 100, n: sum.n, ...clvSummary(groups[key] || []) };
     }
     return {
       tracks,
