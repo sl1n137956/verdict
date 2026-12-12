@@ -15481,7 +15481,10 @@
           "model": "Current Verdict",
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": 298,
+          "closingFair": 0.2571534287123828,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         },
         {
           "side": "home",
@@ -15516,7 +15519,10 @@
           "model": "Current Verdict",
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": -327,
+          "closingFair": 0.7428465712876171,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         },
         {
           "side": "away",
@@ -16615,7 +16621,10 @@
           "model": "Current Verdict",
           "modelVersion": "87b647f65837008eb99caa9827eb72f714967bd1",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": -117,
+          "closingFair": 0.5069520313690715,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         },
         {
           "side": "under",
@@ -16635,7 +16644,10 @@
           "reason": "No edge",
           "probability": 0.4983,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -112,
+          "closingFair": 0.49304796863092837,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         },
         {
           "side": "away",
@@ -17161,7 +17173,10 @@
           "stars": 3,
           "ms": "",
           "book": "Fanatics",
-          "fair": 0.5092984332140034
+          "fair": 0.5092984332140034,
+          "closingOdds": -117,
+          "closingFair": 0.5131331562458774,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         },
         {
           "side": "home",
@@ -17183,7 +17198,10 @@
           "stars": 3,
           "ms": "",
           "book": "FanDuel",
-          "fair": 0.49070156678599663
+          "fair": 0.49070156678599663,
+          "closingOdds": 104,
+          "closingFair": 0.48686684375412265,
+          "closingAt": "2026-12-12T20:30:35.675Z"
         }
       ]
     },
@@ -17682,10 +17700,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T20:20:40.759Z",
-  "lastGradingAt": "2026-12-12T20:20:41.490Z",
+  "lastCaptureAt": "2026-12-12T20:30:37.730Z",
+  "lastGradingAt": "2026-12-12T20:30:37.889Z",
   "lastGradingRun": {
-    "at": "2026-12-12T20:20:41.490Z",
+    "at": "2026-12-12T20:30:37.889Z",
     "successful": true,
     "settled": 0
   }
