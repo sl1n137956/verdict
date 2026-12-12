@@ -95,3 +95,38 @@ test('forward ledger grades the recorded spread and total, including pushes', as
   }], clock);
   assert.deepEqual(picks.map(pick => pick.result), ['Push', 'Lost', 'Won', 'Lost']);
 });
+
+test('the forward ledger bets the best US-book price and saves the fair chance near the start', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async url => new Response(JSON.stringify(String(url).includes('espn') ? { events: [] } : {}));
+  try {
+    // A fresh copy of the module so its fallback fetch is the stub, not the network.
+    const { runComparison: run } = await import('./compare-models.mjs?ledger-books');
+    const book = (key, title, away, home) => ({ key, title, kind: 'sportsbook', markets: { h2h: [
+      { name: 'Milwaukee Bucks', price: away }, { name: 'Memphis Grizzlies', price: home }] } });
+    const snapshot = (at, fanduelAway, pinnacleAway, pinnacleHome) => ({
+      sport_key: 'nba', generated_at: at,
+      fixtures: [{ id: 'g1', sport_key: 'nba', commence_time: '2026-12-02T23:00:00.000Z',
+        home_team: 'Memphis Grizzlies', away_team: 'Milwaukee Bucks', in_play: false, bookmakers: [
+          book('draftkings', 'DraftKings', 140, -165), book('fanduel', 'FanDuel', fanduelAway, -170),
+          book('pinnacle', 'Pinnacle', pinnacleAway, pinnacleHome)] }],
+    });
+    const dir = await mkdtemp(join(tmpdir(), 'verdict-ledger-'));
+    const output = join(dir, 'ledger.json');
+    const first = join(dir, 'a.json');
+    const second = join(dir, 'b.json');
+    await writeFile(first, JSON.stringify(snapshot('2026-12-02T15:00:00.000Z', 150, 140, -150)));
+    await writeFile(second, JSON.stringify(snapshot('2026-12-02T22:00:00.000Z', 150, 120, -130)));
+    const options = { mode: 'forward', output, loadResults: async () => [], clock: () => new Date('2026-12-02T23:30:00.000Z') };
+    await run({ ...options, inputs: [first] });
+    await run({ ...options, inputs: [second] });
+    const file = JSON.parse(await readFile(output, 'utf8'));
+    const away = file.runs[0].picks.find(pick => pick.model === 'Current Verdict' && pick.side === 'away');
+    assert.equal(away.odds, 150);
+    assert.equal(away.book, 'FanDuel');
+    assert.ok(away.closingFair > 0.43 && away.closingFair < 0.45, String(away.closingFair));
+    assert.equal(file.runs[0].picks.find(pick => pick.model === 'Earlier Elo')?.odds ?? 140, 140);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

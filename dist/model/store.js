@@ -259,6 +259,7 @@ function rollTracks(state) {
     Object.assign(track, clvSummary(list));
   }
   for (const key of ['coord', 'ml', 'spread', 'total']) Object.assign(state.tracks[key], { suspended: true, why: SPECIALISTS_OFF_WHY });
+  Object.assign(state.tracks.model, { shadow: true, why: 'Tracked only, never a Bet: no proven edge yet.' });
   for (const key of ['ml', 'spread', 'total']) {
     const list = state.rows.filter(row => row.ms === 'coord' && row.sp === key);
     const sum = summarizeRows(list);
