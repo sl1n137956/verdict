@@ -17239,12 +17239,65 @@
           "fair": 0.4977100984657659
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T15:07:44.906Z",
+      "sport": "nba",
+      "quoted": 8,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 225.5,
+          "odds": -111,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Atlanta Hawks",
+          "startsAt": "2026-12-13T03:00:00.000Z",
+          "gameId": "espn:nba:401910097",
+          "recordedAt": "2026-12-12T15:07:44.906Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f713aeddf82c31b8113641b729dbfed52978d889",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5022,
+          "stars": 3,
+          "ms": "",
+          "book": "DraftKings",
+          "fair": 0.5021645958699511
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 225.5,
+          "odds": -109,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Atlanta Hawks",
+          "startsAt": "2026-12-13T03:00:00.000Z",
+          "gameId": "espn:nba:401910097",
+          "recordedAt": "2026-12-12T15:07:44.906Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f713aeddf82c31b8113641b729dbfed52978d889",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4978,
+          "stars": 3,
+          "ms": "",
+          "book": "DraftKings",
+          "fair": 0.4978354041300489
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T14:37:50.767Z",
-  "lastGradingAt": "2026-12-12T14:37:50.774Z",
+  "lastCaptureAt": "2026-12-12T15:07:47.055Z",
+  "lastGradingAt": "2026-12-12T15:07:47.061Z",
   "lastGradingRun": {
-    "at": "2026-12-12T14:37:50.774Z",
+    "at": "2026-12-12T15:07:47.061Z",
     "successful": true,
     "settled": 0
   }
