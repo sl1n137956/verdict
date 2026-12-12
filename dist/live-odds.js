@@ -342,7 +342,7 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
   const touch = (bookId) => {
     const meta = bookMeta.get(bookId);
     if (!meta) return;
-    const book = { id: bookId, name: meta.name, kind: 'sportsbook' };
+    const book = { id: bookId, name: meta.name, kind: meta.kind };
     books.set(bookId, book);
     globalBooks.set(bookId, book);
     quoteSources[bookId] = meta.quoteSource;
@@ -351,9 +351,9 @@ function normalizeFixture(fixture, sport, snapshotTimestamp, globalBooks) {
   for (const entry of list(fixture.bookmakers)) {
     const bookId = clean(entry?.key);
     const name = clean(entry?.title);
-    if (entry?.kind !== 'sportsbook' || !/^[a-z0-9_-]+$/i.test(bookId) || !name) continue;
+    if (!['sportsbook', 'exchange', 'prediction_market'].includes(entry?.kind) || !/^[a-z0-9_-]+$/i.test(bookId) || !name) continue;
     const updatedAt = entry?.quote_source === 'board' ? null : dateString(entry.last_update);
-    bookMeta.set(bookId, { name, updatedAt, quoteSource: updatedAt ? 'book' : 'board' });
+    bookMeta.set(bookId, { name, kind: entry.kind, updatedAt, quoteSource: updatedAt ? 'book' : 'board' });
     const money = readMarket('h2h', entry.markets?.h2h, away, home);
     if (money && !markets.has(money.id)) {
       markets.set(money.id, {

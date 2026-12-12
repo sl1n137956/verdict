@@ -17,7 +17,7 @@ function record(track) {
 
 export function renderLearningPanels(learning = {}) {
   const tracks = learning.tracks || {};
-  const order = ['sharp', 'model', 'props', 'coord', 'ml', 'spread', 'total'];
+  const order = ['sharp', 'lean', 'model', 'props', 'coord', 'ml', 'spread', 'total'];
   const cards = order.filter(key => tracks[key]).map(key => {
     const track = tracks[key];
     const status = track.shadow ? 'Shadow' : track.suspended ? 'Suspended' : 'Live';
@@ -25,7 +25,7 @@ export function renderLearningPanels(learning = {}) {
     const proof = track.proof?.n ? `${track.proof.n}/300 proof` : '0/300 proof';
     return `<article class="learn-track">
       <div class="ledger-play-top"><strong>${escape(track.name)}</strong><span class="ledger-verdict ${tone}">${status}</span></div>
-      <p>${escape(track.why || (track.shadow ? 'Graded in shadow. Not a live pick.' : 'Best US sportsbook price, one unit.'))}</p>
+      <p>${escape(track.why || (track.shadow ? 'Graded in shadow. Not a live pick.' : 'Best price at your books, one unit.'))}</p>
       <dl>
         <div><dt>This app</dt><dd>${record(track)} · ${units(track.u)}</dd></div>
         <div><dt>Proof</dt><dd>${escape(proof)}</dd></div>
@@ -40,7 +40,7 @@ export function renderLearningPanels(learning = {}) {
   const main = learning.main || {};
   return `<section class="panel model-panel learn-panel">
       <h2>Auto-learner · paused</h2>
-      <p>Every evaluated side is tracked here. Main Game Picks use the best price at a major US sportsbook against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. The auto-learner is paused until there are a few hundred graded bets. The specialist models are off: they were trained on old seasons and never beat the fair line. &ldquo;Beat the close&rdquo; compares the price a pick was recorded at with the fair chance 30 minutes before the start. Above 0 over about 100 picks means the prices are good.</p>
+      <p>Every evaluated side is tracked here. Picks use the best price at your books (Bovada, Novig, Polymarket, Kalshi), after exchange fees, against the Pinnacle or consensus no-vig line. Main Game Picks beat that line by 2.5%+; Daily picks by 1%+. Props stay in shadow. The auto-learner is paused until there are a few hundred graded bets. The specialist models are off: they were trained on old seasons and never beat the fair line. &ldquo;Beat the close&rdquo; compares the price a pick was recorded at with the fair chance 30 minutes before the start. Above 0 over about 100 picks means the prices are good.</p>
       <dl>
         <div><dt>Main picks</dt><dd>${main.w || 0}–${main.l || 0} · ${units(main.u)}</dd></div>
         <div><dt>Props shadow</dt><dd>${learning.shadow?.w || 0}–${learning.shadow?.l || 0} · ${units(learning.shadow?.u)}</dd></div>

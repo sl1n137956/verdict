@@ -18,6 +18,7 @@ on:
     - cron: '17,47 * * * *'
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: verdict-model-comparison
   cancel-in-progress: false
@@ -34,15 +35,49 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      # The ledger lives on its own branch so its commits stay off main. The first run seeds it from main's copy.
+      - name: Load ledger branch
+        run: |
+          set -euo pipefail
+          LEDGER="${RUNNER_TEMP}/ledger"
+          if git ls-remote --heads origin ledger | grep -q 'refs/heads/ledger$'; then
+            git fetch --depth=1 origin ledger
+            git worktree add --detach "$LEDGER" FETCH_HEAD
+          else
+            git worktree add --detach "$LEDGER" HEAD
+            git -C "$LEDGER" checkout --orphan ledger
+            git -C "$LEDGER" rm -rf --quiet .
+            git -C "$LEDGER" clean -fdq
+            mkdir -p "$LEDGER/data"
+            cp data/model-comparison.json "$LEDGER/data/model-comparison.json"
+          fi
       - name: Record pregame prices and grade completed games
-        run: node scripts/compare-models.mjs forward data/model-comparison.json
+        env:
+          ALERTS_FILE: ${{ runner.temp }}/new-picks.json
+        run: node scripts/compare-models.mjs forward "${RUNNER_TEMP}/ledger/data/model-comparison.json"
       - name: Save ledger
         if: always()
-        run: bash scripts/publish_git_changes.sh main "Record model comparison" "Ledger unchanged." data/model-comparison.json
+        run: bash scripts/publish_git_changes.sh --repo "${RUNNER_TEMP}/ledger" ledger "Record model comparison" "Ledger unchanged." data/model-comparison.json
+      - name: Alert new picks
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTS_FILE: ${{ runner.temp }}/new-picks.json
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -s "$ALERTS_FILE" ]] || exit 0
+          jq -c '.[]' "$ALERTS_FILE" | while read -r alert; do
+            gh api "repos/${{ github.repository }}/issues" \
+              -f title="$(jq -r .title <<<"$alert")" \
+              -f body="$(jq -r .body <<<"$alert")"$'\n\n'"@${OWNER}" >/dev/null
+          done
 
-  # The Cloudflare scheduler dispatches this same workflow at :07 and :37.
-  # The cron above is the fallback. Odds history is committed to odds-history, not main.
+  # The Cloudflare scheduler dispatches this workflow every 10 minutes; the cron above is the fallback.
+  # The NBA price history stays at every 30 minutes (cron and manual runs) to keep Actions minutes flat.
+  # Odds history is committed to odds-history, not main.
   odds-history:
+    if: github.event_name == 'schedule' || github.event.inputs.run_kind != 'scheduled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

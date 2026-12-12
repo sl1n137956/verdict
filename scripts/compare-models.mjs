@@ -60,6 +60,22 @@ async function compare(payload, now) {
   return {sport:board.sport,quoted:games.length,picks};
 }
 
+const pct = value => Number.isFinite(value) ? (value * 100).toFixed(1) + '%' : '—';
+export function alertFor(pick) {
+  const team = pick.side === 'home' ? pick.home : pick.side === 'away' ? pick.away : pick.side === 'over' ? 'Over' : 'Under';
+  const market = !pick.mk || pick.mk === 'ml' ? 'moneyline' : `${pick.mk} ${pick.point > 0 && pick.mk === 'spread' ? '+' : ''}${pick.point}`;
+  const odds = pick.odds > 0 ? `+${pick.odds}` : String(pick.odds);
+  const start = new Date(pick.startsAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const edge = Number.isFinite(pick.fair) ? pick.fair - impliedProbability(pick.odds) : null;
+  return {
+    title: `Pick: ${team} ${market} ${odds} at ${pick.book || 'your book'}`,
+    body: [`${pick.away} at ${pick.home} · ${pick.sport.toUpperCase()} · starts ${start} ET`,
+      `Price: ${odds} at ${pick.book || 'your book'} · fair chance ${pct(pick.fair)} · edge ${pct(edge)}`,
+      `Why: ${pick.reason || 'Qualified'}`,
+      'Bet only if the price is still this or better. One unit.'].join('\n\n'),
+  };
+}
+
 export async function finish(rows, loadResults = loadModelScoreboardResults, clock = () => new Date()) {
   const pending = rows.filter(row => row && !row.result && row.sport);
   const sportsToGrade = [...new Set(pending.map(row => row.sport))];
@@ -105,7 +121,7 @@ function snapshotIsStale(generatedAt, mode, live, clock) {
   return '';
 }
 
-async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output }) {
+async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output, newBets = [] }) {
   const live = mode === 'forward' && !inputs.length;
   const payloads = [];
   if (!live) {
@@ -165,6 +181,7 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
         wagered.add(game);
         return true;
       });
+      if (mode === 'forward') newBets.push(...comparison.picks.filter(pick => pick.model === 'Current Verdict' && pick.decision === 'Bet'));
       if (!previous.length || comparison.picks.length) {
         ledger.runs.push({ key, mode, time: payload.generated_at, ...comparison });
       }
@@ -182,6 +199,7 @@ async function captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output
 
 export async function runComparison({
   mode, output, inputs = [], fetchImpl = modelFetch, loadResults = loadModelScoreboardResults, clock = () => new Date(),
+  alertsFile = process.env.ALERTS_FILE,
 } = {}) {
   if (!['backtest', 'forward', 'settle'].includes(mode) || !output) {
     throw new Error('Usage: node scripts/compare-models.mjs backtest|forward|settle ledger.json [odds snapshots]');
@@ -191,7 +209,10 @@ export async function runComparison({
   const previousFetch = globalThis.fetch;
   globalThis.fetch = modelFetch;
   try {
-    if (mode !== 'settle') await captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output });
+    const newBets = [];
+    if (mode !== 'settle') await captureSnapshots(ledger, { mode, inputs, fetchImpl, clock, output, newBets });
+    // The workflow turns each new Bet into a GitHub issue, which the GitHub app sends as a push notification.
+    if (alertsFile) await writeFile(alertsFile, JSON.stringify(newBets.map(alertFor)) + '\n');
     const picks = ledger.runs.flatMap(run => run.picks);
     const pendingForward = ledger.runs.filter(run => run.mode === 'forward')
       .flatMap(run => run.picks.filter(pick => pick.decision === 'Bet' && !pick.result));

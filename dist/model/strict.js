@@ -21,7 +21,7 @@ export function strictGates(p, settings = SUPER_PICKY, learn = {}) {
   const off = learn.autoOff || {};
   if (off[`${p.sport}|${p.mk}`]) fails.push('learner turned off');
   if (settings.sExclude.includes(p.sport) || settings.sExclude.includes(p.league)) fails.push('excluded sport');
-  if (p.price < settings.sFavMin || p.price > settings.sDogMax) fails.push('price');
+  if (!Number.isFinite(p.price) || p.price < settings.sFavMin || p.price > settings.sDogMax) fails.push('price');
   if ((p.mk === 'spread' || p.mk === 'total') && p.price < -130) fails.push('juice');
   // The edge is the sharp no-vig line beating the best US sportsbook price (applySharpGate). These checks only screen out bad spots.
   const est = estimate(p, { cal: learn.cal });
