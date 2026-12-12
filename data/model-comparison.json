@@ -16789,12 +16789,65 @@
           "ms": ""
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T07:07:46.052Z",
+      "sport": "nba",
+      "quoted": 8,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 217.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-13T00:00:00.000Z",
+          "gameId": "nba:charlottehornets-washingtonwizards:2026-12-13",
+          "recordedAt": "2026-12-12T07:07:46.052Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "efd67fe58b0bec83187c9af9e1904b849fda9e25",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4956,
+          "stars": 3,
+          "ms": "",
+          "book": "Hard Rock",
+          "fair": 0.49560960618167443
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 217.5,
+          "odds": -109,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-13T00:00:00.000Z",
+          "gameId": "nba:charlottehornets-washingtonwizards:2026-12-13",
+          "recordedAt": "2026-12-12T07:07:46.052Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "efd67fe58b0bec83187c9af9e1904b849fda9e25",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5044,
+          "stars": 3,
+          "ms": "",
+          "book": "Caesars",
+          "fair": 0.5043903938183255
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T06:37:48.668Z",
-  "lastGradingAt": "2026-12-12T06:37:48.675Z",
+  "lastCaptureAt": "2026-12-12T07:07:47.668Z",
+  "lastGradingAt": "2026-12-12T07:07:47.676Z",
   "lastGradingRun": {
-    "at": "2026-12-12T06:37:48.675Z",
+    "at": "2026-12-12T07:07:47.676Z",
     "successful": true,
     "settled": 0
   }
