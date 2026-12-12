@@ -15559,8 +15559,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -117,
-          "closingFair": 0.5197510822510822,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingFair": 0.5242310245629564,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "home",
@@ -15597,8 +15597,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": 107,
-          "closingFair": 0.48024891774891776,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingFair": 0.47576897543704366,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "away",
@@ -15619,9 +15619,9 @@
           "probability": 0.4792,
           "stars": 3,
           "ms": "",
-          "closingOdds": -105,
-          "closingFair": 0.4931277775232511,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingOdds": -106,
+          "closingFair": 0.4977100984657659,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "home",
@@ -15640,8 +15640,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -104,
-          "closingFair": 0.506872222476749,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingFair": 0.5022899015342339,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "away",
@@ -15680,9 +15680,9 @@
           "probability": 0.4274,
           "stars": 3,
           "ms": "",
-          "closingOdds": 118,
-          "closingFair": 0.45864012175558383,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingOdds": 116,
+          "closingFair": 0.4670505438259757,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "home",
@@ -15718,9 +15718,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": -129,
-          "closingFair": 0.5413598782444161,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingOdds": -126,
+          "closingFair": 0.5329494561740244,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "away",
@@ -17252,8 +17252,8 @@
           "book": "theScore Bet",
           "fair": 0.5022899015342339,
           "closingOdds": 100,
-          "closingFair": 0.49541956760718214,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingFair": 0.49431456381333577,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "under",
@@ -17277,8 +17277,8 @@
           "book": "BetMGM",
           "fair": 0.4977100984657659,
           "closingOdds": -110,
-          "closingFair": 0.504580432392818,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingFair": 0.5056854361866643,
+          "closingAt": "2026-12-12T23:10:35.805Z"
         }
       ]
     },
@@ -17365,7 +17365,7 @@
           "fair": 0.49994940210611305,
           "closingOdds": -104,
           "closingFair": 0.5,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "under",
@@ -17390,7 +17390,7 @@
           "fair": 0.500050597893887,
           "closingOdds": -106,
           "closingFair": 0.5,
-          "closingAt": "2026-12-12T23:00:14.060Z"
+          "closingAt": "2026-12-12T23:10:35.805Z"
         },
         {
           "side": "away",
@@ -17852,12 +17852,65 @@
           "closingAt": "2026-12-12T21:50:35.956Z"
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T23:10:35.805Z",
+      "sport": "nba",
+      "quoted": 7,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 1.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T23:10:35.805Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4887,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4886781120136995
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -1.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T23:10:35.805Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5113,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5113218879863005
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T23:00:38.511Z",
-  "lastGradingAt": "2026-12-12T23:00:38.927Z",
+  "lastCaptureAt": "2026-12-12T23:10:37.037Z",
+  "lastGradingAt": "2026-12-12T23:10:37.140Z",
   "lastGradingRun": {
-    "at": "2026-12-12T23:00:38.927Z",
+    "at": "2026-12-12T23:10:37.140Z",
     "successful": true,
     "settled": 0
   }
