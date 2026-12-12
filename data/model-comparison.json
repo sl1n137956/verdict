@@ -15484,7 +15484,7 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": 291,
           "closingFair": 0.2571534287123828,
-          "closingAt": "2026-12-12T20:40:34.395Z"
+          "closingAt": "2026-12-12T20:50:39.250Z"
         },
         {
           "side": "home",
@@ -15522,7 +15522,7 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": -318,
           "closingFair": 0.7428465712876171,
-          "closingAt": "2026-12-12T20:40:34.395Z"
+          "closingAt": "2026-12-12T20:50:39.250Z"
         },
         {
           "side": "away",
@@ -17175,8 +17175,8 @@
           "book": "Fanatics",
           "fair": 0.5092984332140034,
           "closingOdds": -117,
-          "closingFair": 0.5133965660689238,
-          "closingAt": "2026-12-12T20:40:34.395Z"
+          "closingFair": 0.5150693206301404,
+          "closingAt": "2026-12-12T20:50:39.250Z"
         },
         {
           "side": "home",
@@ -17199,9 +17199,9 @@
           "ms": "",
           "book": "FanDuel",
           "fair": 0.49070156678599663,
-          "closingOdds": 104,
-          "closingFair": 0.4866034339310762,
-          "closingAt": "2026-12-12T20:40:34.395Z"
+          "closingOdds": 107,
+          "closingFair": 0.48493067936985956,
+          "closingAt": "2026-12-12T20:50:39.250Z"
         }
       ]
     },
@@ -17726,7 +17726,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49294494975017367
+          "fair": 0.49294494975017367,
+          "closingOdds": 100,
+          "closingFair": 0.4940968934747049,
+          "closingAt": "2026-12-12T20:50:39.250Z"
         },
         {
           "side": "under",
@@ -17748,15 +17751,18 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5070550502498262
+          "fair": 0.5070550502498262,
+          "closingOdds": -112,
+          "closingFair": 0.5059031065252951,
+          "closingAt": "2026-12-12T20:50:39.250Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T20:40:35.683Z",
-  "lastGradingAt": "2026-12-12T20:40:35.904Z",
+  "lastCaptureAt": "2026-12-12T20:50:40.409Z",
+  "lastGradingAt": "2026-12-12T20:50:40.569Z",
   "lastGradingRun": {
-    "at": "2026-12-12T20:40:35.904Z",
+    "at": "2026-12-12T20:50:40.569Z",
     "successful": true,
     "settled": 0
   }
