@@ -125,7 +125,7 @@ test('the forward ledger bets the best US-book price and saves the fair chance n
     assert.equal(away.odds, 150);
     assert.equal(away.book, 'FanDuel');
     assert.ok(away.closingFair > 0.43 && away.closingFair < 0.45, String(away.closingFair));
-    assert.equal(file.runs[0].picks.find(pick => pick.model === 'Earlier Elo')?.odds ?? 140, 140);
+    assert.equal(file.runs.flatMap(r => r.picks).some(pick => pick.model === 'Earlier Elo' && pick.recordedAt >= '2026-12-02T15:00'), false);
   } finally {
     globalThis.fetch = realFetch;
   }

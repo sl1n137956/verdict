@@ -6,7 +6,7 @@ import { buildFactors, sportOf, SPORT, injBurden } from './factors.js';
 import { judgeSide, chooseSide, factorScore } from './verdict.js';
 import { featVals, estimate } from './estimate.js';
 import { evaluateAll, SUPER_PICKY } from './strict.js';
-import { applyPriceFloor, applySharpGate, v212ApplyBoard, sportHasPredictor } from './gates.js';
+import { applyPriceFloor, applySharpGate, v212ApplyBoard, applyDailyPicks, sportHasPredictor } from './gates.js';
 import { applySegmentMove } from './learn.js';
 import { gameStrength, starsFromEdge, gamePlayable, playableText } from './strength.js';
 import { preFeatures, marketFeatures, v213EvalGameSpecialist, v213CoordinateGame, v214Merge, teamAbbr, matchupStrength } from './specialists.js';
@@ -265,6 +265,7 @@ export function evaluateSlate(games, ctx = {}) {
     }
     return play;
   });
+  plays = applyDailyPicks(plays, ctx.now);
   return plays.map(finish);
 }
 
