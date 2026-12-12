@@ -15557,7 +15557,10 @@
           "model": "Current Verdict",
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": -115,
+          "closingFair": 0.5197510822510822,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "home",
@@ -15592,7 +15595,10 @@
           "model": "Current Verdict",
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": 104,
+          "closingFair": 0.48024891774891776,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "away",
@@ -15612,7 +15618,10 @@
           "reason": "No edge",
           "probability": 0.4792,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -102,
+          "closingFair": 0.4931277775232511,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "home",
@@ -15629,7 +15638,10 @@
           "model": "Current Verdict",
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "closingOdds": -108,
+          "closingFair": 0.506872222476749,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "away",
@@ -17338,7 +17350,10 @@
           "stars": 3,
           "ms": "",
           "book": "Caesars",
-          "fair": 0.49994940210611305
+          "fair": 0.49994940210611305,
+          "closingOdds": -110,
+          "closingFair": 0.5045156920298035,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "under",
@@ -17360,7 +17375,10 @@
           "stars": 3,
           "ms": "",
           "book": "Hard Rock",
-          "fair": 0.500050597893887
+          "fair": 0.500050597893887,
+          "closingOdds": -110,
+          "closingFair": 0.4954843079701965,
+          "closingAt": "2026-12-12T22:30:34.548Z"
         },
         {
           "side": "away",
@@ -17818,10 +17836,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T22:20:33.891Z",
-  "lastGradingAt": "2026-12-12T22:20:34.210Z",
+  "lastCaptureAt": "2026-12-12T22:30:36.303Z",
+  "lastGradingAt": "2026-12-12T22:30:36.439Z",
   "lastGradingRun": {
-    "at": "2026-12-12T22:20:34.210Z",
+    "at": "2026-12-12T22:30:36.439Z",
     "successful": true,
     "settled": 0
   }
