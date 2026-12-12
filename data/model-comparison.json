@@ -17682,10 +17682,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T18:40:37.255Z",
-  "lastGradingAt": "2026-12-12T18:40:37.458Z",
+  "lastCaptureAt": "2026-12-12T18:50:37.256Z",
+  "lastGradingAt": "2026-12-12T18:50:37.404Z",
   "lastGradingRun": {
-    "at": "2026-12-12T18:40:37.458Z",
+    "at": "2026-12-12T18:50:37.404Z",
     "successful": true,
     "settled": 0
   }
