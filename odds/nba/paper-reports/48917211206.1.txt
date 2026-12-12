@@ -1,0 +1,148 @@
+NBA phase 8 paper report
+
+This is a paper report. It does not place a bet, recommend a live bet, or promise a profit.
+Snapshot 48917211206.1 captured 2026-12-12T02:07:45Z.
+The decision snapshot is this run_id. A newer snapshot is not a substitute. Forecasts join only on that exact run_id. A row with no run_id is ungradable and is not backfilled. A quote inside 60 minutes of tip is ineligible.
+live_recommendation: false. places_bet: false. sizing active: false. auto_promote: false.
+Suggested stake is 1 paper unit. The sizing shadow is inactive and is not the stake.
+Paper rule nba_moneyline_paper_v4. Buffer 0.02. Cutoff 60 minutes.
+
+Candidates: 0.
+
+Zero candidates. Each side and venue lists every reason. A side can be in more than one category.
+  insufficient calibration (band below 30 verified games): 54
+  missing venue data (fee, size/depth, settlement, run_id): 54
+  failed the edge check (low end does not clear the fee-adjusted break-even by 2 percentage points): 0
+
+  San Antonio Spurs moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient
+  Boston Celtics moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient
+  San Antonio Spurs moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient
+  Boston Celtics moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient
+  San Antonio Spurs moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient
+  Boston Celtics moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient
+  Milwaukee Bucks moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Milwaukee Bucks moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Milwaukee Bucks moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Memphis Grizzlies moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth
+  Charlotte Hornets moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Washington Wizards moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Charlotte Hornets moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Washington Wizards moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Charlotte Hornets moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth
+  Washington Wizards moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Orlando Magic moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Philadelphia 76ers moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Orlando Magic moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Philadelphia 76ers moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Orlando Magic moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Philadelphia 76ers moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Golden State Warriors moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Cleveland Cavaliers moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Golden State Warriors moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Cleveland Cavaliers moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Golden State Warriors moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Cleveland Cavaliers moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth
+  New York Knicks moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Miami Heat moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  New York Knicks moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Miami Heat moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  New York Knicks moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Miami Heat moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth
+  Minnesota Timberwolves moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Phoenix Suns moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Minnesota Timberwolves moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Phoenix Suns moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Minnesota Timberwolves moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Phoenix Suns moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Denver Nuggets moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Utah Jazz moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Denver Nuggets moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Utah Jazz moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Denver Nuggets moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Utah Jazz moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Atlanta Hawks moneyline | DraftKings | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Portland Trail Blazers moneyline | DraftKings | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement
+  Atlanta Hawks moneyline | Kalshi | away | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Portland Trail Blazers moneyline | Kalshi | home | insufficient_calibration, missing_venue_data | model_range_insufficient; unknown_or_mismatched_settlement
+  Atlanta Hawks moneyline | Polymarket US | away | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+  Portland Trail Blazers moneyline | Polymarket US | home | insufficient_calibration, missing_venue_data | model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement
+
+Feature build: 2026-12-11T04:39:29Z commit 4e7f884e849ab45d55ae2cca6025b246cdf0ff87 (committed 2026-12-11T04:39:40Z). Source: data/nba/build_report.txt. Age at this snapshot: 21.4711 hours. Stale: no. Stale after 30 hours.
+
+Ranked paper candidates
+bet | platform | model probability range | market probability | edge | suggested stake | confidence | main reasons
+(none)
+
+Not ranked. These rows are not candidates.
+bet | platform | model probability range | market probability | edge | suggested stake | confidence | main reasons
+San Antonio Spurs moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Boston Celtics moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+San Antonio Spurs moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Boston Celtics moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+San Antonio Spurs moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Boston Celtics moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: inside_decision_cutoff; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient; lock locked
+Milwaukee Bucks moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Milwaukee Bucks moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Milwaukee Bucks moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Memphis Grizzlies moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth; lock provisional
+Charlotte Hornets moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Washington Wizards moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Charlotte Hornets moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Washington Wizards moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Charlotte Hornets moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth; lock provisional
+Washington Wizards moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Orlando Magic moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Philadelphia 76ers moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Orlando Magic moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Philadelphia 76ers moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Orlando Magic moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Philadelphia 76ers moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Golden State Warriors moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Cleveland Cavaliers moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Golden State Warriors moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Cleveland Cavaliers moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Golden State Warriors moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Cleveland Cavaliers moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth; lock provisional
+New York Knicks moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Miami Heat moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+New York Knicks moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Miami Heat moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+New York Knicks moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Miami Heat moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; missing_or_insufficient_depth; lock provisional
+Minnesota Timberwolves moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Phoenix Suns moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Minnesota Timberwolves moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Phoenix Suns moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Minnesota Timberwolves moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Phoenix Suns moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Denver Nuggets moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Utah Jazz moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Denver Nuggets moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Utah Jazz moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Denver Nuggets moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Utah Jazz moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Atlanta Hawks moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Portland Trail Blazers moneyline | DraftKings |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_insufficient_depth; unknown_or_mismatched_settlement; lock provisional
+Atlanta Hawks moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Portland Trail Blazers moneyline | Kalshi |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; unknown_or_mismatched_settlement; lock provisional
+Atlanta Hawks moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+Portland Trail Blazers moneyline | Polymarket US |  |  |  |  | insufficient | insufficient_calibration, missing_venue_data: model_range_insufficient; missing_or_unknown_fees; unknown_or_mismatched_settlement; lock provisional
+
+ROI (net_profit_usd / cash_risked_usd): None. Net profit usd 0. Cash risked usd 0. Settled picks 0.
+  DraftKings: roi None, net profit usd 0, cash risked usd 0, picks 0.
+  Kalshi: roi None, net profit usd 0, cash risked usd 0, picks 0.
+  Polymarket US: roi None, net profit usd 0, cash risked usd 0, picks 0.
+CLV vs last DraftKings two-sided no-vig quote from 30 minutes before tip up to but not including tip, on the same overtime treatment: mean None. Picks with a close 0 of 0.
+  DraftKings: picks 0, with a close 0.
+  Kalshi: picks 0, with a close 0.
+  Polymarket US: picks 0, with a close 0.
+Calibration, including passes: games 15, Brier 0.2892831938642069, log loss 0.8056737054958949.
+
+Venue gaps for this snapshot. Missing fields are counted and not filled in.
+  DraftKings: rows 18, sides 18, missing size or depth 18, insufficient size or depth 0, missing settlement or postponement 18, missing fee tier n/a, blocked grading 18.
+  Kalshi: rows 18, sides 18, missing size or depth 0, insufficient size or depth 3, missing settlement or postponement 18, missing fee tier n/a, blocked grading 18.
+  Polymarket US: rows 18, sides 18, missing size or depth 0, insufficient size or depth 4, missing settlement or postponement 18, missing fee tier 18, blocked grading 18.
