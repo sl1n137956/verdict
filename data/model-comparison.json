@@ -17080,12 +17080,65 @@
           "fair": 0.4903184165232359
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T12:07:44.053Z",
+      "sport": "nba",
+      "quoted": 8,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -111,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T12:07:44.053Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "5eb7364097c6fb89a982b55c99a2181d3481a16b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "bet365",
+          "fair": 0.5
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T12:07:44.053Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "5eb7364097c6fb89a982b55c99a2181d3481a16b",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Caesars",
+          "fair": 0.5
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T11:37:50.596Z",
-  "lastGradingAt": "2026-12-12T11:37:50.602Z",
+  "lastCaptureAt": "2026-12-12T12:07:49.017Z",
+  "lastGradingAt": "2026-12-12T12:07:49.025Z",
   "lastGradingRun": {
-    "at": "2026-12-12T11:37:50.602Z",
+    "at": "2026-12-12T12:07:49.025Z",
     "successful": true,
     "settled": 0
   }
