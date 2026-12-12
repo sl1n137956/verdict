@@ -15482,9 +15482,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": 291,
-          "closingFair": 0.2565078118288148,
-          "closingAt": "2026-12-12T21:09:48.331Z"
+          "closingOdds": 276,
+          "closingFair": 0.2682605421686747,
+          "closingAt": "2026-12-12T21:20:42.666Z"
         },
         {
           "side": "home",
@@ -15520,9 +15520,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": -318,
-          "closingFair": 0.7434921881711852,
-          "closingAt": "2026-12-12T21:09:48.331Z"
+          "closingOdds": -301,
+          "closingFair": 0.7317394578313252,
+          "closingAt": "2026-12-12T21:20:42.666Z"
         },
         {
           "side": "away",
@@ -17727,9 +17727,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.49294494975017367,
-          "closingOdds": 100,
-          "closingFair": 0.4939587966809898,
-          "closingAt": "2026-12-12T21:09:48.331Z"
+          "closingOdds": -102,
+          "closingFair": 0.49480640510949764,
+          "closingAt": "2026-12-12T21:20:42.666Z"
         },
         {
           "side": "under",
@@ -17752,17 +17752,17 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5070550502498262,
-          "closingOdds": -110,
-          "closingFair": 0.5060412033190103,
-          "closingAt": "2026-12-12T21:09:48.331Z"
+          "closingOdds": -108,
+          "closingFair": 0.5051935948905024,
+          "closingAt": "2026-12-12T21:20:42.666Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T21:10:36.959Z",
-  "lastGradingAt": "2026-12-12T21:10:37.096Z",
+  "lastCaptureAt": "2026-12-12T21:20:43.895Z",
+  "lastGradingAt": "2026-12-12T21:20:44.230Z",
   "lastGradingRun": {
-    "at": "2026-12-12T21:10:37.096Z",
+    "at": "2026-12-12T21:20:44.230Z",
     "successful": true,
     "settled": 0
   }
