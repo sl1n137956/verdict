@@ -15163,8 +15163,8 @@
           "decision": "Pass",
           "reason": "",
           "probability": 0.46994589922809993,
-          "closingOdds": -130,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingOdds": -142,
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "away",
@@ -15185,8 +15185,8 @@
           "probability": 0.5427,
           "stars": 3,
           "ms": "",
-          "closingOdds": -130,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingOdds": -142,
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "home",
@@ -15205,8 +15205,8 @@
           "decision": "Bet",
           "reason": "",
           "probability": 0.5300541007719001,
-          "closingOdds": 110,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingOdds": 120,
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "home",
@@ -15227,8 +15227,8 @@
           "probability": 0.4573,
           "stars": 3,
           "ms": "",
-          "closingOdds": 110,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingOdds": 120,
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "away",
@@ -15347,7 +15347,7 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -105,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "home",
@@ -15368,8 +15368,8 @@
           "probability": 0.509,
           "stars": 3,
           "ms": "",
-          "closingOdds": -116,
-          "closingAt": "2026-12-11T23:37:22.320Z"
+          "closingOdds": -115,
+          "closingAt": "2026-12-12T00:07:43.731Z"
         },
         {
           "side": "over",
@@ -15418,10 +15418,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-11T23:37:48.424Z",
-  "lastGradingAt": "2026-12-11T23:37:48.430Z",
+  "lastCaptureAt": "2026-12-12T00:07:45.183Z",
+  "lastGradingAt": "2026-12-12T00:07:45.186Z",
   "lastGradingRun": {
-    "at": "2026-12-11T23:37:48.430Z",
+    "at": "2026-12-12T00:07:45.186Z",
     "successful": true,
     "settled": 0
   }
