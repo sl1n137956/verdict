@@ -29,6 +29,7 @@ export function renderLearningPanels(learning = {}) {
       <dl>
         <div><dt>This app</dt><dd>${record(track)} · ${units(track.u)}</dd></div>
         <div><dt>Proof</dt><dd>${escape(proof)}</dd></div>
+        ${track.clvN ? `<div><dt>Beat the close</dt><dd>${track.clv > 0 ? '+' : track.clv < 0 ? '−' : ''}${Math.abs(track.clv * 100).toFixed(1)}% · ${track.clvN} pick${track.clvN === 1 ? '' : 's'}</dd></div>` : ''}
         ${track.prior ? `<div><dt>v226 snapshot</dt><dd>${escape(track.prior)}</dd></div>` : ''}
       </dl>
     </article>`;
@@ -38,16 +39,15 @@ export function renderLearningPanels(learning = {}) {
   const band = learning.band || {};
   const main = learning.main || {};
   return `<section class="panel model-panel learn-panel">
-      <h2>Auto-learner</h2>
-      <p>Every evaluated side is tracked here. Main Game Picks use the best price at a major US sportsbook against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. Coordinator and totals stay suspended until the 300-bet checklist is cleared by hand.</p>
+      <h2>Auto-learner · paused</h2>
+      <p>Every evaluated side is tracked here. Main Game Picks use the best price at a major US sportsbook against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. The auto-learner is paused until there are a few hundred graded bets. The specialist models are off: they were trained on old seasons and never beat the fair line. &ldquo;Beat the close&rdquo; compares the price a pick was recorded at with the fair chance 30 minutes before the start. Above 0 over about 100 picks means the prices are good.</p>
       <dl>
         <div><dt>Main picks</dt><dd>${main.w || 0}–${main.l || 0} · ${units(main.u)}</dd></div>
         <div><dt>Props shadow</dt><dd>${learning.shadow?.w || 0}–${learning.shadow?.l || 0} · ${units(learning.shadow?.u)}</dd></div>
         <div><dt>Price band</dt><dd>${Math.max(band.lo ?? -150, -150)} to ${band.hi == null ? 'no long-shot cap' : '+' + band.hi}</dd></div>
         <div><dt>Props</dt><dd>${learning.propsPaused ? 'Paused · shadow' : 'Live'}</dd></div>
-        <div><dt>Models</dt><dd>${learning.artifacts === true ? 'Specialist weights loaded' : learning.artifacts === 'missing' ? 'Specialist file missing' : 'Specialist weights not loaded yet'}</dd></div>
+        <div><dt>Specialists</dt><dd>Off</dd></div>
       </dl>
-      <div class="learn-actions"><button type="button" class="button compact" data-action="learn-rollback">Roll back last learner change</button></div>
     </section>
     <section class="panel model-panel"><h2>Tracks</h2>
       <div class="learn-tracks">${cards}</div>
@@ -59,6 +59,6 @@ export function renderLearningPanels(learning = {}) {
       </div>
     </section>
     <section class="panel model-panel"><h2>Learner changes</h2>
-      ${changes ? `<ul class="learn-log">${changes}</ul>` : '<p>No parameter has moved yet. The games learner, segment guards, and prop retune each wait for their minimum sample.</p>'}
+      ${changes ? `<ul class="learn-log">${changes}</ul>` : '<p>The learner is paused, so no parameter moves.</p>'}
     </section>`;
 }

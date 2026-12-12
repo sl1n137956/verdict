@@ -1,6 +1,6 @@
 /** Auto-learner decisions: games ridge gate, v131 tuner, segments, band, props, tracks. */
 
-import { units, priceBand, juiceDistance, HARD_FLOOR } from './odds.js';
+import { units, priceBand, juiceDistance, HARD_FLOOR, imp } from './odds.js';
 import { CAL, LEARN_SIGN } from './estimate.js';
 import { anomalyCheck, THRESHOLD_STEPS } from './props.js';
 import { BAND_LO, BAND_HI } from './gates.js';
@@ -264,11 +264,26 @@ export function mainRows(rows) {
   });
 }
 
+export function betKey(row) {
+  const point = row.mk === 'spread' || row.mk === 'sp' || row.mk === 'total' ? `|${row.pt ?? row.point ?? ''}` : '';
+  return row.b === 'props' ? `p|${row.ev}|${row.pid}|${row.k}|${row.sd}|${row.pt}` : `g|${row.ev}|${row.mk}|${row.sd || row.side}${point}`;
+}
+
+/** Closing line value: the fair chance near the start minus the chance the recorded price paid for. Positive is good. */
+export function clvOf(row) {
+  const cost = imp(row?.pr);
+  return row?.lnv != null && cost != null ? row.lnv - cost : null;
+}
+
+export function clvSummary(rows) {
+  const list = rows.map(clvOf).filter(Number.isFinite);
+  return { clvN: list.length, clv: list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null };
+}
+
 export function onePerBet(rows) {
   const map = new Map();
   for (const row of rows) {
-    const point = row.mk === 'spread' || row.mk === 'sp' || row.mk === 'total' ? `|${row.pt ?? row.point ?? ''}` : '';
-    const key = row.b === 'props' ? `p|${row.ev}|${row.pid}|${row.k}|${row.sd}|${row.pt}` : `g|${row.ev}|${row.mk}|${row.sd || row.side}${point}`;
+    const key = betKey(row);
     const prev = map.get(key);
     if (!prev) map.set(key, row);
     else if (row.v === 'good' && prev.v !== 'good') map.set(key, row);
