@@ -13,9 +13,6 @@ export const CAL = {
   rest: { coef: 0 },
   totMove: { coef: -0.011 },
   inj: { coef: 0 },
-  strictBonus: 0.032,
-  strictObs: 0.161,
-  strictN: 92,
 };
 
 export const LEARN_SIGN = {
@@ -76,7 +73,7 @@ export function marginToDp(p0, dm, lg) {
   return Phi(PhiInv(p) + dm / sigma) - p;
 }
 
-export function estimate(play, { noBonus = false, cal = CAL } = {}) {
+export function estimate(play, { cal = CAL } = {}) {
   let pr = play.nv;
   if (!(pr > 0.01 && pr < 0.99)) pr = clamp(play.nv ?? 0.5, 0.01, 0.99);
   else pr = clamp(pr, 0.01, 0.99);
@@ -97,7 +94,6 @@ export function estimate(play, { noBonus = false, cal = CAL } = {}) {
     pr = inv(logit(clamp(pr, 0.01, 0.99)) + cal.inj.coef * play.injLogit);
     pr = clamp(pr, 0.01, 0.99);
   }
-  if (!noBonus && play.mk === 'ml' && play.strictClean) pr = clamp(pr + (cal.strictBonus || 0), 0.01, 0.99);
   const cost = play.cost;
   const decimal = play.decimal;
   const ev = decimal ? pr * (decimal - 1) - (1 - pr) : null;

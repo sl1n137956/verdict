@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { imp, noVig, probToAm, playable, units, isPredictionBook } from '../dist/model/odds.js';
 import { analyzeMarket } from '../dist/model/fair.js';
 import { applyPriceFloor, applySharpGate, v212ApplyBoard, v212EvalModelPlay } from '../dist/model/gates.js';
-import { onePickPerGame } from '../dist/model/strict.js';
+import { onePickPerGame, evaluateAll } from '../dist/model/strict.js';
 import { v213CoordinateGame } from '../dist/model/specialists.js';
 import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.js';
 import { applyLock, boardPickAtLock, cooled, podUpdate } from '../dist/model/locks.js';
 import { segmentDecision, propsRetune, v131Step, trackShouldSuspend, mainRows, onePerBet } from '../dist/model/learn.js';
-import { quotesFromGame } from '../dist/model/pipeline.js';
+import { quotesFromGame, bestBetPrice } from '../dist/model/pipeline.js';
 import { starsFromEdge } from '../dist/model/strength.js';
 import { chooseResearchCard, createModelLearning } from '../dist/model/store.js';
 
@@ -291,4 +291,31 @@ test('a slate with no strict bet still returns a research card and does not rewr
   }
   const verdicts = snap.evaluations.map(play => [play.id, play.verdict]);
   assert.deepEqual(model.snapshot().evaluations.map(play => [play.id, play.verdict]), verdicts);
+});
+
+test('strict mode bets a clean underdog with no predictor agreement, and blocks steam and missing injuries', () => {
+  const base = {
+    id: 'g|ml|away', ev: 'g', sport: 'nba', league: 'nba', mk: 'ml', side: 'away', price: 130, nv: 0.47,
+    cost: imp(130), decimal: 2.3, hasPredictor: true, pred: 0.4, predWinner: 'home', posNoPrice: 0, conf: 10, live: true, X: {},
+  };
+  const [clean] = evaluateAll([base]);
+  assert.equal(clean.verdict, 'good');
+  assert.equal(clean.est, 0.47);
+  assert.deepEqual(evaluateAll([{ ...base, adverse: true }])[0].fails, ['steam']);
+  assert.equal(evaluateAll([{ ...base, injuryMissing: true }])[0].fails.includes('injury report'), true);
+  assert.equal(applySharpGate([clean])[0].ms, 'sharp');
+});
+
+test('a pick takes the best price among major US books, DraftKings on a tie, never an offshore book', () => {
+  const quotes = { ml: { home: [
+    { bk: 'draftkings', book: 'DraftKings', price: 120 },
+    { bk: 'fanduel', book: 'FanDuel', price: 125 },
+    { bk: 'bovada', book: 'Bovada', price: 140 },
+  ], away: [
+    { bk: 'fanduel', book: 'FanDuel', price: -110 },
+    { bk: 'draftkings', book: 'DraftKings', price: -110 },
+  ] } };
+  assert.equal(bestBetPrice(quotes, 'ml', 'home').bk, 'fanduel');
+  assert.equal(bestBetPrice(quotes, 'ml', 'away').bk, 'draftkings');
+  assert.equal(bestBetPrice({ ml: { home: [{ bk: 'bovada', price: 140 }] } }, 'ml', 'home'), null);
 });

@@ -69,11 +69,12 @@ export function v212EvalModelPlay(play, band = BAND_DEFAULT) {
   if (strongAg) fails.push('against');
   if (play.price > 0 && (play.price > DOG_MAX || pureScore < 3.5 || posNoPx < 3)) fails.push('dog');
   if (play.mk === 'ml' && play.price > DOG_MAX) fails.push('dog');
-  const E0 = estimate({ ...play, strictClean: false }, { noBonus: true });
+  const E0 = estimate(play);
   const eDelta = E0.final - play.nv;
   let modelP = play.nv;
   if (hasPredMl) modelP = 0.5 * play.nv + 0.5 * play.pred;
-  modelP = clamp(modelP + eDelta + clamp(pureScore * 0.01, -0.04, 0.04), 0.02, 0.98);
+  // pureScore is not added: it re-counts the same factors already in eDelta.
+  modelP = clamp(modelP + eDelta, 0.02, 0.98);
   const modelEdge = modelP - imp(play.price);
   if (!(modelEdge >= MODEL_MIN_EDGE)) fails.push('edge');
   const pinEdge = play.truth !== 'single' ? play.nv - imp(play.price) : null;
@@ -131,7 +132,7 @@ export function v212ApplyBoard(plays, now = Date.now()) {
         row.play.modelP = row.evaled.modelP;
         row.play.modelEdge = row.evaled.modelEdge;
         row.play.pureScore = row.evaled.pureScore;
-        row.play.reason = 'Model price beats DraftKings';
+        row.play.reason = 'Model price beats the best sportsbook price';
         slots -= 1;
       } else {
         row.play.verdict = 'watch';

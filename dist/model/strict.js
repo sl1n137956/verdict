@@ -6,15 +6,8 @@ import { estimate } from './estimate.js';
 export const SUPER_PICKY = {
   strictMode: true,
   sMarkets: ['ml'],
-  sMinWin: 0.50,
-  sModelMin: 0.58,
-  sModelEdge: 0,
   sNoModelSports: true,
   sMaxAdvPct: 1,
-  sMinPos: 2,
-  sMinScore: -99,
-  sMinConf: 80,
-  sMinEV: -99,
   sFavMin: -150,
   sDogMax: 150,
   sExclude: ['ncaab', 'mls', 'epl', 'ucl', 'laliga', 'seriea', 'bund'],
@@ -30,28 +23,15 @@ export function strictGates(p, settings = SUPER_PICKY, learn = {}) {
   if (settings.sExclude.includes(p.sport) || settings.sExclude.includes(p.league)) fails.push('excluded sport');
   if (p.price < settings.sFavMin || p.price > settings.sDogMax) fails.push('price');
   if ((p.mk === 'spread' || p.mk === 'total') && p.price < -130) fails.push('juice');
-  const est = estimate({ ...p, strictClean: false }, { noBonus: true, cal: learn.cal });
-  if (est.final < settings.sMinWin) fails.push('win chance');
-  const predSport = p.hasPredictor;
-  if (settings.sNoModelSports && !predSport) fails.push('no predictor');
-  if (predSport) {
-    if (p.pred == null) fails.push('predictor missing');
-    else {
-      if (p.pred < settings.sModelMin) fails.push('predictor');
-      if (p.mlNv != null && p.pred - p.mlNv < settings.sModelEdge) fails.push('model edge');
-      if (p.predWinner && p.predWinner !== p.side) fails.push('predictor disagrees');
-    }
-  }
+  // The edge is the sharp no-vig line beating the best US sportsbook price (applySharpGate). These checks only screen out bad spots.
+  const est = estimate(p, { cal: learn.cal });
+  if (settings.sNoModelSports && !p.hasPredictor) fails.push('no predictor');
   if ((p.impDelta || 0) * 100 < -settings.sMaxAdvPct || (p.ptAdv || 0) > 0.25 || p.adverse) fails.push('steam');
-  if ((p.posNoPrice ?? 0) < settings.sMinPos) fails.push('factors');
-  if ((p.score || 0) < settings.sMinScore) fails.push('score');
   if (p.strongAgainst) fails.push('factor against');
-  if (p.live !== false && (p.conf || 0) < settings.sMinConf) fails.push('confidence');
   if (p.injuryMissing) fails.push('injury report');
   if (p.keyGtd) fails.push('key player questionable');
   if (p.starterUnconfirmed) fails.push('starter unconfirmed');
   if (p.keyNewlyOut) fails.push('key player ruled out');
-  if ((est.edge ?? 0) * 100 < settings.sMinEV) fails.push('edge');
   p._estNoBonus = est;
   return fails;
 }
@@ -92,8 +72,7 @@ export function evaluateAll(plays, settings = SUPER_PICKY, learn = {}) {
     if (play.base === 'avoid' || play.started) return play;
     const fails = strictGates(play, settings, learn);
     if (!fails.length) {
-      const est = estimate({ ...play, strictClean: true }, { cal: learn.cal });
-      return { ...play, verdict: 'good', reason: 'Passed every strict check', fails, est: est.final, strictClean: true };
+      return { ...play, verdict: 'good', reason: 'Passed every strict check', fails, est: play._estNoBonus.final, strictClean: true };
     }
     if (play.base === 'good' || play.verdict === 'good') {
       return { ...play, verdict: 'watch', reason: `Strict mode: missed ${fails[0]}`, fails, est: play._estNoBonus?.final ?? play.est };

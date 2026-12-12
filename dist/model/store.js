@@ -288,7 +288,7 @@ function toRow(play, now) {
   return {
     b: 'games', s: 'sb', l: play.league, ev: play.ev, t: play.t, at: now,
     v: play.verdict, mk: play.mk, sd: play.side, side: play.side, pt: play.point,
-    pr: play.price, p: play.est != null ? Math.round(play.est * 10000) / 10000 : null,
+    pr: play.price, bk: play.bk || 'draftkings', bn: play.book || 'DraftKings', p: play.est != null ? Math.round(play.est * 10000) / 10000 : null,
     nv: play.nv, mp: play.modelP ?? null, e: play.edgeSharp ?? play.modelEdge ?? play.edge,
     str: play.str, ms: play.ms || (play.verdict === 'good' ? 'sharp' : ''),
     sp: play.sp || '',
@@ -326,9 +326,9 @@ function marketForPlay(game, play) {
   return { market, option: matching(market).find(option => optionMatches(market, option)) };
 }
 
-function postedBest(option, books, odds) {
+function postedBest(option, books, odds, bookId = 'draftkings') {
   const list = Array.isArray(books) ? books : [];
-  const dk = list.find(book => book?.id === 'draftkings' || /draft\s*kings/i.test(book?.name || ''));
+  const dk = list.find(book => book?.id === bookId || (bookId === 'draftkings' && /draft\s*kings/i.test(book?.name || '')));
   const fromOption = dk ? Number(option?.odds?.[dk.id]) : NaN;
   const price = Number.isFinite(Number(odds)) ? Number(odds) : fromOption;
   const decimal = dec(price);
@@ -364,8 +364,9 @@ function quoteForPlay(play, games, books, lean) {
   const game = (games || []).find(item => item && String(item.id) === String(play.gameId));
   const found = marketForPlay(game, play);
   if (!found) return null;
-  const best = postedBest(found.option, books);
-  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal) || !isDraftKingsBook(best.book)
+  const bookId = play.bookId || 'draftkings';
+  const best = postedBest(found.option, books, undefined, bookId);
+  if (!best?.book?.id || !best.book.name || !Number.isFinite(best.decimal) || (bookId === 'draftkings' ? !isDraftKingsBook(best.book) : best.book.id !== bookId)
     || play.odds !== best.odds) return null;
   const edge = edgeOf(play);
   return {
@@ -504,7 +505,7 @@ function toEvaluation(row) {
     home: row.home, away: row.away,
     selection: `${row.sd === 'home' ? row.home : row.sd === 'away' ? row.away : row.sd === 'over' ? 'Over' : row.sd === 'under' ? 'Under' : row.sd} · ${row.mk === 'ml' ? 'moneyline' : row.mk}`,
     startsAt: new Date(row.t || Date.now()).toISOString(),
-    odds: row.lpr ?? row.pr, book: 'DraftKings',
+    odds: row.lpr ?? row.pr, book: row.bn || 'DraftKings', bookId: row.bk || 'draftkings',
     probability: row.p, expectedReturn: row.e, verdict: row.v, reason: row.reason || '',
     recordedAt: new Date(row.at || Date.now()).toISOString(),
     result, mk: row.mk, point: row.pt ?? null, fair: row.nv, edge: row.e, stars: row.stars,

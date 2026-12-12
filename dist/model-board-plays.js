@@ -9,13 +9,14 @@ export function slateDecisions(games, evaluations, boardFor, now = Date.now()) {
   for (const game of games) {
     if (game.inPlay || !(Date.parse(game.startsAt) > now)) continue;
     const board = boardFor(game.sport);
-    const book = board?.books?.find(item => /draft\s*kings/i.test(item.name) || ['dk', 'draftkings'].includes(item.id));
-    if (!book) continue;
-    const age = now - Date.parse(game.bookmakerUpdates?.[book.id] ?? board.fetchedAt);
-    if (!(age >= -60_000 && age <= 300_000)) continue;
     const key = game.sport + '/' + game.id;
     const matched = (byGame.get(key) ?? []).flatMap(play => {
       if (play.result || play.cooled || Date.parse(play.startsAt) !== Date.parse(game.startsAt)) return [];
+      const bookId = play.bookId || 'draftkings';
+      const book = board?.books?.find(item => item.id === bookId || (bookId === 'draftkings' && (/draft\s*kings/i.test(item.name) || item.id === 'dk')));
+      if (!book) return [];
+      const age = now - Date.parse(game.bookmakerUpdates?.[book.id] ?? board.fetchedAt);
+      if (!(age >= -60_000 && age <= 300_000)) return [];
       const type = marketNames[play.mk];
       const market = game.markets.find(item => item.type === type && item.options.some(option =>
         option.id === play.side && Number.isFinite(option.odds?.[book.id]) &&
