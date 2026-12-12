@@ -15558,9 +15558,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": -112,
+          "closingOdds": -115,
           "closingFair": 0.5197510822510822,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "home",
@@ -15596,9 +15596,9 @@
           "modelVersion": "9ba68da4d1c5903cc8b6f71ea746174763020ac6",
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
-          "closingOdds": 102,
+          "closingOdds": 104,
           "closingFair": 0.48024891774891776,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "away",
@@ -15621,7 +15621,7 @@
           "ms": "",
           "closingOdds": -102,
           "closingFair": 0.4931277775232511,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "home",
@@ -15641,7 +15641,7 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": -108,
           "closingFair": 0.506872222476749,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "away",
@@ -17353,7 +17353,7 @@
           "fair": 0.49994940210611305,
           "closingOdds": -104,
           "closingFair": 0.5,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "under",
@@ -17378,7 +17378,7 @@
           "fair": 0.500050597893887,
           "closingOdds": -106,
           "closingFair": 0.5,
-          "closingAt": "2026-12-12T22:40:36.456Z"
+          "closingAt": "2026-12-12T22:50:21.859Z"
         },
         {
           "side": "away",
@@ -17836,10 +17836,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T22:40:38.013Z",
-  "lastGradingAt": "2026-12-12T22:40:38.396Z",
+  "lastCaptureAt": "2026-12-12T22:50:36.357Z",
+  "lastGradingAt": "2026-12-12T22:50:36.561Z",
   "lastGradingRun": {
-    "at": "2026-12-12T22:40:38.396Z",
+    "at": "2026-12-12T22:50:36.561Z",
     "successful": true,
     "settled": 0
   }
