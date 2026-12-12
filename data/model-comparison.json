@@ -17186,12 +17186,65 @@
           "fair": 0.49070156678599663
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T14:37:12.822Z",
+      "sport": "nba",
+      "quoted": 8,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 213.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T14:37:12.822Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "77ca77a1d9be48bd182c53615b056eefb3c6e324",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": "",
+          "book": "theScore Bet",
+          "fair": 0.5022899015342339
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 213.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Philadelphia 76ers",
+          "away": "Orlando Magic",
+          "startsAt": "2026-12-13T00:30:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-13",
+          "recordedAt": "2026-12-12T14:37:12.822Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "77ca77a1d9be48bd182c53615b056eefb3c6e324",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
+          "ms": "",
+          "book": "BetMGM",
+          "fair": 0.4977100984657659
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T14:08:00.257Z",
-  "lastGradingAt": "2026-12-12T14:08:00.262Z",
+  "lastCaptureAt": "2026-12-12T14:37:50.767Z",
+  "lastGradingAt": "2026-12-12T14:37:50.774Z",
   "lastGradingRun": {
-    "at": "2026-12-12T14:08:00.262Z",
+    "at": "2026-12-12T14:37:50.774Z",
     "successful": true,
     "settled": 0
   }
