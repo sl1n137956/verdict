@@ -17627,12 +17627,65 @@
           "fair": 0.5043297540699688
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-12T18:30:33.467Z",
+      "sport": "nba",
+      "quoted": 8,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-13T00:00:00.000Z",
+          "gameId": "nba:charlottehornets-washingtonwizards:2026-12-13",
+          "recordedAt": "2026-12-12T18:30:33.467Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "82c12cf67b24b0ee9131cf8adcfba3a96bf07c69",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Washington Wizards",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-13T00:00:00.000Z",
+          "gameId": "nba:charlottehornets-washingtonwizards:2026-12-13",
+          "recordedAt": "2026-12-12T18:30:33.467Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "82c12cf67b24b0ee9131cf8adcfba3a96bf07c69",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T18:22:53.610Z",
-  "lastGradingAt": "2026-12-12T18:22:53.756Z",
+  "lastCaptureAt": "2026-12-12T18:30:34.811Z",
+  "lastGradingAt": "2026-12-12T18:30:35.266Z",
   "lastGradingRun": {
-    "at": "2026-12-12T18:22:53.756Z",
+    "at": "2026-12-12T18:30:35.266Z",
     "successful": true,
     "settled": 0
   }
