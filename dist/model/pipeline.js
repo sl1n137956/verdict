@@ -1,6 +1,6 @@
 /** Full board pipeline: fair line → factors → gates → model picks → specialists. */
 
-import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR, chooseMainLine, pairBalance } from './odds.js';
+import { imp, dec, priceOk, isPredictionBook, pacificDayKey, HARD_FLOOR, chooseMainLine, pairBalance, BET_BOOKS } from './odds.js';
 import { analyzeMarket } from './fair.js';
 import { buildFactors, sportOf, SPORT, injBurden } from './factors.js';
 import { judgeSide, chooseSide, factorScore } from './verdict.js';
@@ -95,20 +95,21 @@ export function quotesFromGame(game, books = []) {
   return quotes;
 }
 
-function isDraftKings(q) {
-  return /draftkings|^dk$/i.test(String(q.bk || '')) || /draftkings/i.test(String(q.book || ''));
+function betBookRank(q) {
+  const id = String(q.bk || '').toLowerCase();
+  return BET_BOOKS.indexOf(id === 'dk' ? 'draftkings' : id);
 }
 
-function dkPrice(quotes, mk, side, point) {
-  const list = (quotes?.[mk]?.[side] || []).filter(isDraftKings);
-  if (!list.length) return null;
-  if (point == null) return list[0];
-  return list.find(q => q.point == null || +q.point === +point || (mk === 'spread' && side === 'away' && +q.point === -point)) || null;
+/** Best price for this side among the major US sportsbooks. */
+export function bestBetPrice(quotes, mk, side, point) {
+  const list = (quotes?.[mk]?.[side] || []).filter(q => betBookRank(q) >= 0 && (point == null || q.point == null
+    || +q.point === +point || (mk === 'spread' && side === 'away' && +q.point === -point)));
+  return list.sort((a, b) => dec(b.price) - dec(a.price) || betBookRank(a) - betBookRank(b))[0] || null;
 }
 
 function decorate(g, mk, A, sd, base, settings) {
   const sport = sportOf(g.league || g.sport);
-  const dk = dkPrice(g.quotes, mk, sd.side, sd.point ?? A.refPt);
+  const dk = bestBetPrice(g.quotes, mk, sd.side, sd.point ?? A.refPt);
   const price = dk ? +dk.price : null;
   const F = base.F || [];
   const pure = F.filter(row => row.key !== 'price');
@@ -123,6 +124,8 @@ function decorate(g, mk, A, sd, base, settings) {
     mk, side: sd.side,
     t: Date.parse(g.startsAt),
     price,
+    bk: dk ? (dk.bk === 'dk' ? 'draftkings' : dk.bk) : null,
+    book: dk?.book ?? null,
     nv: sd.nv,
     truth: A.truth,
     edge: sd.edge,
@@ -158,7 +161,7 @@ function decorate(g, mk, A, sd, base, settings) {
   };
   if (!dk && play.verdict !== 'avoid' && play.verdict !== 'started') {
     play.verdict = 'watch';
-    play.reason = "DraftKings doesn't offer this line";
+    play.reason = "No major US sportsbook offers this line";
   }
   const est = estimate(play, { cal: settings.cal });
   play.est = est.final;

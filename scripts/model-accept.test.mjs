@@ -9,7 +9,7 @@ import { v213CoordinateGame } from '../dist/model/specialists.js';
 import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.js';
 import { applyLock, boardPickAtLock, cooled, podUpdate } from '../dist/model/locks.js';
 import { segmentDecision, propsRetune, v131Step, trackShouldSuspend, mainRows, onePerBet } from '../dist/model/learn.js';
-import { quotesFromGame } from '../dist/model/pipeline.js';
+import { quotesFromGame, bestBetPrice } from '../dist/model/pipeline.js';
 import { starsFromEdge } from '../dist/model/strength.js';
 import { chooseResearchCard, createModelLearning } from '../dist/model/store.js';
 
@@ -304,4 +304,18 @@ test('strict mode bets a clean underdog with no predictor agreement, and blocks 
   assert.deepEqual(evaluateAll([{ ...base, adverse: true }])[0].fails, ['steam']);
   assert.equal(evaluateAll([{ ...base, injuryMissing: true }])[0].fails.includes('injury report'), true);
   assert.equal(applySharpGate([clean])[0].ms, 'sharp');
+});
+
+test('a pick takes the best price among major US books, DraftKings on a tie, never an offshore book', () => {
+  const quotes = { ml: { home: [
+    { bk: 'draftkings', book: 'DraftKings', price: 120 },
+    { bk: 'fanduel', book: 'FanDuel', price: 125 },
+    { bk: 'bovada', book: 'Bovada', price: 140 },
+  ], away: [
+    { bk: 'fanduel', book: 'FanDuel', price: -110 },
+    { bk: 'draftkings', book: 'DraftKings', price: -110 },
+  ] } };
+  assert.equal(bestBetPrice(quotes, 'ml', 'home').bk, 'fanduel');
+  assert.equal(bestBetPrice(quotes, 'ml', 'away').bk, 'draftkings');
+  assert.equal(bestBetPrice({ ml: { home: [{ bk: 'bovada', price: 140 }] } }, 'ml', 'home'), null);
 });

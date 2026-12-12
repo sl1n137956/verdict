@@ -25,7 +25,7 @@ export function renderLearningPanels(learning = {}) {
     const proof = track.proof?.n ? `${track.proof.n}/300 proof` : '0/300 proof';
     return `<article class="learn-track">
       <div class="ledger-play-top"><strong>${escape(track.name)}</strong><span class="ledger-verdict ${tone}">${status}</span></div>
-      <p>${escape(track.why || (track.shadow ? 'Graded in shadow. Not a live pick.' : 'DraftKings price, one unit.'))}</p>
+      <p>${escape(track.why || (track.shadow ? 'Graded in shadow. Not a live pick.' : 'Best US sportsbook price, one unit.'))}</p>
       <dl>
         <div><dt>This app</dt><dd>${record(track)} · ${units(track.u)}</dd></div>
         <div><dt>Proof</dt><dd>${escape(proof)}</dd></div>
@@ -39,7 +39,7 @@ export function renderLearningPanels(learning = {}) {
   const main = learning.main || {};
   return `<section class="panel model-panel learn-panel">
       <h2>Auto-learner</h2>
-      <p>Every evaluated side is tracked here. Main Game Picks use the DraftKings price against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. Coordinator and totals stay suspended until the 300-bet checklist is cleared by hand.</p>
+      <p>Every evaluated side is tracked here. Main Game Picks use the best price at a major US sportsbook against the Pinnacle or consensus no-vig line. Prediction-market prices are not used. Props stay in shadow. Coordinator and totals stay suspended until the 300-bet checklist is cleared by hand.</p>
       <dl>
         <div><dt>Main picks</dt><dd>${main.w || 0}–${main.l || 0} · ${units(main.u)}</dd></div>
         <div><dt>Props shadow</dt><dd>${learning.shadow?.w || 0}–${learning.shadow?.l || 0} · ${units(learning.shadow?.u)}</dd></div>

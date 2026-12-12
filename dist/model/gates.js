@@ -132,7 +132,7 @@ export function v212ApplyBoard(plays, now = Date.now()) {
         row.play.modelP = row.evaled.modelP;
         row.play.modelEdge = row.evaled.modelEdge;
         row.play.pureScore = row.evaled.pureScore;
-        row.play.reason = 'Model price beats DraftKings';
+        row.play.reason = 'Model price beats the best sportsbook price';
         slots -= 1;
       } else {
         row.play.verdict = 'watch';

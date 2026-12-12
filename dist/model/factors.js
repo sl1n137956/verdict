@@ -113,7 +113,7 @@ export function buildFactors(g, mk, A, sd, mlA, weights = WEIGHTS) {
   const teamSide = side === 'home' || side === 'away';
   let modelEdge = null;
 
-  add(F, 'price', 'Price', pricePoints(p, mk, side === 'draw') * weights.wPrice, `DraftKings ${p}`);
+  add(F, 'price', 'Price', pricePoints(p, mk, side === 'draw') * weights.wPrice, `Best US book ${p}`);
 
   const pred = fx.pred;
   const mlSd = mlA?.sides?.[side];

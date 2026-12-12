@@ -363,7 +363,7 @@ function renderSlateCard(game, rows, ring, marketLabel, { records, lookupNeeded,
   return `<button type="button" class="odds-game-card${featured ? ' is-featured-play' : ''}" data-game="${e(slateGameKey(game))}"${lookupNeeded ? ' data-win-lookup' : ''} aria-haspopup="dialog">
     <span class="odds-game-top"><span>${icon(sportsIcons[game.sport])}${e(game.league)}</span>
       ${game.inPlay ? '<span class="status is-live">Live</span>' : `<time datetime="${e(game.startsAt)}">${e(start)}</time>`}</span>
-    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong>${stars}<span>${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>DraftKings</small></span></span>` : ''}
+    ${play ? `<span class="odds-model-call"><strong class="odds-model-status is-${play.label.toLowerCase()}">${play.label}</strong>${stars}<span>${e(play.option.label)} · ${e(formatOdds(play.odds))} <small>${e(play.book?.name || 'DraftKings')}</small></span></span>` : ''}
     <span class="odds-game-main${ring ? ' has-ring' : ''}"><span class="odds-game-teams">${rows}</span>${ring}</span>
     ${play?.reason || play?.playableText ? `<span class="odds-model-reason">${e([play.reason, play.playableText].filter(Boolean).join(' · '))}</span>` : ''}
     ${move ? `<span class="odds-price-move">DraftKings moved · ${e(move)}</span>` : ''}

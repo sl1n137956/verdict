@@ -23,7 +23,7 @@ export function strictGates(p, settings = SUPER_PICKY, learn = {}) {
   if (settings.sExclude.includes(p.sport) || settings.sExclude.includes(p.league)) fails.push('excluded sport');
   if (p.price < settings.sFavMin || p.price > settings.sDogMax) fails.push('price');
   if ((p.mk === 'spread' || p.mk === 'total') && p.price < -130) fails.push('juice');
-  // The edge is the sharp no-vig line beating DraftKings (applySharpGate). These checks only screen out bad spots.
+  // The edge is the sharp no-vig line beating the best US sportsbook price (applySharpGate). These checks only screen out bad spots.
   const est = estimate(p, { cal: learn.cal });
   if (settings.sNoModelSports && !p.hasPredictor) fails.push('no predictor');
   if ((p.impDelta || 0) * 100 < -settings.sMaxAdvPct || (p.ptAdv || 0) > 0.25 || p.adverse) fails.push('steam');

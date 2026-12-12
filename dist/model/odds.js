@@ -6,6 +6,8 @@ export const G_EDGE = 0.025;
 export const MODEL_MIN_EDGE = 0.015;
 export const MODEL_MIN_CONF = 70;
 export const DAILY_CAP = 8;
+/** Major US sportsbooks a pick can be placed at. DraftKings first so it wins a tie. */
+export const BET_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'caesars', 'fanatics', 'bet365', 'hardrock', 'betrivers', 'thescore'];
 export const LOCK_LEAD = 30;
 export const PROPS_PAUSE_AT = Date.parse('2026-11-26T00:00:00Z');
 export const PRICE_MIN = -5000;
