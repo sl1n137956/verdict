@@ -1,0 +1,58 @@
+NBA phase 9 daily coverage
+
+This is a paper coverage count. It does not place a bet. Live promotion is never automatic.
+Day 2026-12-12. Clock 2026-12-12T06:32:58Z. Status counted.
+Eligible closing quotes 0. Missing eligible closing quotes 0. Close window not reached 8. Tip time missing 0.
+Blocked venues: DraftKings, Kalshi, Polymarket US.
+  DraftKings: rows 48, sides 16, missing fees 0, missing depth or limits 48, missing settlement rules 48, blocked sides 16.
+    espn:nba:401910093 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910093 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 away: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Kalshi: rows 48, sides 16, missing fees 0, missing depth or limits 1, missing settlement rules 48, blocked sides 16.
+    espn:nba:401910093 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910093 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 home: ungradable. missing_or_insufficient_depth; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 away: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 home: ungradable. unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+  Polymarket US: rows 48, sides 16, missing fees 48, missing depth or limits 3, missing settlement rules 48, blocked sides 16.
+    espn:nba:401910093 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910093 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910094 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910095 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910096 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    espn:nba:401910097 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:charlottehornets-washingtonwizards:2026-12-13 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 away: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:memphisgrizzlies-milwaukeebucks:2026-12-12 home: ungradable. missing_or_insufficient_depth; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 away: ungradable. missing_or_insufficient_depth; missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+    nba:orlandomagic-philadelphia76ers:2026-12-13 home: ungradable. missing_or_unknown_fees; unknown_or_mismatched_settlement; model_range_insufficient. Paper log ungradable.
+No coverage drop against the earlier days.
