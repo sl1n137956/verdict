@@ -15483,8 +15483,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": 276,
-          "closingFair": 0.2599172302412436,
-          "closingAt": "2026-12-12T21:40:37.111Z"
+          "closingFair": 0.2604298356510746,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         },
         {
           "side": "home",
@@ -15521,8 +15521,8 @@
           "decision": "Pass",
           "reason": "No model evaluation for the posted line",
           "closingOdds": -301,
-          "closingFair": 0.7400827697587565,
-          "closingAt": "2026-12-12T21:40:37.111Z"
+          "closingFair": 0.7395701643489254,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         },
         {
           "side": "away",
@@ -17727,9 +17727,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.49294494975017367,
-          "closingOdds": -102,
-          "closingFair": 0.4925314489553735,
-          "closingAt": "2026-12-12T21:40:37.111Z"
+          "closingOdds": 100,
+          "closingFair": 0.49102542158589746,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         },
         {
           "side": "under",
@@ -17752,9 +17752,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5070550502498262,
-          "closingOdds": -108,
-          "closingFair": 0.5074685510446265,
-          "closingAt": "2026-12-12T21:40:37.111Z"
+          "closingOdds": -110,
+          "closingFair": 0.5089745784141027,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         }
       ]
     },
@@ -17785,7 +17785,10 @@
           "stars": 3,
           "ms": "",
           "book": "Polymarket after fees",
-          "fair": 0.48917164974742944
+          "fair": 0.48917164974742944,
+          "closingOdds": -108,
+          "closingFair": 0.4891128562396101,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         },
         {
           "side": "home",
@@ -17807,15 +17810,18 @@
           "stars": 3,
           "ms": "",
           "book": "Polymarket after fees",
-          "fair": 0.5108283502525705
+          "fair": 0.5108283502525705,
+          "closingOdds": -121,
+          "closingFair": 0.5108871437603898,
+          "closingAt": "2026-12-12T21:50:35.956Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-12T21:40:38.310Z",
-  "lastGradingAt": "2026-12-12T21:40:38.427Z",
+  "lastCaptureAt": "2026-12-12T21:50:36.933Z",
+  "lastGradingAt": "2026-12-12T21:50:37.020Z",
   "lastGradingRun": {
-    "at": "2026-12-12T21:40:38.427Z",
+    "at": "2026-12-12T21:50:37.020Z",
     "successful": true,
     "settled": 0
   }
