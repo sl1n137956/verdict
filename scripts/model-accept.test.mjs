@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { imp, noVig, probToAm, playable, units, isPredictionBook } from '../dist/model/odds.js';
 import { analyzeMarket } from '../dist/model/fair.js';
-import { applyPriceFloor, applySharpGate, v212ApplyBoard, v212EvalModelPlay } from '../dist/model/gates.js';
+import { applyPriceFloor, applySharpGate, v212ApplyBoard, v212EvalModelPlay, applyDailyPicks } from '../dist/model/gates.js';
 import { onePickPerGame, evaluateAll } from '../dist/model/strict.js';
 import { v213CoordinateGame } from '../dist/model/specialists.js';
 import { decideProp, rejectPropQuote, anomalyCheck } from '../dist/model/props.js';
@@ -320,4 +320,19 @@ test('a pick takes the best price among major US books, DraftKings on a tie, nev
   assert.equal(bestBetPrice(quotes, 'ml', 'home').bk, 'fanduel');
   assert.equal(bestBetPrice(quotes, 'ml', 'away').bk, 'draftkings');
   assert.equal(bestBetPrice({ ml: { home: [{ bk: 'bovada', price: 140 }] } }, 'ml', 'home'), null);
+});
+
+test('daily picks: 1-point edges fill up to 5 a day after real Bets, one per game, never with a safety flag', () => {
+  const t = Date.parse('2026-12-02T23:00:00Z');
+  const side = (ev, edge, extra = {}) => ({ id: `${ev}|ml|home`, ev, mk: 'ml', side: 'home', t, price: 110, nv: imp(110) + edge, truth: 'Pinnacle', verdict: 'watch', ...extra });
+  const out = applyDailyPicks([
+    side('bet', 0.03, { verdict: 'good', ms: 'sharp' }),
+    side('a', 0.020), { ...side('a', 0.015), id: 'a|spread|home', mk: 'spread' },
+    side('b', 0.019), side('c', 0.018), side('d', 0.017), side('e', 0.016),
+    side('small', 0.009), side('flag', 0.05, { injuryMissing: true }), side('long', 0.05, { price: 300, nv: imp(300) + 0.05 }),
+  ], t);
+  const picks = out.filter(play => play.verdict === 'good').map(play => play.id);
+  assert.deepEqual(picks, ['bet|ml|home', 'a|ml|home', 'b|ml|home', 'c|ml|home', 'd|ml|home']);
+  assert.equal(out.find(play => play.ev === 'e').reason, 'Daily limit of 5 picks reached');
+  assert.match(out.find(play => play.ev === 'a' && play.mk === 'ml').reason, /beats the fair chance by 2\.0%/);
 });

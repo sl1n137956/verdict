@@ -6,6 +6,9 @@ export const G_EDGE = 0.025;
 export const MODEL_MIN_EDGE = 0.015;
 export const MODEL_MIN_CONF = 70;
 export const DAILY_CAP = 8;
+/** A daily pick needs the best US-book price to beat the fair chance by 1 point. Replay on saved NBA prices: 4 of 4 such sides beat the close. */
+export const LEAN_EDGE = 0.01;
+export const DAILY_PICKS = 5;
 /** Major US sportsbooks a pick can be placed at. DraftKings first so it wins a tie. */
 export const BET_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'caesars', 'fanatics', 'bet365', 'hardrock', 'betrivers', 'thescore'];
 export const LOCK_LEAD = 30;

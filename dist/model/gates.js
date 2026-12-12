@@ -1,6 +1,6 @@
 /** Price floor, sharp edge, and v212 model-driven game picks. */
 
-import { clamp, imp, HARD_FLOOR, DOG_MAX, G_EDGE, MODEL_MIN_EDGE, MODEL_MIN_CONF, DAILY_CAP, pacificDayKey } from './odds.js';
+import { clamp, imp, HARD_FLOOR, DOG_MAX, G_EDGE, MODEL_MIN_EDGE, MODEL_MIN_CONF, DAILY_CAP, LEAN_EDGE, DAILY_PICKS, pacificDayKey } from './odds.js';
 import { estimate } from './estimate.js';
 import { sportOf, SPORT } from './factors.js';
 
@@ -149,6 +149,47 @@ export function v212ApplyBoard(plays, now = Date.now()) {
     const hit = [...byDay.values()].flat().find(row => row.play.id === play.id);
     return hit ? { ...play, ...hit.play } : play;
   });
+}
+
+/**
+ * Daily picks: up to DAILY_PICKS per Pacific day across moneylines, spreads and totals.
+ * A side qualifies when the best US-book price beats the fair chance by LEAN_EDGE and no safety flag is up.
+ * Bets that already cleared the 2.5% bar take slots first. One pick per game, largest edge first.
+ */
+export function applyDailyPicks(plays, now = Date.now()) {
+  const next = plays.map(play => ({ ...play }));
+  const day = play => pacificDayKey(play.t || now);
+  const used = new Map();
+  const pickedGames = new Set();
+  for (const play of next) {
+    if (play.verdict !== 'good' || play.started) continue;
+    used.set(day(play), (used.get(day(play)) || 0) + 1);
+    pickedGames.add(play.ev);
+  }
+  const best = new Map();
+  for (const play of next) {
+    if (play.verdict === 'good' || play.started || play.pulled || pickedGames.has(play.ev)) continue;
+    if (play.side === 'draw' || play.truth === 'single' || play.price == null || play.nv == null) continue;
+    if (play.price < HARD_FLOOR || play.price > DOG_MAX || (play.mk !== 'ml' && play.price < -130)) continue;
+    if (play.adverse || play.heavy || play.injuryMissing || play.keyGtd || play.starterUnconfirmed || play.keyNewlyOut) continue;
+    const edge = play.nv - imp(play.price);
+    if (!(edge >= LEAN_EDGE)) continue;
+    const prev = best.get(play.ev);
+    if (!prev || edge > prev.edge) best.set(play.ev, { play, edge });
+  }
+  const ranked = [...best.values()].sort((a, b) => b.edge - a.edge);
+  for (const { play, edge } of ranked) {
+    const key = day(play);
+    const left = DAILY_PICKS - (used.get(key) || 0);
+    if (left > 0) {
+      used.set(key, (used.get(key) || 0) + 1);
+      Object.assign(play, { verdict: 'good', ms: 'lean', edgeSharp: edge, est: play.nv,
+        reason: `Price beats the fair chance by ${(edge * 100).toFixed(1)}%` });
+    } else {
+      Object.assign(play, { verdict: 'watch', edgeSharp: edge, reason: `Daily limit of ${DAILY_PICKS} picks reached` });
+    }
+  }
+  return next;
 }
 
 export function sportHasPredictor(sport) {
