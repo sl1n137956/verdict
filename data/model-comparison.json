@@ -18170,11 +18170,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T03:10:42.359Z",
-  "lastGradingAt": "2026-12-13T03:10:42.706Z",
+  "lastCaptureAt": "2026-12-13T03:20:32.862Z",
+  "lastGradingAt": "2026-12-13T03:20:33.109Z",
   "lastGradingRun": {
-    "at": "2026-12-13T03:10:42.706Z",
+    "at": "2026-12-13T03:20:33.109Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
