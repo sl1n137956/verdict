@@ -19318,12 +19318,43 @@
           "fair": 0.4953533757725013
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T13:30:05.082Z",
+      "sport": "nba",
+      "quoted": 6,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 4.5,
+          "odds": 109,
+          "sport": "nba",
+          "home": "Oklahoma City Thunder",
+          "away": "Toronto Raptors",
+          "startsAt": "2026-12-13T20:30:00.000Z",
+          "gameId": "nba:oklahomacitythunder-torontoraptors:2026-12-13",
+          "recordedAt": "2026-12-13T13:30:05.082Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Bet",
+          "reason": "Price beats the fair chance by 1.1%",
+          "probability": 0.4892,
+          "stars": 3,
+          "ms": "lean",
+          "book": "Novig after fees",
+          "fair": 0.48921704514521225
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T13:20:32.205Z",
-  "lastGradingAt": "2026-12-13T13:20:32.563Z",
+  "lastCaptureAt": "2026-12-13T13:30:36.463Z",
+  "lastGradingAt": "2026-12-13T13:30:36.904Z",
   "lastGradingRun": {
-    "at": "2026-12-13T13:20:32.563Z",
+    "at": "2026-12-13T13:30:36.904Z",
     "successful": true,
     "settled": 0
   }
