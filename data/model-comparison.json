@@ -15548,7 +15548,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.34929287554827926
+          "probability": 0.34929287554827926,
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "away",
@@ -15568,7 +15570,9 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": -115,
           "closingFair": 0.5381158455392809,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "home",
@@ -15586,7 +15590,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.6507071244517207
+          "probability": 0.6507071244517207,
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "home",
@@ -15606,7 +15612,9 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": 104,
           "closingFair": 0.461884154460719,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "away",
@@ -15629,7 +15637,9 @@
           "ms": "",
           "closingOdds": -108,
           "closingFair": 0.4991607264351706,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "home",
@@ -15649,7 +15659,9 @@
           "reason": "No model evaluation for the posted line",
           "closingOdds": -102,
           "closingFair": 0.5008392735648295,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.432Z"
         },
         {
           "side": "away",
@@ -16704,7 +16716,9 @@
           "model": "Current Verdict",
           "modelVersion": "87b647f65837008eb99caa9827eb72f714967bd1",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "home",
@@ -16724,7 +16738,9 @@
           "reason": "No edge",
           "probability": 0.4808,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "over",
@@ -16741,7 +16757,9 @@
           "model": "Current Verdict",
           "modelVersion": "87b647f65837008eb99caa9827eb72f714967bd1",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "under",
@@ -16758,7 +16776,9 @@
           "model": "Current Verdict",
           "modelVersion": "87b647f65837008eb99caa9827eb72f714967bd1",
           "decision": "Pass",
-          "reason": "No model evaluation for the posted line"
+          "reason": "No model evaluation for the posted line",
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "over",
@@ -16869,7 +16889,9 @@
           "stars": 3,
           "ms": "",
           "book": "Hard Rock",
-          "fair": 0.49560960618167443
+          "fair": 0.49560960618167443,
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "under",
@@ -16891,7 +16913,9 @@
           "stars": 3,
           "ms": "",
           "book": "Caesars",
-          "fair": 0.5043903938183255
+          "fair": 0.5043903938183255,
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         }
       ]
     },
@@ -17397,7 +17421,9 @@
           "fair": 0.49994940210611305,
           "closingOdds": -102,
           "closingFair": 0.4962592106656143,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "under",
@@ -17422,7 +17448,9 @@
           "fair": 0.500050597893887,
           "closingOdds": -108,
           "closingFair": 0.5037407893343857,
-          "closingAt": "2026-12-12T23:50:25.816Z"
+          "closingAt": "2026-12-12T23:50:25.816Z",
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.434Z"
         },
         {
           "side": "away",
@@ -17745,7 +17773,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Lost",
+          "settledAt": "2026-12-13T02:40:37.435Z"
         },
         {
           "side": "under",
@@ -17767,7 +17797,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Won",
+          "settledAt": "2026-12-13T02:40:37.435Z"
         }
       ]
     },
@@ -18100,11 +18132,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T02:30:33.113Z",
-  "lastGradingAt": "2026-12-13T02:30:33.212Z",
+  "lastCaptureAt": "2026-12-13T02:40:37.231Z",
+  "lastGradingAt": "2026-12-13T02:40:37.435Z",
   "lastGradingRun": {
-    "at": "2026-12-13T02:30:33.212Z",
+    "at": "2026-12-13T02:40:37.435Z",
     "successful": true,
-    "settled": 0
+    "settled": 1
   }
 }
