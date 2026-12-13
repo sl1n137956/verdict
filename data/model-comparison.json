@@ -19159,12 +19159,65 @@
           "fair": 0.5047332216864475
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T05:49:53.458Z",
+      "sport": "nfl",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 36.5,
+          "odds": -104,
+          "sport": "nfl",
+          "home": "Cleveland Browns",
+          "away": "Atlanta Falcons",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:atlantafalcons-clevelandbrowns:2026-12-13",
+          "recordedAt": "2026-12-13T05:49:53.458Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.49554764024933207
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 36.5,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Cleveland Browns",
+          "away": "Atlanta Falcons",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:atlantafalcons-clevelandbrowns:2026-12-13",
+          "recordedAt": "2026-12-13T05:49:53.458Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5044523597506678
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T05:40:36.365Z",
-  "lastGradingAt": "2026-12-13T05:40:36.552Z",
+  "lastCaptureAt": "2026-12-13T05:50:36.039Z",
+  "lastGradingAt": "2026-12-13T05:50:37.303Z",
   "lastGradingRun": {
-    "at": "2026-12-13T05:40:36.552Z",
+    "at": "2026-12-13T05:50:37.303Z",
     "successful": true,
     "settled": 0
   }
