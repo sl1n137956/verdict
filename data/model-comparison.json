@@ -18331,7 +18331,7 @@
           "fair": 0.735587590112297,
           "closingOdds": -279,
           "closingFair": 0.7167138810198299,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "home",
@@ -18356,7 +18356,7 @@
           "fair": 0.2644124098877028,
           "closingOdds": 256,
           "closingFair": 0.28328611898017,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "away",
@@ -18931,7 +18931,7 @@
           "fair": 0.38314176245210724,
           "closingOdds": 142,
           "closingFair": 0.4116032928263426,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "home",
@@ -18956,7 +18956,7 @@
           "fair": 0.6168582375478927,
           "closingOdds": -155,
           "closingFair": 0.5883967071736573,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "away",
@@ -19312,7 +19312,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49954107505393264
+          "fair": 0.49954107505393264,
+          "closingOdds": 100,
+          "closingFair": 0.4954843079701965,
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "under",
@@ -19334,7 +19337,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5004589249460675
+          "fair": 0.5004589249460675,
+          "closingOdds": -110,
+          "closingFair": 0.5045156920298035,
+          "closingAt": "2026-12-13T19:40:07.031Z"
         }
       ]
     },
@@ -19937,8 +19943,8 @@
           "book": "Novig after fees",
           "fair": 0.5,
           "closingOdds": -115,
-          "closingFair": 0.5084435231526279,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingFair": 0.5079655656485588,
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "home",
@@ -19961,9 +19967,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5,
-          "closingOdds": 102,
-          "closingFair": 0.4915564768473721,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingOdds": 104,
+          "closingFair": 0.4920344343514412,
+          "closingAt": "2026-12-13T19:40:07.031Z"
         }
       ]
     },
@@ -19997,7 +20003,7 @@
           "fair": 0.49127688033794287,
           "closingOdds": -104,
           "closingFair": 0.4953533757725013,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "home",
@@ -20022,7 +20028,7 @@
           "fair": 0.5087231196620571,
           "closingOdds": -108,
           "closingFair": 0.5046466242274987,
-          "closingAt": "2026-12-13T19:30:37.039Z"
+          "closingAt": "2026-12-13T19:40:07.031Z"
         },
         {
           "side": "away",
@@ -20122,12 +20128,65 @@
           "fair": 0.49307254203034734
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T19:40:07.031Z",
+      "sport": "nba",
+      "quoted": 6,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T19:40:07.031Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4984,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.49841659432338314
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 214.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T19:40:07.031Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5016,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.5015834056766169
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T19:30:38.190Z",
-  "lastGradingAt": "2026-12-13T19:30:38.703Z",
+  "lastCaptureAt": "2026-12-13T19:40:35.602Z",
+  "lastGradingAt": "2026-12-13T19:40:36.209Z",
   "lastGradingRun": {
-    "at": "2026-12-13T19:30:38.703Z",
+    "at": "2026-12-13T19:40:36.209Z",
     "successful": true,
     "settled": 0
   }
