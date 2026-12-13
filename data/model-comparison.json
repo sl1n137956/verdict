@@ -18472,7 +18472,7 @@
           "fair": 0.38996245342920516,
           "closingOdds": 162,
           "closingFair": 0.3747984954325632,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -18497,7 +18497,7 @@
           "fair": 0.6100375465707949,
           "closingOdds": -176,
           "closingFair": 0.6252015045674368,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "away",
@@ -18522,7 +18522,7 @@
           "fair": 0.5245853394184978,
           "closingOdds": -117,
           "closingFair": 0.5240193918025562,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -18545,9 +18545,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4754146605815022,
-          "closingOdds": 107,
+          "closingOdds": 105,
           "closingFair": 0.4759806081974437,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "over",
@@ -18616,7 +18616,7 @@
           "fair": 0.4455578077790951,
           "closingOdds": 118,
           "closingFair": 0.4479937670432412,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -18641,7 +18641,7 @@
           "fair": 0.5544421922209049,
           "closingOdds": -129,
           "closingFair": 0.5520062329567589,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "away",
@@ -18664,9 +18664,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5022865044644351,
-          "closingOdds": -108,
-          "closingFair": 0.5021110502432118,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingOdds": -106,
+          "closingFair": 0.5023176876523904,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -18689,9 +18689,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4977134955355649,
-          "closingOdds": -102,
-          "closingFair": 0.49788894975678827,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingOdds": -104,
+          "closingFair": 0.49768231234760973,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "over",
@@ -18715,8 +18715,8 @@
           "book": "Bovada",
           "fair": 0.49554764024933207,
           "closingOdds": -108,
-          "closingFair": 0.5068024875976292,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.504580432392818,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "under",
@@ -18739,9 +18739,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5044523597506678,
-          "closingOdds": -102,
-          "closingFair": 0.4931975124023707,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingOdds": -104,
+          "closingFair": 0.49541956760718214,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "away",
@@ -18764,9 +18764,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.3069698682551415,
-          "closingOdds": 235,
-          "closingFair": 0.28766575393040644,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingOdds": 231,
+          "closingFair": 0.2892870474057484,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -18790,8 +18790,8 @@
           "book": "Novig after fees",
           "fair": 0.6930301317448584,
           "closingOdds": -253,
-          "closingFair": 0.7123342460695936,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.7107129525942516,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "away",
@@ -18865,8 +18865,8 @@
           "book": "Novig after fees",
           "fair": 0.49554764024933207,
           "closingOdds": -102,
-          "closingFair": 0.49302086100150866,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.4938157884099797,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "under",
@@ -18890,8 +18890,8 @@
           "book": "Novig after fees",
           "fair": 0.5044523597506678,
           "closingOdds": -108,
-          "closingFair": 0.5069791389984913,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.5061842115900202,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         }
       ]
     },
@@ -19593,7 +19593,7 @@
           "fair": 0.5090362806668774,
           "closingOdds": -112,
           "closingFair": 0.504580432392818,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "under",
@@ -19618,7 +19618,7 @@
           "fair": 0.49096371933312244,
           "closingOdds": -108,
           "closingFair": 0.49541956760718214,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingAt": "2026-12-13T17:50:28.606Z"
         }
       ]
     },
@@ -19704,8 +19704,8 @@
           "book": "Bovada",
           "fair": 0.5069715560513107,
           "closingOdds": -108,
-          "closingFair": 0.4953533757725013,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.497677011707861,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         },
         {
           "side": "home",
@@ -19729,16 +19729,16 @@
           "book": "Bovada",
           "fair": 0.4930284439486894,
           "closingOdds": -112,
-          "closingFair": 0.5046466242274987,
-          "closingAt": "2026-12-13T17:40:24.919Z"
+          "closingFair": 0.5023229882921391,
+          "closingAt": "2026-12-13T17:50:28.606Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T17:40:36.693Z",
-  "lastGradingAt": "2026-12-13T17:40:36.989Z",
+  "lastCaptureAt": "2026-12-13T17:50:41.278Z",
+  "lastGradingAt": "2026-12-13T17:50:41.516Z",
   "lastGradingRun": {
-    "at": "2026-12-13T17:40:36.989Z",
+    "at": "2026-12-13T17:50:41.516Z",
     "successful": true,
     "settled": 0
   }
