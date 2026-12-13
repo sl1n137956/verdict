@@ -19112,7 +19112,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48291736245881667
+          "fair": 0.48291736245881667,
+          "closingOdds": -108,
+          "closingFair": 0.5069715560513107,
+          "closingAt": "2026-12-13T20:30:16.329Z"
         },
         {
           "side": "home",
@@ -19134,7 +19137,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5170826375411833
+          "fair": 0.5170826375411833,
+          "closingOdds": 100,
+          "closingFair": 0.4930284439486894,
+          "closingAt": "2026-12-13T20:30:16.329Z"
         },
         {
           "side": "away",
@@ -20212,12 +20218,109 @@
           "fair": 0.5059258893109095
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T20:30:16.329Z",
+      "sport": "nba",
+      "quoted": 4,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -1.5,
+          "odds": 102,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T20:30:16.329Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4876,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.48758676179478716
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 1.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T20:30:16.329Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5124,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5124132382052128
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 216.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T20:30:16.329Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4949,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4948937909989304
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 216.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T20:30:16.329Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5051,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5051062090010696
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T20:20:40.863Z",
-  "lastGradingAt": "2026-12-13T20:20:41.294Z",
+  "lastCaptureAt": "2026-12-13T20:30:31.919Z",
+  "lastGradingAt": "2026-12-13T20:30:32.322Z",
   "lastGradingRun": {
-    "at": "2026-12-13T20:20:41.294Z",
+    "at": "2026-12-13T20:30:32.322Z",
     "successful": true,
     "settled": 0
   }
