@@ -15837,7 +15837,10 @@
           "reason": "Not a Bet: you'd overpay",
           "probability": 0.4286,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": 125,
+          "closingFair": 0.4281127363539065,
+          "closingAt": "2026-12-13T00:39:59.798Z"
         },
         {
           "side": "home",
@@ -15875,7 +15878,10 @@
           "reason": "Not a Bet: you'd overpay",
           "probability": 0.5714,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "closingOdds": -134,
+          "closingFair": 0.5718872636460934,
+          "closingAt": "2026-12-13T00:39:59.798Z"
         },
         {
           "side": "away",
@@ -17057,7 +17063,10 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.4826358742837298
+          "fair": 0.4826358742837298,
+          "closingOdds": 104,
+          "closingFair": 0.4918747891492732,
+          "closingAt": "2026-12-13T00:39:59.798Z"
         },
         {
           "side": "home",
@@ -17079,7 +17088,10 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.5173641257162701
+          "fair": 0.5173641257162701,
+          "closingOdds": -115,
+          "closingFair": 0.5081252108507268,
+          "closingAt": "2026-12-13T00:39:59.798Z"
         },
         {
           "side": "over",
@@ -18035,10 +18047,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T00:30:39.452Z",
-  "lastGradingAt": "2026-12-13T00:30:39.647Z",
+  "lastCaptureAt": "2026-12-13T00:40:35.382Z",
+  "lastGradingAt": "2026-12-13T00:40:35.496Z",
   "lastGradingRun": {
-    "at": "2026-12-13T00:30:39.647Z",
+    "at": "2026-12-13T00:40:35.496Z",
     "successful": true,
     "settled": 0
   }
