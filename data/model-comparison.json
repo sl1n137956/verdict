@@ -18930,8 +18930,8 @@
           "book": "Novig after fees",
           "fair": 0.38314176245210724,
           "closingOdds": 142,
-          "closingFair": 0.4044887231062215,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingFair": 0.40995560164630396,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         },
         {
           "side": "home",
@@ -18955,8 +18955,8 @@
           "book": "Novig after fees",
           "fair": 0.6168582375478927,
           "closingOdds": -155,
-          "closingFair": 0.5955112768937784,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingFair": 0.590044398353696,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         },
         {
           "side": "away",
@@ -19314,8 +19314,8 @@
           "book": "Novig after fees",
           "fair": 0.49954107505393264,
           "closingOdds": 100,
-          "closingFair": 0.49694069229278054,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingFair": 0.5,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         },
         {
           "side": "under",
@@ -19338,9 +19338,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5004589249460675,
-          "closingOdds": -122,
-          "closingFair": 0.5030593077072195,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingOdds": -110,
+          "closingFair": 0.5,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         }
       ]
     },
@@ -20002,8 +20002,8 @@
           "book": "Novig after fees",
           "fair": 0.49127688033794287,
           "closingOdds": 100,
-          "closingFair": 0.491759127690275,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingFair": 0.4930284439486894,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         },
         {
           "side": "home",
@@ -20027,8 +20027,8 @@
           "book": "Novig after fees",
           "fair": 0.5087231196620571,
           "closingOdds": -110,
-          "closingFair": 0.5082408723097249,
-          "closingAt": "2026-12-13T19:50:39.497Z"
+          "closingFair": 0.5069715560513107,
+          "closingAt": "2026-12-13T20:00:36.707Z"
         },
         {
           "side": "away",
@@ -20183,10 +20183,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T19:50:40.605Z",
-  "lastGradingAt": "2026-12-13T19:50:41.091Z",
+  "lastCaptureAt": "2026-12-13T20:00:37.941Z",
+  "lastGradingAt": "2026-12-13T20:00:38.304Z",
   "lastGradingRun": {
-    "at": "2026-12-13T19:50:41.091Z",
+    "at": "2026-12-13T20:00:38.304Z",
     "successful": true,
     "settled": 0
   }
