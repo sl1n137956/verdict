@@ -16023,7 +16023,9 @@
           "modelVersion": "elo-original",
           "decision": "Pass",
           "reason": "",
-          "probability": 0.3041070677891098
+          "probability": 0.3041070677891098,
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "away",
@@ -16043,7 +16045,9 @@
           "reason": "Not a Bet: you'd overpay",
           "probability": 0.4466,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "home",
@@ -16061,7 +16065,9 @@
           "modelVersion": "elo-original",
           "decision": "Bet",
           "reason": "",
-          "probability": 0.6958929322108902
+          "probability": 0.6958929322108902,
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "home",
@@ -16081,7 +16087,9 @@
           "reason": "Not a Bet: you'd overpay",
           "probability": 0.5534,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "away",
@@ -16101,7 +16109,9 @@
           "reason": "No edge",
           "probability": 0.5108,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "home",
@@ -16121,7 +16131,9 @@
           "reason": "No edge",
           "probability": 0.4892,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "over",
@@ -16141,7 +16153,9 @@
           "reason": "No edge",
           "probability": 0.5087,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "under",
@@ -16161,7 +16175,9 @@
           "reason": "No edge",
           "probability": 0.4913,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.663Z"
         },
         {
           "side": "away",
@@ -16830,7 +16846,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.665Z"
         },
         {
           "side": "under",
@@ -16850,7 +16868,9 @@
           "reason": "No edge",
           "probability": 0.5,
           "stars": 3,
-          "ms": ""
+          "ms": "",
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.665Z"
         },
         {
           "side": "away",
@@ -17631,7 +17651,9 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.5064960374171755
+          "fair": 0.5064960374171755,
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.666Z"
         },
         {
           "side": "under",
@@ -17653,7 +17675,9 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.4935039625828245
+          "fair": 0.4935039625828245,
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.666Z"
         },
         {
           "side": "away",
@@ -17728,7 +17752,9 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.5021645958699511
+          "fair": 0.5021645958699511,
+          "result": "Lost",
+          "settledAt": "2026-12-13T04:10:37.667Z"
         },
         {
           "side": "under",
@@ -17750,7 +17776,9 @@
           "stars": 3,
           "ms": "",
           "book": "DraftKings",
-          "fair": 0.4978354041300489
+          "fair": 0.4978354041300489,
+          "result": "Won",
+          "settledAt": "2026-12-13T04:10:37.667Z"
         },
         {
           "side": "over",
@@ -18198,11 +18226,11 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T04:00:44.826Z",
-  "lastGradingAt": "2026-12-13T04:00:45.062Z",
+  "lastCaptureAt": "2026-12-13T04:10:37.515Z",
+  "lastGradingAt": "2026-12-13T04:10:37.667Z",
   "lastGradingRun": {
-    "at": "2026-12-13T04:00:45.062Z",
+    "at": "2026-12-13T04:10:37.667Z",
     "successful": true,
-    "settled": 0
+    "settled": 1
   }
 }
