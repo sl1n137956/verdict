@@ -15839,8 +15839,8 @@
           "stars": 3,
           "ms": "",
           "closingOdds": 125,
-          "closingFair": 0.4281127363539065,
-          "closingAt": "2026-12-13T00:39:59.798Z"
+          "closingFair": 0.4299179738091811,
+          "closingAt": "2026-12-13T00:50:21.374Z"
         },
         {
           "side": "home",
@@ -15880,8 +15880,8 @@
           "stars": 3,
           "ms": "",
           "closingOdds": -134,
-          "closingFair": 0.5718872636460934,
-          "closingAt": "2026-12-13T00:39:59.798Z"
+          "closingFair": 0.5700820261908188,
+          "closingAt": "2026-12-13T00:50:21.374Z"
         },
         {
           "side": "away",
@@ -17065,8 +17065,8 @@
           "book": "DraftKings",
           "fair": 0.4826358742837298,
           "closingOdds": 104,
-          "closingFair": 0.4918747891492732,
-          "closingAt": "2026-12-13T00:39:59.798Z"
+          "closingFair": 0.49150259601360563,
+          "closingAt": "2026-12-13T00:50:21.374Z"
         },
         {
           "side": "home",
@@ -17090,8 +17090,8 @@
           "book": "DraftKings",
           "fair": 0.5173641257162701,
           "closingOdds": -115,
-          "closingFair": 0.5081252108507268,
-          "closingAt": "2026-12-13T00:39:59.798Z"
+          "closingFair": 0.5084974039863943,
+          "closingAt": "2026-12-13T00:50:21.374Z"
         },
         {
           "side": "over",
@@ -18045,12 +18045,65 @@
           "closingAt": "2026-12-13T00:20:18.484Z"
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-12",
+      "mode": "forward",
+      "time": "2026-12-13T00:50:21.374Z",
+      "sport": "nba",
+      "quoted": 5,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 234.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-13T01:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-goldenstatewarriors:2026-12-13",
+          "recordedAt": "2026-12-13T00:50:21.374Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4986,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49863046174197084
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 234.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-13T01:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-goldenstatewarriors:2026-12-13",
+          "recordedAt": "2026-12-13T00:50:21.374Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5014,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.501369538258029
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T00:40:35.382Z",
-  "lastGradingAt": "2026-12-13T00:40:35.496Z",
+  "lastCaptureAt": "2026-12-13T00:50:36.515Z",
+  "lastGradingAt": "2026-12-13T00:50:36.757Z",
   "lastGradingRun": {
-    "at": "2026-12-13T00:40:35.496Z",
+    "at": "2026-12-13T00:50:36.757Z",
     "successful": true,
     "settled": 0
   }
