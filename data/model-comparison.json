@@ -18328,7 +18328,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.735587590112297
+          "fair": 0.735587590112297,
+          "closingOdds": -241,
+          "closingFair": 0.7043894441362293,
+          "closingAt": "2026-12-13T18:39:58.687Z"
         },
         {
           "side": "home",
@@ -18350,7 +18353,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2644124098877028
+          "fair": 0.2644124098877028,
+          "closingOdds": 221,
+          "closingFair": 0.2956105558637707,
+          "closingAt": "2026-12-13T18:39:58.687Z"
         },
         {
           "side": "away",
@@ -19537,7 +19543,10 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5044523597506678
+          "fair": 0.5044523597506678,
+          "closingOdds": -110,
+          "closingFair": 0.5,
+          "closingAt": "2026-12-13T18:39:58.687Z"
         },
         {
           "side": "under",
@@ -19559,7 +19568,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49554764024933207
+          "fair": 0.49554764024933207,
+          "closingOdds": -110,
+          "closingFair": 0.5,
+          "closingAt": "2026-12-13T18:39:58.687Z"
         }
       ]
     },
@@ -19874,12 +19886,65 @@
           "fair": 0.4921572764336061
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T18:39:58.687Z",
+      "sport": "nba",
+      "quoted": 6,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -7.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T18:39:58.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 7.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T18:39:58.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T18:30:38.666Z",
-  "lastGradingAt": "2026-12-13T18:30:38.975Z",
+  "lastCaptureAt": "2026-12-13T18:40:34.455Z",
+  "lastGradingAt": "2026-12-13T18:40:34.905Z",
   "lastGradingRun": {
-    "at": "2026-12-13T18:30:38.975Z",
+    "at": "2026-12-13T18:40:34.905Z",
     "successful": true,
     "settled": 0
   }
