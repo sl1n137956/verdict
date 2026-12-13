@@ -19349,12 +19349,65 @@
           "fair": 0.48921704514521225
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T13:50:32.017Z",
+      "sport": "nba",
+      "quoted": 6,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -9.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T13:50:32.017Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4931,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4931277775232511
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 9.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "Boston Celtics",
+          "startsAt": "2026-12-13T20:00:00.000Z",
+          "gameId": "nba:bostonceltics-brooklynnets:2026-12-13",
+          "recordedAt": "2026-12-13T13:50:32.017Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5069,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.506872222476749
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T13:40:36.078Z",
-  "lastGradingAt": "2026-12-13T13:40:36.448Z",
+  "lastCaptureAt": "2026-12-13T13:50:35.661Z",
+  "lastGradingAt": "2026-12-13T13:50:37.371Z",
   "lastGradingRun": {
-    "at": "2026-12-13T13:40:36.448Z",
+    "at": "2026-12-13T13:50:37.371Z",
     "successful": true,
     "settled": 0
   }
