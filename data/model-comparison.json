@@ -18329,9 +18329,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.735587590112297,
-          "closingOdds": -253,
-          "closingFair": 0.7133338498489191,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": -273,
+          "closingFair": 0.7200117889773062,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "home",
@@ -18354,9 +18354,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.2644124098877028,
-          "closingOdds": 235,
-          "closingFair": 0.2866661501510808,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": 249,
+          "closingFair": 0.2799882110226938,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "away",
@@ -18929,9 +18929,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.38314176245210724,
-          "closingOdds": 148,
-          "closingFair": 0.4013201729240591,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": 142,
+          "closingFair": 0.40609137055837563,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "home",
@@ -18954,9 +18954,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.6168582375478927,
-          "closingOdds": -161,
-          "closingFair": 0.5986798270759409,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": -158,
+          "closingFair": 0.5939086294416244,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "away",
@@ -19507,8 +19507,8 @@
           "book": "Novig after fees",
           "fair": 0.4954843079701965,
           "closingOdds": -112,
-          "closingFair": 0.5003848696599034,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingFair": 0.5032725216428305,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "under",
@@ -19531,9 +19531,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5045156920298035,
-          "closingOdds": -117,
-          "closingFair": 0.49961513034009675,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": 102,
+          "closingFair": 0.4967274783571694,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         }
       ]
     },
@@ -19567,7 +19567,7 @@
           "fair": 0.5044523597506678,
           "closingOdds": -110,
           "closingFair": 0.5044523597506678,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "under",
@@ -19592,7 +19592,7 @@
           "fair": 0.49554764024933207,
           "closingOdds": -110,
           "closingFair": 0.49554764024933207,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingAt": "2026-12-13T19:10:13.952Z"
         }
       ]
     },
@@ -19936,9 +19936,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5,
-          "closingOdds": -112,
-          "closingFair": 0.504890987917612,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": -117,
+          "closingFair": 0.5054587235396713,
+          "closingAt": "2026-12-13T19:10:13.952Z"
         },
         {
           "side": "home",
@@ -19961,17 +19961,114 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5,
-          "closingOdds": 102,
-          "closingFair": 0.49510901208238794,
-          "closingAt": "2026-12-13T19:00:31.131Z"
+          "closingOdds": 104,
+          "closingFair": 0.4945412764603288,
+          "closingAt": "2026-12-13T19:10:13.952Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T19:10:13.952Z",
+      "sport": "nba",
+      "quoted": 6,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 3.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Oklahoma City Thunder",
+          "away": "Toronto Raptors",
+          "startsAt": "2026-12-13T20:30:00.000Z",
+          "gameId": "nba:oklahomacitythunder-torontoraptors:2026-12-13",
+          "recordedAt": "2026-12-13T19:10:13.952Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4913,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49127688033794287
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -3.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Oklahoma City Thunder",
+          "away": "Toronto Raptors",
+          "startsAt": "2026-12-13T20:30:00.000Z",
+          "gameId": "nba:oklahomacitythunder-torontoraptors:2026-12-13",
+          "recordedAt": "2026-12-13T19:10:13.952Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5087,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5087231196620571
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 2.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T19:10:13.952Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5085,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5085084798925275
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -2.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Indiana Pacers",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-13T22:00:00.000Z",
+          "gameId": "nba:detroitpistons-indianapacers:2026-12-13",
+          "recordedAt": "2026-12-13T19:10:13.952Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4915,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4914915201074726
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T19:00:37.485Z",
-  "lastGradingAt": "2026-12-13T19:00:37.685Z",
+  "lastCaptureAt": "2026-12-13T19:10:36.721Z",
+  "lastGradingAt": "2026-12-13T19:10:37.101Z",
   "lastGradingRun": {
-    "at": "2026-12-13T19:00:37.685Z",
+    "at": "2026-12-13T19:10:37.101Z",
     "successful": true,
     "settled": 0
   }
