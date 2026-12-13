@@ -18471,8 +18471,8 @@
           "book": "Novig after fees",
           "fair": 0.38996245342920516,
           "closingOdds": 162,
-          "closingFair": 0.3747984954325632,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingFair": 0.3794411866160745,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "home",
@@ -18496,8 +18496,8 @@
           "book": "Novig after fees",
           "fair": 0.6100375465707949,
           "closingOdds": -176,
-          "closingFair": 0.6252015045674368,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingFair": 0.6205588133839255,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "away",
@@ -18520,9 +18520,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5245853394184978,
-          "closingOdds": -117,
-          "closingFair": 0.5240193918025562,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingOdds": -115,
+          "closingFair": 0.5189780361299672,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "home",
@@ -18545,9 +18545,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4754146605815022,
-          "closingOdds": 105,
-          "closingFair": 0.4759806081974437,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingOdds": 104,
+          "closingFair": 0.48102196387003276,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "over",
@@ -18616,7 +18616,7 @@
           "fair": 0.4455578077790951,
           "closingOdds": 118,
           "closingFair": 0.4479937670432412,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "home",
@@ -18641,7 +18641,7 @@
           "fair": 0.5544421922209049,
           "closingOdds": -129,
           "closingFair": 0.5520062329567589,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "away",
@@ -18665,8 +18665,8 @@
           "book": "Novig after fees",
           "fair": 0.5022865044644351,
           "closingOdds": -106,
-          "closingFair": 0.5023176876523904,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingFair": 0.5032660358810267,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "home",
@@ -18690,8 +18690,8 @@
           "book": "Novig after fees",
           "fair": 0.4977134955355649,
           "closingOdds": -104,
-          "closingFair": 0.49768231234760973,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingFair": 0.49673396411897325,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "over",
@@ -18716,7 +18716,7 @@
           "fair": 0.49554764024933207,
           "closingOdds": -108,
           "closingFair": 0.504580432392818,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "under",
@@ -18741,7 +18741,7 @@
           "fair": 0.5044523597506678,
           "closingOdds": -104,
           "closingFair": 0.49541956760718214,
-          "closingAt": "2026-12-13T17:50:28.606Z"
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "away",
@@ -19236,9 +19236,9 @@
           "ms": "",
           "book": "Kalshi after fees",
           "fair": 0.49554764024933207,
-          "closingOdds": -127,
-          "closingFair": 0.5144540750482619,
-          "closingAt": "2026-12-13T16:40:19.975Z"
+          "closingOdds": -112,
+          "closingFair": 0.5090362806668774,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         },
         {
           "side": "under",
@@ -19261,9 +19261,9 @@
           "ms": "",
           "book": "Bovada",
           "fair": 0.5044523597506678,
-          "closingOdds": -104,
-          "closingFair": 0.4855459249517381,
-          "closingAt": "2026-12-13T16:40:19.975Z"
+          "closingOdds": 102,
+          "closingFair": 0.49096371933312244,
+          "closingAt": "2026-12-13T17:59:38.272Z"
         }
       ]
     },
@@ -19733,12 +19733,153 @@
           "closingAt": "2026-12-13T17:50:28.606Z"
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-13T17:59:38.272Z",
+      "sport": "nfl",
+      "quoted": 13,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -1272,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": 0.8954042746408069,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.8954,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.895404274640807
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 1116,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": 0.10459572535919306,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.1046,
+          "stars": 4,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.10459572535919308
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -16.5,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5048,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5048224215594209
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 16.5,
+          "odds": -104,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4952,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49517757844057925
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 39.5,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5078,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5078427235663938
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 39.5,
+          "odds": 100,
+          "sport": "nfl",
+          "home": "Miami Dolphins",
+          "away": "Chicago Bears",
+          "startsAt": "2026-12-13T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-miamidolphins:2026-12-13",
+          "recordedAt": "2026-12-13T17:59:38.272Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4922,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4921572764336061
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-13T17:50:41.278Z",
-  "lastGradingAt": "2026-12-13T17:50:41.516Z",
+  "lastCaptureAt": "2026-12-13T18:00:38.409Z",
+  "lastGradingAt": "2026-12-13T18:00:38.666Z",
   "lastGradingRun": {
-    "at": "2026-12-13T17:50:41.516Z",
+    "at": "2026-12-13T18:00:38.666Z",
     "successful": true,
     "settled": 0
   }
