@@ -21138,8 +21138,8 @@
           "book": "Novig after fees",
           "fair": 0.5525036648406759,
           "closingOdds": -124,
-          "closingFair": 0.5399277029247453,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.5419847328244275,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21163,8 +21163,8 @@
           "book": "Novig after fees",
           "fair": 0.4474963351593242,
           "closingOdds": 113,
-          "closingFair": 0.4600722970752547,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.45801526717557256,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "away",
@@ -21275,9 +21275,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5242240989727334,
-          "closingOdds": -106,
+          "closingOdds": -108,
           "closingFair": 0.5047143126532152,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21302,7 +21302,7 @@
           "fair": 0.4757759010272665,
           "closingOdds": -104,
           "closingFair": 0.49528568734678485,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "away",
@@ -21325,9 +21325,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4979934635040516,
-          "closingOdds": 102,
-          "closingFair": 0.47989825306543826,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingOdds": 104,
+          "closingFair": 0.4794941088848793,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21350,9 +21350,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5020065364959485,
-          "closingOdds": -112,
-          "closingFair": 0.5201017469345618,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingOdds": -115,
+          "closingFair": 0.5205058911151207,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "over",
@@ -21376,8 +21376,8 @@
           "book": "Novig after fees",
           "fair": 0.4990173604579984,
           "closingOdds": -112,
-          "closingFair": 0.5092327823217302,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.5090043394577478,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "under",
@@ -21400,9 +21400,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5009826395420016,
-          "closingOdds": 102,
-          "closingFair": 0.4907672176782698,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingOdds": 100,
+          "closingFair": 0.49099566054225213,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "away",
@@ -21426,8 +21426,8 @@
           "book": "Novig after fees",
           "fair": 0.2677085870557863,
           "closingOdds": 298,
-          "closingFair": 0.2536795500777791,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.25586536230291035,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21451,8 +21451,8 @@
           "book": "Kalshi after fees",
           "fair": 0.7322914129442138,
           "closingOdds": -327,
-          "closingFair": 0.7463204499222209,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.7441346376970895,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "away",
@@ -21475,9 +21475,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.5069389085987246,
-          "closingOdds": 104,
-          "closingFair": 0.4874792742275789,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingOdds": 100,
+          "closingFair": 0.4887629037875453,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21500,9 +21500,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4930610914012753,
-          "closingOdds": -115,
-          "closingFair": 0.5125207257724211,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingOdds": -110,
+          "closingFair": 0.5112370962124547,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         }
       ]
     },
@@ -21707,8 +21707,8 @@
           "book": "Bovada",
           "fair": 0.49774245981578463,
           "closingOdds": -106,
-          "closingFair": 0.4998115205988266,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.5045156920298035,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "under",
@@ -21732,8 +21732,8 @@
           "book": "Bovada",
           "fair": 0.5022575401842152,
           "closingOdds": -106,
-          "closingFair": 0.5001884794011734,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.4954843079701965,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         }
       ]
     },
@@ -21819,8 +21819,8 @@
           "book": "Novig after fees",
           "fair": 0.5061039865159561,
           "closingOdds": -121,
-          "closingFair": 0.5138019496972757,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.513455194993503,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "home",
@@ -21844,8 +21844,8 @@
           "book": "Novig after fees",
           "fair": 0.49389601348404394,
           "closingOdds": -108,
-          "closingFair": 0.48619805030272434,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.48654480500649694,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         }
       ]
     },
@@ -22090,8 +22090,8 @@
           "book": "Novig after fees",
           "fair": 0.4929795663565714,
           "closingOdds": -104,
-          "closingFair": 0.49592605664745837,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.49714488409046026,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         },
         {
           "side": "under",
@@ -22115,16 +22115,16 @@
           "book": "Novig after fees",
           "fair": 0.5070204336434286,
           "closingOdds": -110,
-          "closingFair": 0.5040739433525417,
-          "closingAt": "2026-12-14T22:50:29.899Z"
+          "closingFair": 0.5028551159095397,
+          "closingAt": "2026-12-14T23:00:38.724Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T22:50:34.587Z",
-  "lastGradingAt": "2026-12-14T22:50:35.058Z",
+  "lastCaptureAt": "2026-12-14T23:00:39.772Z",
+  "lastGradingAt": "2026-12-14T23:00:40.466Z",
   "lastGradingRun": {
-    "at": "2026-12-14T22:50:35.058Z",
+    "at": "2026-12-14T23:00:40.466Z",
     "successful": true,
     "settled": 0
   }
