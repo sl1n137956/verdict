@@ -21959,12 +21959,65 @@
           "fair": 0.5044523597506678
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-14",
+      "mode": "forward",
+      "time": "2026-12-14T21:30:12.611Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 5.5,
+          "odds": 100,
+          "sport": "nfl",
+          "home": "Jacksonville Jaguars",
+          "away": "Pittsburgh Steelers",
+          "startsAt": "2026-12-15T01:15:00.000Z",
+          "gameId": "nfl:jacksonvillejaguars-pittsburghsteelers:2026-12-15",
+          "recordedAt": "2026-12-14T21:30:12.611Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.493,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49299689308446526
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -5.5,
+          "odds": -110,
+          "sport": "nfl",
+          "home": "Jacksonville Jaguars",
+          "away": "Pittsburgh Steelers",
+          "startsAt": "2026-12-15T01:15:00.000Z",
+          "gameId": "nfl:jacksonvillejaguars-pittsburghsteelers:2026-12-15",
+          "recordedAt": "2026-12-14T21:30:12.611Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.507,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5070031069155346
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T21:20:40.992Z",
-  "lastGradingAt": "2026-12-14T21:20:41.610Z",
+  "lastCaptureAt": "2026-12-14T21:30:36.570Z",
+  "lastGradingAt": "2026-12-14T21:30:36.963Z",
   "lastGradingRun": {
-    "at": "2026-12-14T21:20:41.610Z",
+    "at": "2026-12-14T21:30:36.963Z",
     "successful": true,
     "settled": 0
   }
