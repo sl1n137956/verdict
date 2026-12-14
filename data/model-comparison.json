@@ -20883,7 +20883,7 @@
           "fair": 0.6396440565783346,
           "closingOdds": -184,
           "closingFair": 0.6354035705305507,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingAt": "2026-12-14T01:40:28.896Z"
         },
         {
           "side": "home",
@@ -20908,7 +20908,7 @@
           "fair": 0.3603559434216655,
           "closingOdds": 165,
           "closingFair": 0.36459642946944937,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingAt": "2026-12-14T01:40:28.896Z"
         },
         {
           "side": "away",
@@ -20932,8 +20932,8 @@
           "book": "Bovada",
           "fair": 0.4908340971585702,
           "closingOdds": -108,
-          "closingFair": 0.49238667921983764,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingFair": 0.49096175231538436,
+          "closingAt": "2026-12-14T01:40:28.896Z"
         },
         {
           "side": "home",
@@ -20957,8 +20957,8 @@
           "book": "Kalshi after fees",
           "fair": 0.5091659028414299,
           "closingOdds": -112,
-          "closingFair": 0.5076133207801624,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingFair": 0.5090382476846154,
+          "closingAt": "2026-12-14T01:40:28.896Z"
         },
         {
           "side": "over",
@@ -20982,8 +20982,8 @@
           "book": "Novig after fees",
           "fair": 0.5035190959444655,
           "closingOdds": -112,
-          "closingFair": 0.5053935210915682,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingFair": 0.5073787083033592,
+          "closingAt": "2026-12-14T01:40:28.896Z"
         },
         {
           "side": "under",
@@ -21006,17 +21006,17 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.4964809040555346,
-          "closingOdds": 100,
-          "closingFair": 0.4946064789084318,
-          "closingAt": "2026-12-14T01:30:27.472Z"
+          "closingOdds": 102,
+          "closingFair": 0.4926212916966408,
+          "closingAt": "2026-12-14T01:40:28.896Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T01:30:43.453Z",
-  "lastGradingAt": "2026-12-14T01:30:44.163Z",
+  "lastCaptureAt": "2026-12-14T01:40:39.374Z",
+  "lastGradingAt": "2026-12-14T01:40:39.842Z",
   "lastGradingRun": {
-    "at": "2026-12-14T01:30:44.163Z",
+    "at": "2026-12-14T01:40:39.842Z",
     "successful": true,
     "settled": 0
   }
