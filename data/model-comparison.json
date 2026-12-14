@@ -20883,7 +20883,7 @@
           "fair": 0.6396440565783346,
           "closingOdds": -184,
           "closingFair": 0.6383787519747236,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingAt": "2026-12-14T01:20:29.602Z"
         },
         {
           "side": "home",
@@ -20908,7 +20908,7 @@
           "fair": 0.3603559434216655,
           "closingOdds": 168,
           "closingFair": 0.3616212480252765,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingAt": "2026-12-14T01:20:29.602Z"
         },
         {
           "side": "away",
@@ -20932,8 +20932,8 @@
           "book": "Bovada",
           "fair": 0.4908340971585702,
           "closingOdds": -108,
-          "closingFair": 0.4927147457871476,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingFair": 0.49237305125073944,
+          "closingAt": "2026-12-14T01:20:29.602Z"
         },
         {
           "side": "home",
@@ -20957,8 +20957,8 @@
           "book": "Kalshi after fees",
           "fair": 0.5091659028414299,
           "closingOdds": -112,
-          "closingFair": 0.5072852542128523,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingFair": 0.5076269487492605,
+          "closingAt": "2026-12-14T01:20:29.602Z"
         },
         {
           "side": "over",
@@ -20983,7 +20983,7 @@
           "fair": 0.5035190959444655,
           "closingOdds": -110,
           "closingFair": 0.502225882562436,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingAt": "2026-12-14T01:20:29.602Z"
         },
         {
           "side": "under",
@@ -21008,15 +21008,15 @@
           "fair": 0.4964809040555346,
           "closingOdds": 100,
           "closingFair": 0.49777411743756406,
-          "closingAt": "2026-12-14T01:10:30.465Z"
+          "closingAt": "2026-12-14T01:20:29.602Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T01:10:35.874Z",
-  "lastGradingAt": "2026-12-14T01:10:36.732Z",
+  "lastCaptureAt": "2026-12-14T01:20:36.619Z",
+  "lastGradingAt": "2026-12-14T01:20:36.902Z",
   "lastGradingRun": {
-    "at": "2026-12-14T01:10:36.732Z",
+    "at": "2026-12-14T01:20:36.902Z",
     "successful": true,
     "settled": 0
   }
