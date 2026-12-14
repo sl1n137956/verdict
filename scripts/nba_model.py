@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""NBA game model: ESPN box scores -> pregame features -> walk-forward backtest.
+
+  python scripts/nba_model.py fetch 2009 2027   # download seasons (end year), cached per game
+  python scripts/nba_model.py backtest          # features, train on past seasons, test on the next
+
+Every feature for a game uses only games that finished before it. Who is out comes
+from the box score (a rotation player missing or DNP); in live use that is the
+pregame injury report, known before tip.
+Python 3.11+, numpy, requests.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import math
+import sys
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / 'data' / 'nba' / 'espn'
+BASE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba'
+S = requests.Session()
+S.headers['User-Agent'] = 'verdict-research'
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            r = S.get(url, timeout=30)
+            if r.status_code == 200:
+                return r.json()
+            if r.status_code == 404:
+                return None
+        except (requests.RequestException, ValueError):
+            pass
+        time.sleep(2 ** i)
+    return None
+
+
+def season_dates(end_year):
+    d, stop = date(end_year - 1, 10, 1), date(end_year, 6, 30)
+    while d <= stop:
+        yield d
+        d += timedelta(days=1)
+
+
+def list_games(end_year):
+    def day(d):
+        js = get(f'{BASE}/scoreboard?dates={d:%Y%m%d}&limit=100') or {}
+        return [e for e in js.get('events', []) if e.get('season', {}).get('type') in (2, 3)
+                and e.get('status', {}).get('type', {}).get('completed')]
+    with ThreadPoolExecutor(8) as ex:
+        events = [e for day_events in ex.map(day, season_dates(end_year)) for e in day_events]
+    return {e['id']: e for e in events}
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def att(made_att):
+    parts = str(made_att or '').split('-')
+    return num(parts[1]) or 0 if len(parts) == 2 else 0
+
+
+def compact(event, summary):
+    comp = event['competitions'][0]
+    teams = {c['homeAway']: c for c in comp['competitors']}
+    game = {
+        'id': event['id'], 'date': event['date'], 'type': event['season']['type'],
+        'neutral': bool(comp.get('neutralSite')),
+        'home': teams['home']['team']['abbreviation'], 'away': teams['away']['team']['abbreviation'],
+        'hs': int(teams['home']['score']), 'as': int(teams['away']['score']),
+        'players': [], 'line': None,
+    }
+    for side in (summary or {}).get('boxscore', {}).get('players', []):
+        abbr = side['team']['abbreviation']
+        stat = (side.get('statistics') or [{}])[0]
+        labels = stat.get('labels') or []
+        for a in stat.get('athletes') or []:
+            if not (a.get('athlete') or {}).get('id'):
+                continue  # a few old box scores carry an unnamed row
+            row = dict(zip(labels, a.get('stats') or []))
+            mins = num(str(row.get('MIN', '')).split(':')[0]) or 0.0
+            game['players'].append({
+                'id': a['athlete']['id'], 'name': a['athlete'].get('shortName'), 'team': abbr,
+                'min': mins if not a.get('didNotPlay') else 0.0,
+                'pts': num(row.get('PTS')) or 0, 'reb': num(row.get('REB')) or 0, 'ast': num(row.get('AST')) or 0,
+                'stl': num(row.get('STL')) or 0, 'blk': num(row.get('BLK')) or 0, 'to': num(row.get('TO')) or 0,
+                'pm': num(row.get('+/-')) or 0,
+                'fga': att(row.get('FG')), 'fta': att(row.get('FT')),
+            })
+    for pc in (summary or {}).get('pickcenter') or []:
+        spread = num(pc.get('spread'))
+        if spread is not None:
+            game['line'] = {'book': pc['provider']['name'], 'spread': spread, 'total': num(pc.get('overUnder')),
+                            'hml': num((pc.get('homeTeamOdds') or {}).get('moneyLine')),
+                            'aml': num((pc.get('awayTeamOdds') or {}).get('moneyLine'))}
+            break
+    return game
+
+
+def fetch(first, last):
+    RAW.mkdir(parents=True, exist_ok=True)
+    for year in range(first, last + 1):
+        path = RAW / f'{year}.jsonl.gz'
+        have = {}
+        if path.exists():
+            with gzip.open(path, 'rt') as f:
+                have = {g['id']: g for g in map(json.loads, f)}
+        events = list_games(year)
+        todo = [e for i, e in events.items() if i not in have or not have[i]['players'] or 'fga' not in have[i]['players'][0]]
+        print(f'{year}: {len(events)} finished games, {len(todo)} to download', flush=True)
+        with ThreadPoolExecutor(16) as ex:
+            for g in ex.map(lambda e: compact(e, get(f'{BASE}/summary?event={e["id"]}')), todo):
+                have[g['id']] = g
+        with gzip.open(path, 'wt') as f:
+            for g in sorted(have.values(), key=lambda g: g['date']):
+                f.write(json.dumps(g, separators=(',', ':')) + '\n')
+        print(f'{year}: saved {len(have)} games, {sum(1 for g in have.values() if g["players"])} with box scores, '
+              f'{sum(1 for g in have.values() if g["line"])} with a line', flush=True)
+
+
+
+# ---------------------------------------------------------------- features
+
+# Arena latitude, longitude, altitude in metres. Old franchise codes share the new city when it barely moved.
+ARENA = {
+    'ATL': (33.757, -84.396, 0), 'BOS': (42.366, -71.062, 0), 'BKN': (40.683, -73.975, 0), 'NJ': (40.734, -74.171, 0),
+    'CHA': (35.225, -80.839, 0), 'CHI': (41.881, -87.674, 0), 'CLE': (41.497, -81.688, 0), 'DAL': (32.790, -96.810, 0),
+    'DEN': (39.749, -105.008, 1609), 'DET': (42.341, -83.055, 0), 'GS': (37.768, -122.388, 0), 'HOU': (29.751, -95.362, 0),
+    'IND': (39.764, -86.155, 0), 'LAC': (34.043, -118.267, 0), 'LAL': (34.043, -118.267, 0), 'MEM': (35.138, -90.051, 0),
+    'MIA': (25.781, -80.188, 0), 'MIL': (43.045, -87.917, 0), 'MIN': (44.979, -93.276, 0), 'NO': (29.949, -90.082, 0),
+    'NOH': (29.949, -90.082, 0), 'NOK': (35.463, -97.515, 0), 'NY': (40.751, -73.993, 0), 'OKC': (35.463, -97.515, 0),
+    'SEA': (47.622, -122.354, 0), 'ORL': (28.539, -81.384, 0), 'PHI': (39.901, -75.172, 0), 'PHX': (33.446, -112.071, 0),
+    'POR': (45.532, -122.667, 0), 'SAC': (38.580, -121.500, 0), 'SA': (29.427, -98.438, 0), 'TOR': (43.643, -79.379, 0),
+    'UTAH': (40.768, -111.901, 1288), 'UTA': (40.768, -111.901, 1288), 'WSH': (38.898, -77.021, 0),
+}
+
+
+def km(a, b):
+    if a not in ARENA or b not in ARENA:
+        return 0.0
+    (la1, lo1, _), (la2, lo2, _) = ARENA[a], ARENA[b]
+    p1, p2 = math.radians(la1), math.radians(la2)
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lo2 - lo1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def box_value(p):
+    """Game Score style production, with shooting cost so volume without efficiency is not rewarded."""
+    return p['pts'] - 0.45 * p['fga'] - 0.2 * p['fta'] + 0.45 * p['reb'] + 0.7 * p['ast'] + p['stl'] + 0.7 * p['blk'] - p['to']
+
+
+def load_games():
+    games = []
+    for path in sorted(RAW.glob('*.jsonl.gz')):
+        season = int(path.name[:4])
+        with gzip.open(path, 'rt') as f:
+            for g in map(json.loads, f):
+                g['season'] = season
+                if g['home'] in ARENA and g['away'] in ARENA:  # drops All-Star and exhibition teams
+                    games.append(g)
+    games.sort(key=lambda g: g['date'])
+    return games
+
+
+FEATURES = ['home', 'elo', 'form', 'roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four', 'travel', 'tz', 'altitude', 'playoff']
+GROUPS = {
+    'team rating (Elo)': ['elo'], 'recent form': ['form'],
+    'player ratings (roster)': ['roster', 'roster_pm'],
+    'injuries / who is out': ['missing', 'missing_pm', 'out_min'],
+    'rest and schedule': ['rest', 'b2b', 'three_in_four'], 'travel and altitude': ['travel', 'tz', 'altitude'],
+}
+REPL = -0.05  # box value per minute of a replacement-level player
+
+
+def build_rows(games):
+    elo = defaultdict(lambda: 1500.0)
+    elo_season = {}
+    form = defaultdict(float)
+    last = {}            # team -> (date, arena code)
+    recent = defaultdict(list)  # team -> recent game dates
+    pval = {}            # player id -> [minutes seen, value per min, pm per min]
+    pmin = defaultdict(lambda: defaultdict(float))  # team -> player -> expected minutes
+    rows = []
+    for g in games:
+        when = datetime.fromisoformat(g['date'].replace('Z', '+00:00'))
+        h, a = g['home'], g['away']
+        for t in (h, a):
+            if elo_season.get(t) != g['season']:
+                elo[t] = 1500 + 0.75 * (elo[t] - 1500)
+                elo_season[t] = g['season']
+                form[t] *= 0.5
+        venue = h
+        played = defaultdict(set)
+        for p in g['players']:
+            if p['min'] > 0:
+                played[p['team']].add(p['id'])
+
+        def side(t):
+            exp = pmin[t]
+            rot = sorted(exp.items(), key=lambda kv: -kv[1])[:13]
+            def strength(col):
+                tot = sum(m for _, m in rot)
+                scale = min(1.0, 240 / tot) if tot else 0
+                val = sum(m * scale * pval.get(pid, (0, REPL, 0))[col] for pid, m in rot)
+                return val + max(0, 240 - tot * scale) * (REPL if col == 1 else 0)
+            ids_today = played.get(t, set())
+            # Out tonight = a regular (12+ expected minutes) who did not play; value lost vs a replacement.
+            out = [(pid, m) for pid, m in rot if m >= 12 and pid not in ids_today]
+            def lost(col):
+                return sum(m * (pval.get(pid, (0, REPL, 0))[col] - (REPL if col == 1 else 0)) for pid, m in out)
+            prev = last.get(t)
+            rest = min(3.0, (when - prev[0]).total_seconds() / 86400 - 0.5) if prev else 3.0
+            dates = [d for d in recent[t] if (when - d).days < 4]
+            travel = km(prev[1], venue) if prev else 0.0
+            tz = abs(ARENA.get(prev[1], (0, 0, 0))[1] - ARENA.get(venue, (0, 0, 0))[1]) / 15 if prev and prev[1] in ARENA and venue in ARENA else 0.0
+            return dict(roster=strength(1) if rot else 0, roster_pm=strength(2) if rot else 0,
+                        missing=lost(1), missing_pm=lost(2), out_min=sum(m for _, m in out) / 48,
+                        rest=rest, b2b=float(rest < 1), three_in_four=float(len(dates) >= 2), travel=travel / 1000, tz=tz,
+                        known=bool(rot) and bool(ids_today))
+        H, A = side(h), side(a)
+        alt = ARENA.get(h, (0, 0, 0))[2] / 1000 if not g['neutral'] else 0.0
+        x = dict(home=0.0 if g['neutral'] else 1.0, elo=(elo[h] - elo[a]) / 25, form=form[h] - form[a],
+                 altitude=alt, playoff=float(g['type'] == 3))
+        for k in ('roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four', 'travel', 'tz'):
+            x[k] = H[k] - A[k]
+        margin = g['hs'] - g['as']
+        line = g.get('line') or {}
+        rows.append(dict(id=g['id'], season=g['season'], date=g['date'][:10], home_team=h, away_team=a, x=x,
+                         margin=margin, spread=line.get('spread'), book=line.get('book'), known=H['known'] and A['known']))
+        # ---- update state with the result (after the row is written)
+        exp_margin = (elo[h] - elo[a] + (0 if g['neutral'] else 100)) / 28
+        k = 20 * ((abs(margin) + 3) ** 0.8) / (7.5 + 0.006 * abs(elo[h] - elo[a]))
+        win = 1.0 if margin > 0 else 0.0
+        pwin = 1 / (1 + 10 ** (-(elo[h] - elo[a] + (0 if g['neutral'] else 100)) / 400))
+        elo[h] += k * (win - pwin)
+        elo[a] -= k * (win - pwin)
+        form[h] = 0.85 * form[h] + 0.15 * (margin - exp_margin)
+        form[a] = 0.85 * form[a] + 0.15 * (-margin + exp_margin)
+        for t in (h, a):
+            last[t] = (when, venue)
+            recent[t] = [d for d in recent[t] if (when - d).days < 4] + [when]
+            for pid in list(pmin[t]):
+                if pid not in played.get(t, set()):
+                    pmin[t][pid] *= 0.9  # out tonight: slowly fades from the rotation
+                    if pmin[t][pid] < 3:
+                        del pmin[t][pid]
+        has_pm = any(p['pm'] for p in g['players'])  # box scores before ~2008 have no +/-
+        for p in g['players']:
+            if p['min'] <= 0:
+                continue
+            t = p['team']
+            pmin[t][p['id']] = 0.8 * pmin[t].get(p['id'], p['min']) + 0.2 * p['min']
+            seen, v, pm = pval.get(p['id'], (0.0, REPL, 0.0))
+            w = p['min'] / (seen + p['min'] + 150)  # 150 prior minutes at replacement keep small samples humble
+            v += w * (box_value(p) / p['min'] - v)
+            if has_pm:
+                pm += w * (p['pm'] / p['min'] - pm)
+            pval[p['id']] = (min(seen + p['min'], 3000), v, pm)
+    return rows
+
+
+# ---------------------------------------------------------------- model
+
+def norm_cdf(z):
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def fit(rows, feats, ridge=5.0):
+    X = np.array([[r['x'][f] for f in feats] for r in rows])
+    y = np.array([r['margin'] for r in rows], float)
+    mu, sd = X.mean(0), X.std(0)
+    sd[sd < 1e-6] = 1.0  # a constant column (no neutral games) must not blow up
+    Z = np.c_[np.ones(len(X)), (X - mu) / sd]
+    pen = ridge * np.eye(Z.shape[1]); pen[0, 0] = 0
+    beta = np.linalg.solve(Z.T @ Z + pen, Z.T @ y)
+    sigma = float(np.std(y - Z @ beta))
+    return dict(feats=feats, mu=mu, sd=sd, beta=beta, sigma=sigma)
+
+
+def predict(m, rows):
+    X = np.array([[r['x'][f] for f in m['feats']] for r in rows])
+    return np.c_[np.ones(len(X)), (X - m['mu']) / m['sd']] @ m['beta']
+
+
+def scores(p, win):
+    p = np.clip(p, 1e-4, 1 - 1e-4)
+    return dict(acc=float(np.mean((p > 0.5) == win)), brier=float(np.mean((p - win) ** 2)),
+                logloss=float(-np.mean(win * np.log(p) + (1 - win) * np.log(1 - p))))
+
+
+def walk_forward(rows, feats, first_test):
+    out = []
+    for season in sorted({r['season'] for r in rows}):
+        if season < first_test:
+            continue
+        train = [r for r in rows if r['season'] < season]
+        test = [r for r in rows if r['season'] == season and r['margin'] != 0]
+        if not test:
+            continue
+        m = fit(train, feats)
+        mar = predict(m, test)
+        for r, pm in zip(test, mar):
+            out.append((r, float(pm), norm_cdf(pm / m['sigma'])))
+    return out
+
+
+def backtest(first_test=2012):
+    games = load_games()
+    rows = [r for r in build_rows(games) if r['season'] >= 2005]  # 2004 only warms up ratings
+    rows = [r for r in rows if r['known']]
+    print(f'{len(rows)} games with box scores, seasons {rows[0]["season"]}-{rows[-1]["season"]}')
+    res = walk_forward(rows, FEATURES, first_test)
+    win = np.array([r['margin'] > 0 for r, _, _ in res], float)
+    p = np.array([q for _, _, q in res])
+    report = {'tested_games': len(res), 'seasons': f'{first_test}-{rows[-1]["season"]}', 'model': scores(p, win)}
+    report['home_team_always'] = scores(np.full(len(win), 0.6), win)
+    elo_only = walk_forward(rows, ['home', 'elo'], first_test)
+    report['elo_only'] = scores(np.array([q for _, _, q in elo_only]), win)
+    # Market: spread -> win chance with the usual NBA 12-point spread of outcomes.
+    with_line = [(r, pm, q) for r, pm, q in res if r['spread'] is not None]
+    wl = np.array([r['margin'] > 0 for r, _, _ in with_line], float)
+    report['games_with_line'] = len(with_line)
+    report['model_on_line_games'] = scores(np.array([q for _, _, q in with_line]), wl)
+    report['market_on_line_games'] = scores(np.array([norm_cdf(-r['spread'] / 12) for r, _, _ in with_line]), wl)
+    # Against the spread: when the model disagrees with the line by N points, does its side cover?
+    ats = {}
+    for edge in (0, 1, 2, 3, 4, 6):
+        picks = [(r, pm) for r, pm, _ in with_line if abs(pm + r['spread']) >= edge and r['margin'] + r['spread'] != 0]
+        hits = sum(1 for r, pm in picks if (pm + r['spread'] > 0) == (r['margin'] + r['spread'] > 0))
+        ats[f'{edge}+ pts'] = dict(picks=len(picks), per_season=round(len(picks) / max(1, len({r['season'] for r, _ in picks})), 0),
+                                   cover=round(hits / max(1, len(picks)), 4))
+    report['against_spread'] = ats
+    base = report['model']['logloss']
+    report['feature_groups'] = {}
+    for name, fs in GROUPS.items():
+        drop = walk_forward(rows, [f for f in FEATURES if f not in fs], first_test)
+        ll = scores(np.array([q for _, _, q in drop]), win)['logloss']
+        report['feature_groups'][name] = round(ll - base, 5)  # > 0: removing it hurts, so it helps
+    m = fit(rows, FEATURES)
+    report['weights_per_sd'] = {f: round(float(b), 3) for f, b in zip(FEATURES, m['beta'][1:])}
+    report['sigma'] = round(m['sigma'], 2)
+    per = defaultdict(list)
+    for (r, _, q), w in zip(res, win):
+        per[r['season']].append((q, w))
+    report['by_season'] = {s: {'games': len(v), **{k: round(x, 4) for k, x in scores(np.array([q for q, _ in v]), np.array([w for _, w in v])).items()}} for s, v in sorted(per.items())}
+    out = ROOT / 'data' / 'nba' / 'model_backtest.json'
+    out.write_text(json.dumps(report, indent=2))
+    print(json.dumps({k: v for k, v in report.items() if k != 'by_season'}, indent=2))
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'fetch':
+        fetch(int(sys.argv[2]), int(sys.argv[3]))
+    elif cmd == 'backtest':
+        backtest()
+    else:
+        sys.exit(__doc__)

@@ -1,0 +1,198 @@
+{
+  "tested_games": 20938,
+  "seasons": "2010-2027",
+  "model": {
+    "acc": 0.676950998185118,
+    "brier": 0.20583276808256043,
+    "logloss": 0.5976144258638878
+  },
+  "home_team_always": {
+    "acc": 0.5749355239277868,
+    "brier": 0.24501289521444264,
+    "logloss": 0.6831744375095508
+  },
+  "elo_only": {
+    "acc": 0.6622409017098099,
+    "brier": 0.2123115618474105,
+    "logloss": 0.6126101481890296
+  },
+  "games_with_line": 14361,
+  "model_on_line_games": {
+    "acc": 0.6733514379221502,
+    "brier": 0.20773580822918097,
+    "logloss": 0.6020577687263118
+  },
+  "market_on_line_games": {
+    "acc": 0.6794791449063435,
+    "brier": 0.2054763955389042,
+    "logloss": 0.5969535530660761
+  },
+  "against_spread": {
+    "0+ pts": {
+      "picks": 14119,
+      "per_season": 1086.0,
+      "cover": 0.5056
+    },
+    "1+ pts": {
+      "picks": 9334,
+      "per_season": 718.0,
+      "cover": 0.5105
+    },
+    "2+ pts": {
+      "picks": 5466,
+      "per_season": 420.0,
+      "cover": 0.5156
+    },
+    "3+ pts": {
+      "picks": 2936,
+      "per_season": 226.0,
+      "cover": 0.5201
+    },
+    "4+ pts": {
+      "picks": 1395,
+      "per_season": 107.0,
+      "cover": 0.5326
+    },
+    "6+ pts": {
+      "picks": 324,
+      "per_season": 25.0,
+      "cover": 0.5772
+    }
+  },
+  "feature_groups": {
+    "team rating (Elo)": 0.0037,
+    "recent form": 0.00053,
+    "player ratings (roster)": 0.00596,
+    "injuries / who is out": 0.00756,
+    "rest and schedule": 0.00138,
+    "travel and altitude": -3e-05
+  },
+  "weights_per_sd": {
+    "home": 0.132,
+    "elo": 3.707,
+    "form": 0.639,
+    "roster": 1.825,
+    "roster_pm": 1.1,
+    "missing": -4.302,
+    "missing_pm": -0.525,
+    "out_min": 2.971,
+    "rest": 0.087,
+    "b2b": -0.816,
+    "three_in_four": -0.159,
+    "travel": 0.312,
+    "tz": -0.434,
+    "altitude": 0.237,
+    "playoff": 0.506
+  },
+  "sigma": 12.52,
+  "by_season": {
+    "2010": {
+      "games": 1312,
+      "acc": 0.6944,
+      "brier": 0.1989,
+      "logloss": 0.5812
+    },
+    "2011": {
+      "games": 1311,
+      "acc": 0.6964,
+      "brier": 0.1982,
+      "logloss": 0.5811
+    },
+    "2012": {
+      "games": 1074,
+      "acc": 0.6909,
+      "brier": 0.2031,
+      "logloss": 0.5915
+    },
+    "2013": {
+      "games": 1135,
+      "acc": 0.6952,
+      "brier": 0.1956,
+      "logloss": 0.5743
+    },
+    "2014": {
+      "games": 1151,
+      "acc": 0.6655,
+      "brier": 0.2052,
+      "logloss": 0.5956
+    },
+    "2015": {
+      "games": 1133,
+      "acc": 0.699,
+      "brier": 0.1969,
+      "logloss": 0.5764
+    },
+    "2016": {
+      "games": 1154,
+      "acc": 0.6976,
+      "brier": 0.1932,
+      "logloss": 0.568
+    },
+    "2017": {
+      "games": 1140,
+      "acc": 0.6789,
+      "brier": 0.2072,
+      "logloss": 0.6013
+    },
+    "2018": {
+      "games": 1140,
+      "acc": 0.664,
+      "brier": 0.2102,
+      "logloss": 0.6082
+    },
+    "2019": {
+      "games": 1310,
+      "acc": 0.671,
+      "brier": 0.2074,
+      "logloss": 0.6016
+    },
+    "2020": {
+      "games": 971,
+      "acc": 0.6684,
+      "brier": 0.2109,
+      "logloss": 0.611
+    },
+    "2021": {
+      "games": 1162,
+      "acc": 0.6325,
+      "brier": 0.2211,
+      "logloss": 0.6303
+    },
+    "2022": {
+      "games": 1317,
+      "acc": 0.6651,
+      "brier": 0.2155,
+      "logloss": 0.6208
+    },
+    "2023": {
+      "games": 1314,
+      "acc": 0.6606,
+      "brier": 0.2213,
+      "logloss": 0.6342
+    },
+    "2024": {
+      "games": 1313,
+      "acc": 0.6679,
+      "brier": 0.2046,
+      "logloss": 0.5943
+    },
+    "2025": {
+      "games": 1315,
+      "acc": 0.673,
+      "brier": 0.2044,
+      "logloss": 0.5933
+    },
+    "2026": {
+      "games": 1316,
+      "acc": 0.6945,
+      "brier": 0.2012,
+      "logloss": 0.5871
+    },
+    "2027": {
+      "games": 370,
+      "acc": 0.6541,
+      "brier": 0.2177,
+      "logloss": 0.6231
+    }
+  }
+}
