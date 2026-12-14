@@ -21906,12 +21906,65 @@
           "fair": 0.48059244832919507
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-14",
+      "mode": "forward",
+      "time": "2026-12-14T18:10:36.802Z",
+      "sport": "nba",
+      "quoted": 11,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 211.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-15T00:00:00.000Z",
+          "gameId": "nba:brooklynnets-detroitpistons:2026-12-15",
+          "recordedAt": "2026-12-14T18:10:36.802Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.49554764024933207
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 211.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Brooklyn Nets",
+          "startsAt": "2026-12-15T00:00:00.000Z",
+          "gameId": "nba:brooklynnets-detroitpistons:2026-12-15",
+          "recordedAt": "2026-12-14T18:10:36.802Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5044523597506678
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T18:00:40.010Z",
-  "lastGradingAt": "2026-12-14T18:00:40.699Z",
+  "lastCaptureAt": "2026-12-14T18:10:41.937Z",
+  "lastGradingAt": "2026-12-14T18:10:42.501Z",
   "lastGradingRun": {
-    "at": "2026-12-14T18:00:40.699Z",
+    "at": "2026-12-14T18:10:42.501Z",
     "successful": true,
     "settled": 0
   }
