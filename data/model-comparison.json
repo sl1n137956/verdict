@@ -21747,12 +21747,65 @@
           "fair": 0.4992248651872072
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-14",
+      "mode": "forward",
+      "time": "2026-12-14T14:00:38.266Z",
+      "sport": "nba",
+      "quoted": 11,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -1.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Orlando Magic",
+          "away": "Philadelphia 76ers",
+          "startsAt": "2026-12-15T00:00:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-15",
+          "recordedAt": "2026-12-14T14:00:38.266Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5061,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5061039865159561
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 1.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Orlando Magic",
+          "away": "Philadelphia 76ers",
+          "startsAt": "2026-12-15T00:00:00.000Z",
+          "gameId": "nba:orlandomagic-philadelphia76ers:2026-12-15",
+          "recordedAt": "2026-12-14T14:00:38.266Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4939,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49389601348404394
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T13:50:37.190Z",
-  "lastGradingAt": "2026-12-14T13:50:37.473Z",
+  "lastCaptureAt": "2026-12-14T14:00:39.293Z",
+  "lastGradingAt": "2026-12-14T14:00:39.577Z",
   "lastGradingRun": {
-    "at": "2026-12-14T13:50:37.473Z",
+    "at": "2026-12-14T14:00:39.577Z",
     "successful": true,
     "settled": 0
   }
