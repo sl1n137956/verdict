@@ -20899,7 +20899,9 @@
           "fair": 0.6396440565783346,
           "closingOdds": -184,
           "closingFair": 0.6358220909568744,
-          "closingAt": "2026-12-14T01:50:33.642Z"
+          "closingAt": "2026-12-14T01:50:33.642Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "home",
@@ -20924,7 +20926,9 @@
           "fair": 0.3603559434216655,
           "closingOdds": 168,
           "closingFair": 0.36417790904312564,
-          "closingAt": "2026-12-14T01:50:33.642Z"
+          "closingAt": "2026-12-14T01:50:33.642Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "away",
@@ -20949,7 +20953,9 @@
           "fair": 0.4908340971585702,
           "closingOdds": -102,
           "closingFair": 0.49001893057800655,
-          "closingAt": "2026-12-14T01:50:33.642Z"
+          "closingAt": "2026-12-14T01:50:33.642Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "home",
@@ -20974,7 +20980,9 @@
           "fair": 0.5091659028414299,
           "closingOdds": -112,
           "closingFair": 0.5099810694219935,
-          "closingAt": "2026-12-14T01:50:33.642Z"
+          "closingAt": "2026-12-14T01:50:33.642Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "over",
@@ -20999,7 +21007,9 @@
           "fair": 0.5035190959444655,
           "closingOdds": -112,
           "closingFair": 0.5073787083033592,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingAt": "2026-12-14T01:40:28.896Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "under",
@@ -21024,7 +21034,9 @@
           "fair": 0.4964809040555346,
           "closingOdds": 102,
           "closingFair": 0.4926212916966408,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingAt": "2026-12-14T01:40:28.896Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         }
       ]
     },
@@ -21055,7 +21067,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.4988679303312568
+          "fair": 0.4988679303312568,
+          "result": "Won",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         },
         {
           "side": "under",
@@ -21077,15 +21091,17 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.501132069668743
+          "fair": 0.501132069668743,
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:40:37.867Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T04:30:35.502Z",
-  "lastGradingAt": "2026-12-14T04:30:35.920Z",
+  "lastCaptureAt": "2026-12-14T04:40:37.446Z",
+  "lastGradingAt": "2026-12-14T04:40:37.867Z",
   "lastGradingRun": {
-    "at": "2026-12-14T04:30:35.920Z",
+    "at": "2026-12-14T04:40:37.867Z",
     "successful": true,
     "settled": 0
   }
