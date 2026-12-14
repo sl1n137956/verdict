@@ -21800,12 +21800,65 @@
           "fair": 0.49389601348404394
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-14",
+      "mode": "forward",
+      "time": "2026-12-14T14:20:28.034Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 6,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Jacksonville Jaguars",
+          "away": "Pittsburgh Steelers",
+          "startsAt": "2026-12-15T01:15:00.000Z",
+          "gameId": "nfl:jacksonvillejaguars-pittsburghsteelers:2026-12-15",
+          "recordedAt": "2026-12-14T14:20:28.034Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4932,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4932249322493225
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -6,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Jacksonville Jaguars",
+          "away": "Pittsburgh Steelers",
+          "startsAt": "2026-12-15T01:15:00.000Z",
+          "gameId": "nfl:jacksonvillejaguars-pittsburghsteelers:2026-12-15",
+          "recordedAt": "2026-12-14T14:20:28.034Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5068,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5067750677506776
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T14:10:42.463Z",
-  "lastGradingAt": "2026-12-14T14:10:42.710Z",
+  "lastCaptureAt": "2026-12-14T14:20:36.735Z",
+  "lastGradingAt": "2026-12-14T14:20:37.101Z",
   "lastGradingRun": {
-    "at": "2026-12-14T14:10:42.710Z",
+    "at": "2026-12-14T14:20:37.101Z",
     "successful": true,
     "settled": 0
   }
