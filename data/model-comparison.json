@@ -20882,8 +20882,8 @@
           "book": "Novig after fees",
           "fair": 0.6396440565783346,
           "closingOdds": -184,
-          "closingFair": 0.6354035705305507,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingFair": 0.6358220909568744,
+          "closingAt": "2026-12-14T01:50:33.642Z"
         },
         {
           "side": "home",
@@ -20906,9 +20906,9 @@
           "ms": "",
           "book": "Novig after fees",
           "fair": 0.3603559434216655,
-          "closingOdds": 165,
-          "closingFair": 0.36459642946944937,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingOdds": 168,
+          "closingFair": 0.36417790904312564,
+          "closingAt": "2026-12-14T01:50:33.642Z"
         },
         {
           "side": "away",
@@ -20931,9 +20931,9 @@
           "ms": "",
           "book": "Bovada",
           "fair": 0.4908340971585702,
-          "closingOdds": -108,
-          "closingFair": 0.49096175231538436,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingOdds": -102,
+          "closingFair": 0.49001893057800655,
+          "closingAt": "2026-12-14T01:50:33.642Z"
         },
         {
           "side": "home",
@@ -20957,8 +20957,8 @@
           "book": "Kalshi after fees",
           "fair": 0.5091659028414299,
           "closingOdds": -112,
-          "closingFair": 0.5090382476846154,
-          "closingAt": "2026-12-14T01:40:28.896Z"
+          "closingFair": 0.5099810694219935,
+          "closingAt": "2026-12-14T01:50:33.642Z"
         },
         {
           "side": "over",
@@ -21011,12 +21011,65 @@
           "closingAt": "2026-12-14T01:40:28.896Z"
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-14T01:50:33.642Z",
+      "sport": "nba",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 231.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T01:50:33.642Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4989,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.4988679303312568
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 231.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T01:50:33.642Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5011,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.501132069668743
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T01:40:39.374Z",
-  "lastGradingAt": "2026-12-14T01:40:39.842Z",
+  "lastCaptureAt": "2026-12-14T01:50:38.611Z",
+  "lastGradingAt": "2026-12-14T01:50:38.953Z",
   "lastGradingRun": {
-    "at": "2026-12-14T01:40:39.842Z",
+    "at": "2026-12-14T01:50:38.953Z",
     "successful": true,
     "settled": 0
   }
