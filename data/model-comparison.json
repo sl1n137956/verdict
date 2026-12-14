@@ -20724,7 +20724,7 @@
           "fair": 0.582716381747207,
           "closingOdds": -146,
           "closingFair": 0.5850622406639003,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingAt": "2026-12-14T00:50:19.763Z"
         },
         {
           "side": "home",
@@ -20749,7 +20749,7 @@
           "fair": 0.4172836182527931,
           "closingOdds": 133,
           "closingFair": 0.41493775933609955,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingAt": "2026-12-14T00:50:19.763Z"
         },
         {
           "side": "away",
@@ -20773,8 +20773,8 @@
           "book": "Bovada",
           "fair": 0.5240193918025562,
           "closingOdds": -119,
-          "closingFair": 0.5194452886845979,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingFair": 0.5217151794371426,
+          "closingAt": "2026-12-14T00:50:19.763Z"
         },
         {
           "side": "home",
@@ -20798,8 +20798,8 @@
           "book": "Novig after fees",
           "fair": 0.4759806081974437,
           "closingOdds": 109,
-          "closingFair": 0.480554711315402,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingFair": 0.4782848205628573,
+          "closingAt": "2026-12-14T00:50:19.763Z"
         },
         {
           "side": "over",
@@ -20824,7 +20824,7 @@
           "fair": 0.506872222476749,
           "closingOdds": -106,
           "closingFair": 0.506872222476749,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingAt": "2026-12-14T00:50:19.763Z"
         },
         {
           "side": "under",
@@ -20849,16 +20849,157 @@
           "fair": 0.4931277775232511,
           "closingOdds": -104,
           "closingFair": 0.4931277775232511,
-          "closingAt": "2026-12-14T00:40:32.568Z"
+          "closingAt": "2026-12-14T00:50:19.763Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-13",
+      "mode": "forward",
+      "time": "2026-12-14T00:50:29.025Z",
+      "sport": "nba",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -184,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": 0.6396440565783345,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Watch",
+          "reason": "Favorite is close, not clear",
+          "probability": 0.6396,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.6396440565783346
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 168,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": 0.36035594342166544,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.3604,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.3603559434216655
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -5.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4908,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4908340971585702
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 5.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5092,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.5091659028414299
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 230.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5035,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5035190959444655
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 230.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Sacramento Kings",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-14T02:00:00.000Z",
+          "gameId": "nba:neworleanspelicans-sacramentokings:2026-12-14",
+          "recordedAt": "2026-12-14T00:50:29.025Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4965,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4964809040555346
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T00:40:37.838Z",
-  "lastGradingAt": "2026-12-14T00:40:38.296Z",
+  "lastCaptureAt": "2026-12-14T00:50:35.462Z",
+  "lastGradingAt": "2026-12-14T00:50:35.984Z",
   "lastGradingRun": {
-    "at": "2026-12-14T00:40:38.296Z",
+    "at": "2026-12-14T00:50:35.984Z",
     "successful": true,
-    "settled": 1
+    "settled": 0
   }
 }
