@@ -21610,12 +21610,43 @@
           "fair": 0.5065870367117512
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-14",
+      "mode": "forward",
+      "time": "2026-12-14T05:30:45.049Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 37.5,
+          "odds": 102,
+          "sport": "nfl",
+          "home": "Jacksonville Jaguars",
+          "away": "Pittsburgh Steelers",
+          "startsAt": "2026-12-15T01:15:00.000Z",
+          "gameId": "nfl:jacksonvillejaguars-pittsburghsteelers:2026-12-15",
+          "recordedAt": "2026-12-14T05:30:45.049Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "c55f662e6789c8e1075ec612cc6261d2529c292d",
+          "decision": "Bet",
+          "reason": "Price beats the fair chance by 1.2%",
+          "probability": 0.5066,
+          "stars": 3,
+          "ms": "lean",
+          "book": "Novig after fees",
+          "fair": 0.5065870367117512
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T05:20:36.769Z",
-  "lastGradingAt": "2026-12-14T05:20:36.973Z",
+  "lastCaptureAt": "2026-12-14T05:30:45.770Z",
+  "lastGradingAt": "2026-12-14T05:30:46.267Z",
   "lastGradingRun": {
-    "at": "2026-12-14T05:20:36.973Z",
+    "at": "2026-12-14T05:30:46.267Z",
     "successful": true,
     "settled": 0
   }
