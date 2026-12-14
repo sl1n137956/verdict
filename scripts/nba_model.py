@@ -3,6 +3,7 @@
 
   python scripts/nba_model.py fetch 2009 2027   # download seasons (end year), cached per game
   python scripts/nba_model.py backtest          # features, train on past seasons, test on the next
+  python scripts/nba_model.py predict [out.json] # refresh this season, predict the next 3 days with ESPN's injury report
 
 Every feature for a game uses only games that finished before it. Who is out comes
 from the box score (a rotation player missing or DNP); in live use that is the
@@ -20,6 +21,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import requests
@@ -135,27 +137,8 @@ def fetch(first, last):
 
 # ---------------------------------------------------------------- features
 
-# Arena latitude, longitude, altitude in metres. Old franchise codes share the new city when it barely moved.
-ARENA = {
-    'ATL': (33.757, -84.396, 0), 'BOS': (42.366, -71.062, 0), 'BKN': (40.683, -73.975, 0), 'NJ': (40.734, -74.171, 0),
-    'CHA': (35.225, -80.839, 0), 'CHI': (41.881, -87.674, 0), 'CLE': (41.497, -81.688, 0), 'DAL': (32.790, -96.810, 0),
-    'DEN': (39.749, -105.008, 1609), 'DET': (42.341, -83.055, 0), 'GS': (37.768, -122.388, 0), 'HOU': (29.751, -95.362, 0),
-    'IND': (39.764, -86.155, 0), 'LAC': (34.043, -118.267, 0), 'LAL': (34.043, -118.267, 0), 'MEM': (35.138, -90.051, 0),
-    'MIA': (25.781, -80.188, 0), 'MIL': (43.045, -87.917, 0), 'MIN': (44.979, -93.276, 0), 'NO': (29.949, -90.082, 0),
-    'NOH': (29.949, -90.082, 0), 'NOK': (35.463, -97.515, 0), 'NY': (40.751, -73.993, 0), 'OKC': (35.463, -97.515, 0),
-    'SEA': (47.622, -122.354, 0), 'ORL': (28.539, -81.384, 0), 'PHI': (39.901, -75.172, 0), 'PHX': (33.446, -112.071, 0),
-    'POR': (45.532, -122.667, 0), 'SAC': (38.580, -121.500, 0), 'SA': (29.427, -98.438, 0), 'TOR': (43.643, -79.379, 0),
-    'UTAH': (40.768, -111.901, 1288), 'UTA': (40.768, -111.901, 1288), 'WSH': (38.898, -77.021, 0),
-}
-
-
-def km(a, b):
-    if a not in ARENA or b not in ARENA:
-        return 0.0
-    (la1, lo1, _), (la2, lo2, _) = ARENA[a], ARENA[b]
-    p1, p2 = math.radians(la1), math.radians(la2)
-    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lo2 - lo1) / 2) ** 2
-    return 12742 * math.asin(math.sqrt(h))
+# NBA franchise codes ESPN has used since 2004; anything else (All-Star, exhibitions) is dropped.
+TEAMS = {'ATL', 'BOS', 'BKN', 'NJ', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GS', 'HOU', 'IND', 'LAC', 'LAL', 'MEM', 'MIA', 'MIL', 'MIN', 'NO', 'NOH', 'NOK', 'NY', 'OKC', 'SEA', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SA', 'TOR', 'UTAH', 'UTA', 'WSH'}
 
 
 def box_value(p):
@@ -170,19 +153,22 @@ def load_games():
         with gzip.open(path, 'rt') as f:
             for g in map(json.loads, f):
                 g['season'] = season
-                if g['home'] in ARENA and g['away'] in ARENA:  # drops All-Star and exhibition teams
+                if g['home'] in TEAMS and g['away'] in TEAMS:  # drops All-Star and exhibition teams
                     games.append(g)
     games.sort(key=lambda g: g['date'])
     return games
 
 
-FEATURES = ['home', 'elo', 'form', 'roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four', 'travel', 'tz', 'altitude', 'playoff']
+# Travel, time zones and altitude were tested and dropped: they did not improve the walk-forward backtest.
+FEATURES = ['home', 'elo', 'form', 'roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four', 'playoff']
 GROUPS = {
     'team rating (Elo)': ['elo'], 'recent form': ['form'],
     'player ratings (roster)': ['roster', 'roster_pm'],
     'injuries / who is out': ['missing', 'missing_pm', 'out_min'],
-    'rest and schedule': ['rest', 'b2b', 'three_in_four'], 'travel and altitude': ['travel', 'tz', 'altitude'],
+    'rest and schedule': ['rest', 'b2b', 'three_in_four'],
 }
+LABELS = {'Team rating': ['elo'], 'Recent form': ['form'], 'Player quality': ['roster', 'roster_pm'],
+          'Injuries': ['missing', 'missing_pm', 'out_min'], 'Rest': ['rest', 'b2b', 'three_in_four'], 'Home court': ['home', 'playoff']}
 REPL = -0.05  # box value per minute of a replacement-level player
 
 
@@ -190,7 +176,8 @@ def build_rows(games):
     elo = defaultdict(lambda: 1500.0)
     elo_season = {}
     form = defaultdict(float)
-    last = {}            # team -> (date, arena code)
+    last = {}            # team -> last game time
+    names = {}
     recent = defaultdict(list)  # team -> recent game dates
     pval = {}            # player id -> [minutes seen, value per min, pm per min]
     pmin = defaultdict(lambda: defaultdict(float))  # team -> player -> expected minutes
@@ -203,7 +190,6 @@ def build_rows(games):
                 elo[t] = 1500 + 0.75 * (elo[t] - 1500)
                 elo_season[t] = g['season']
                 form[t] *= 0.5
-        venue = h
         played = defaultdict(set)
         for p in g['players']:
             if p['min'] > 0:
@@ -217,30 +203,31 @@ def build_rows(games):
                 scale = min(1.0, 240 / tot) if tot else 0
                 val = sum(m * scale * pval.get(pid, (0, REPL, 0))[col] for pid, m in rot)
                 return val + max(0, 240 - tot * scale) * (REPL if col == 1 else 0)
-            ids_today = played.get(t, set())
+            # Upcoming games have no box score: everyone in the rotation plays unless the injury report says Out.
+            ids_today = {pid for pid, _ in rot if pid not in g['out']} if g.get('upcoming') else played.get(t, set())
             # Out tonight = a regular (12+ expected minutes) who did not play; value lost vs a replacement.
             out = [(pid, m) for pid, m in rot if m >= 12 and pid not in ids_today]
             def lost(col):
                 return sum(m * (pval.get(pid, (0, REPL, 0))[col] - (REPL if col == 1 else 0)) for pid, m in out)
             prev = last.get(t)
-            rest = min(3.0, (when - prev[0]).total_seconds() / 86400 - 0.5) if prev else 3.0
+            rest = min(3.0, (when - prev).total_seconds() / 86400 - 0.5) if prev else 3.0
             dates = [d for d in recent[t] if (when - d).days < 4]
-            travel = km(prev[1], venue) if prev else 0.0
-            tz = abs(ARENA.get(prev[1], (0, 0, 0))[1] - ARENA.get(venue, (0, 0, 0))[1]) / 15 if prev and prev[1] in ARENA and venue in ARENA else 0.0
             return dict(roster=strength(1) if rot else 0, roster_pm=strength(2) if rot else 0,
                         missing=lost(1), missing_pm=lost(2), out_min=sum(m for _, m in out) / 48,
-                        rest=rest, b2b=float(rest < 1), three_in_four=float(len(dates) >= 2), travel=travel / 1000, tz=tz,
-                        known=bool(rot) and bool(ids_today))
+                        rest=rest, b2b=float(rest < 1), three_in_four=float(len(dates) >= 2),
+                        known=bool(rot) and bool(ids_today), out=[{'name': names.get(pid, pid), 'min': round(m)} for pid, m in out])
         H, A = side(h), side(a)
-        alt = ARENA.get(h, (0, 0, 0))[2] / 1000 if not g['neutral'] else 0.0
         x = dict(home=0.0 if g['neutral'] else 1.0, elo=(elo[h] - elo[a]) / 25, form=form[h] - form[a],
-                 altitude=alt, playoff=float(g['type'] == 3))
-        for k in ('roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four', 'travel', 'tz'):
+                 playoff=float(g['type'] == 3))
+        for k in ('roster', 'roster_pm', 'missing', 'missing_pm', 'out_min', 'rest', 'b2b', 'three_in_four'):
             x[k] = H[k] - A[k]
         margin = g['hs'] - g['as']
         line = g.get('line') or {}
         rows.append(dict(id=g['id'], season=g['season'], date=g['date'][:10], home_team=h, away_team=a, x=x,
-                         margin=margin, spread=line.get('spread'), book=line.get('book'), known=H['known'] and A['known']))
+                         margin=margin, spread=line.get('spread'), book=line.get('book'), known=H['known'] and A['known'],
+                         out={'home': H['out'], 'away': A['out']}, starts=g['date'], upcoming=bool(g.get('upcoming'))))
+        if g.get('upcoming'):
+            continue
         # ---- update state with the result (after the row is written)
         exp_margin = (elo[h] - elo[a] + (0 if g['neutral'] else 100)) / 28
         k = 20 * ((abs(margin) + 3) ** 0.8) / (7.5 + 0.006 * abs(elo[h] - elo[a]))
@@ -251,7 +238,7 @@ def build_rows(games):
         form[h] = 0.85 * form[h] + 0.15 * (margin - exp_margin)
         form[a] = 0.85 * form[a] + 0.15 * (-margin + exp_margin)
         for t in (h, a):
-            last[t] = (when, venue)
+            last[t] = when
             recent[t] = [d for d in recent[t] if (when - d).days < 4] + [when]
             for pid in list(pmin[t]):
                 if pid not in played.get(t, set()):
@@ -263,6 +250,7 @@ def build_rows(games):
             if p['min'] <= 0:
                 continue
             t = p['team']
+            names[p['id']] = p['name']
             pmin[t][p['id']] = 0.8 * pmin[t].get(p['id'], p['min']) + 0.2 * p['min']
             seen, v, pm = pval.get(p['id'], (0.0, REPL, 0.0))
             w = p['min'] / (seen + p['min'] + 150)  # 150 prior minutes at replacement keep small samples humble
@@ -291,7 +279,7 @@ def fit(rows, feats, ridge=5.0):
     return dict(feats=feats, mu=mu, sd=sd, beta=beta, sigma=sigma)
 
 
-def predict(m, rows):
+def predict_rows(m, rows):
     X = np.array([[r['x'][f] for f in m['feats']] for r in rows])
     return np.c_[np.ones(len(X)), (X - m['mu']) / m['sd']] @ m['beta']
 
@@ -312,7 +300,7 @@ def walk_forward(rows, feats, first_test):
         if not test:
             continue
         m = fit(train, feats)
-        mar = predict(m, test)
+        mar = predict_rows(m, test)
         for r, pm in zip(test, mar):
             out.append((r, float(pm), norm_cdf(pm / m['sigma'])))
     return out
@@ -362,11 +350,82 @@ def backtest(first_test=2012):
     print(json.dumps({k: v for k, v in report.items() if k != 'by_season'}, indent=2))
 
 
+# ---------------------------------------------------------------- live predictions
+
+def injured_out():
+    """Team code -> athlete ids ESPN lists as Out right now."""
+    out = defaultdict(set)
+    for team in (get(f'{BASE}/injuries') or {}).get('injuries', []):
+        for item in team.get('injuries', []):
+            athlete = item.get('athlete') or {}
+            href = ((athlete.get('links') or [{}])[0]).get('href', '')
+            pid = athlete.get('id') or (href.split('/id/')[1].split('/')[0] if '/id/' in href else None)
+            code = (athlete.get('team') or {}).get('abbreviation')
+            if pid and code and item.get('status') == 'Out':
+                out[code].add(str(pid))
+    return out
+
+
+def upcoming_games(days=3):
+    out = injured_out()
+    today = datetime.now(ZoneInfo('America/New_York')).date()
+    games = []
+    for d in (today + timedelta(days=i) for i in range(days)):
+        for e in (get(f'{BASE}/scoreboard?dates={d:%Y%m%d}&limit=100') or {}).get('events', []):
+            comp = e['competitions'][0]
+            teams = {c['homeAway']: c['team']['abbreviation'] for c in comp['competitors']}
+            if e.get('status', {}).get('type', {}).get('state') != 'pre' or not set(teams.values()) <= TEAMS:
+                continue
+            odds = (comp.get('odds') or [{}])[0]
+            games.append({'id': e['id'], 'date': e['date'], 'type': e['season']['type'], 'neutral': bool(comp.get('neutralSite')),
+                          'home': teams['home'], 'away': teams['away'], 'hs': 0, 'as': 0, 'players': [], 'upcoming': True,
+                          'season': e['season']['year'], 'out': out[teams['home']] | out[teams['away']],
+                          'line': {'spread': num(odds.get('spread')), 'book': (odds.get('provider') or {}).get('name'),
+                                   'details': odds.get('details')} if odds.get('details') else None})
+    return games
+
+
+def explain(m, row):
+    z = {f: (row['x'][f] - mu) / sd for f, mu, sd in zip(m['feats'], m['mu'], m['sd'])}
+    beta = dict(zip(m['feats'], m['beta'][1:]))
+    parts = {label: sum(beta[f] * z[f] for f in fs) for label, fs in LABELS.items()}
+    parts['Home court'] += m['beta'][0]
+    return {k: round(float(v), 1) for k, v in sorted(parts.items(), key=lambda kv: -abs(kv[1]))}
+
+
+def predict(path):
+    season = datetime.now(ZoneInfo('America/New_York')).year + (1 if datetime.now().month >= 8 else 0)
+    fetch(season, season)  # shortcut: re-downloads this season's new box scores each run (about a minute by April); cache it on the ledger branch if runs get slow
+    games = load_games()
+    upcoming = upcoming_games()
+    rows = build_rows(games + sorted(upcoming, key=lambda g: g['date']))
+    train = [r for r in rows if not r['upcoming'] and r['season'] >= 2005 and r['known']]
+    m = fit(train, FEATURES)
+    lines = {g['id']: g['line'] for g in upcoming}
+    report = json.loads((ROOT / 'data' / 'nba' / 'model_backtest.json').read_text())
+    picks = []
+    for r in (r for r in rows if r['upcoming']):
+        margin = float(predict_rows(m, [r])[0])
+        line = lines.get(r['id'])
+        picks.append({'id': r['id'], 'startsAt': r['starts'], 'home': r['home_team'], 'away': r['away_team'],
+                      'homeWin': round(norm_cdf(margin / m['sigma']), 3), 'margin': round(margin, 1),
+                      'why': explain(m, r), 'out': r['out'], 'line': line,
+                      # Points the model differs from the posted spread, home side; > 0 means it likes the home team more.
+                      'vsLine': round(margin + line['spread'], 1) if line and line.get('spread') is not None else None})
+    body = {'record': 'nba_model', 'generatedAt': datetime.now(ZoneInfo('UTC')).isoformat(timespec='seconds'),
+            'trainedGames': len(train), 'backtest': {k: report[k] for k in ('tested_games', 'seasons', 'model', 'market_on_line_games', 'against_spread')},
+            'games': picks}
+    Path(path).write_text(json.dumps(body, indent=1))
+    print(f'{len(picks)} upcoming games written to {path}')
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'fetch':
         fetch(int(sys.argv[2]), int(sys.argv[3]))
     elif cmd == 'backtest':
         backtest()
+    elif cmd == 'predict':
+        predict(sys.argv[2] if len(sys.argv) > 2 else ROOT / 'data' / 'nba-model.json')
     else:
         sys.exit(__doc__)

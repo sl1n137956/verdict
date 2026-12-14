@@ -1,0 +1,35 @@
+name: NBA model predictions
+on:
+  workflow_dispatch:
+  schedule:
+    # About 10:40 AM, 3:40 PM, 6:10 PM and 8:40 PM Eastern: after injury reports update and before tip-offs.
+    - cron: '41 15,20,1 * * *'
+    - cron: '11 23 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: verdict-model-comparison  # shares the ledger branch with the comparison workflow
+  cancel-in-progress: false
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy requests
+      - name: Load ledger branch
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin ledger
+          git worktree add --detach "${RUNNER_TEMP}/ledger" FETCH_HEAD
+          mkdir -p "${RUNNER_TEMP}/ledger/data"
+      - name: Predict the next 3 days
+        run: python scripts/nba_model.py predict "${RUNNER_TEMP}/ledger/data/nba-model.json"
+      - name: Save predictions
+        run: bash scripts/publish_git_changes.sh --repo "${RUNNER_TEMP}/ledger" ledger "Update NBA model predictions" "Predictions unchanged." data/nba-model.json

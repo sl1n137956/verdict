@@ -139,8 +139,8 @@ async function serve(workerPath, port) {
         outgoing.end(body);
         return;
       }
-      if (method === 'GET' && requestPath === '/api/paper-testing' && !runtime.VERDICT_LEDGER_GITHUB_TOKEN) {
-        const summaryPath = process.env.PAPER_SUMMARY_PATH || join(projectRoot, 'data/nba/paper-public-summary.json');
+      if (method === 'GET' && requestPath === '/api/nba-model' && !runtime.VERDICT_LEDGER_GITHUB_TOKEN) {
+        const summaryPath = process.env.NBA_MODEL_PATH || join(projectRoot, 'data/nba-model.json');
         try {
           const body = await readFile(summaryPath);
           outgoing.writeHead(200, {
@@ -155,7 +155,7 @@ async function serve(workerPath, port) {
             'cache-control': 'private, no-store',
             'x-content-type-options': 'nosniff',
           });
-          outgoing.end(JSON.stringify({ error: 'Paper testing sync is not configured.' }));
+          outgoing.end(JSON.stringify({ error: 'NBA predictions are not available. Run python scripts/nba_model.py predict.' }));
         }
         return;
       }
