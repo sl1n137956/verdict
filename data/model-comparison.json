@@ -20740,7 +20740,9 @@
           "fair": 0.582716381747207,
           "closingOdds": -146,
           "closingFair": 0.586736037934668,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         },
         {
           "side": "home",
@@ -20765,7 +20767,9 @@
           "fair": 0.4172836182527931,
           "closingOdds": 133,
           "closingFair": 0.4132639620653319,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         },
         {
           "side": "away",
@@ -20790,7 +20794,9 @@
           "fair": 0.5240193918025562,
           "closingOdds": -117,
           "closingFair": 0.5217389930067403,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         },
         {
           "side": "home",
@@ -20815,7 +20821,9 @@
           "fair": 0.4759806081974437,
           "closingOdds": 107,
           "closingFair": 0.4782610069932598,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         },
         {
           "side": "over",
@@ -20840,7 +20848,9 @@
           "fair": 0.506872222476749,
           "closingOdds": -106,
           "closingFair": 0.506872222476749,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Won",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         },
         {
           "side": "under",
@@ -20865,7 +20875,9 @@
           "fair": 0.4931277775232511,
           "closingOdds": -104,
           "closingFair": 0.4931277775232511,
-          "closingAt": "2026-12-14T01:09:57.849Z"
+          "closingAt": "2026-12-14T01:09:57.849Z",
+          "result": "Lost",
+          "settledAt": "2026-12-14T04:50:33.924Z"
         }
       ]
     },
@@ -21098,10 +21110,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-14T04:40:37.446Z",
-  "lastGradingAt": "2026-12-14T04:40:37.867Z",
+  "lastCaptureAt": "2026-12-14T04:50:33.601Z",
+  "lastGradingAt": "2026-12-14T04:50:33.924Z",
   "lastGradingRun": {
-    "at": "2026-12-14T04:40:37.867Z",
+    "at": "2026-12-14T04:50:33.924Z",
     "successful": true,
     "settled": 0
   }
