@@ -64,8 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ALERTS_FILE: ${{ runner.temp }}/new-picks.json
           OWNER: ${{ github.repository_owner }}
-          # The alert code from Model Learning → Pick alerts; pushes each pick to the owner's device.
-          VERDICT_PUSH: ${{ secrets.VERDICT_PUSH }}
         run: |
           set -euo pipefail
           [[ -s "$ALERTS_FILE" ]] || exit 0
@@ -74,10 +72,6 @@ jobs:
               -f title="$(jq -r .title <<<"$alert")" \
               -f body="$(jq -r .body <<<"$alert")"$'\n\n'"@${OWNER}" >/dev/null
           done
-          if [[ -n "${VERDICT_PUSH}" ]]; then
-            npm install --no-save --silent web-push@3.6.7
-            node scripts/send-push.mjs "$ALERTS_FILE" || echo "Push to the device failed."
-          fi
 
   # The Cloudflare scheduler dispatches this workflow every 10 minutes; the cron above is the fallback.
   # The NBA price history stays at every 30 minutes (cron and manual runs) to keep Actions minutes flat.

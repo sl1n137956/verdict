@@ -211,8 +211,6 @@ th{color:var(--mut);font-weight:550;font-size:10.5px;text-transform:uppercase;le
 .model-panel{padding:clamp(12px,2.5vw,22px);min-width:0}
 .model-panel h2{font-family:var(--font-sans);font-weight:650;letter-spacing:-.02em;margin-bottom:.45rem}
 .nba-model .nba-kicker{margin-top:0}
-.push-steps{margin:.5rem 0;padding-left:1.2rem}
-.push-code{width:100%;font:12px/1.4 ui-monospace,monospace;margin:.25rem 0 .5rem;word-break:break-all}
 .nba-day summary{cursor:pointer;font-weight:650;margin-top:.75rem}
 .nba-games{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.6rem}
 .nba-game{border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;display:grid;gap:.25rem}
