@@ -393,6 +393,33 @@ def explain(m, row):
     return {k: round(float(v), 1) for k, v in sorted(parts.items(), key=lambda kv: -abs(kv[1]))}
 
 
+def backfill(rows, season):
+    """This season's finished games, called by a model fit only on earlier seasons (the backtest's rule)."""
+    m = fit([r for r in rows if not r['upcoming'] and 2005 <= r['season'] < season and r['known']], FEATURES)
+    done = [r for r in rows if not r['upcoming'] and r['season'] == season and r['known']]
+    return [{'id': r['id'], 'startsAt': r['starts'], 'home': r['home_team'], 'away': r['away_team'], 'backtest': True,
+             'homeWin': round(norm_cdf(mar / m['sigma']), 3), 'margin': round(float(mar), 1)}
+            for r, mar in zip(done, predict_rows(m, done) if done else [])]
+
+
+def grade_history(path, picks, games, seed=()):
+    """Keep the last pre-tip call for every game and grade it once the final is in."""
+    try:
+        history = {h['id']: h for h in json.loads(Path(path).read_text()).get('history', [])}
+    except (OSError, ValueError):
+        history = {}
+    for h in seed:  # live calls already saved win over the backtest
+        history.setdefault(h['id'], h)
+    for p in picks:  # runs before tip overwrite earlier calls, so the saved one is the latest
+        history[p['id']] = {k: p[k] for k in ('id', 'startsAt', 'home', 'away', 'homeWin', 'margin')}
+    finals = {g['id']: g['hs'] - g['as'] for g in games}
+    for h in history.values():
+        if not h.get('result') and h['id'] in finals and finals[h['id']] != 0:
+            h['result'] = 'Won' if (finals[h['id']] > 0) == (h['homeWin'] >= 0.5) else 'Lost'
+    keep = sorted(history.values(), key=lambda h: h['startsAt'])
+    return keep[-2000:]  # about a season and a half
+
+
 def predict(path):
     season = datetime.now(ZoneInfo('America/New_York')).year + (1 if datetime.now().month >= 8 else 0)
     fetch(season, season)  # shortcut: re-downloads this season's new box scores each run (about a minute by April); cache it on the ledger branch if runs get slow
@@ -414,7 +441,7 @@ def predict(path):
                       'vsLine': round(margin + line['spread'], 1) if line and line.get('spread') is not None else None})
     body = {'record': 'nba_model', 'generatedAt': datetime.now(ZoneInfo('UTC')).isoformat(timespec='seconds'),
             'trainedGames': len(train), 'backtest': {k: report[k] for k in ('tested_games', 'seasons', 'model', 'market_on_line_games', 'against_spread')},
-            'games': picks}
+            'games': picks, 'history': grade_history(path, picks, games, backfill(rows, season))}
     Path(path).write_text(json.dumps(body, indent=1))
     print(f'{len(picks)} upcoming games written to {path}')
 

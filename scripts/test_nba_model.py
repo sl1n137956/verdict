@@ -33,5 +33,18 @@ class NoLeak(unittest.TestCase):
         self.assertGreater(row['x']['out_min'], 0)
 
 
+class History(unittest.TestCase):
+    def test_keeps_the_latest_call_and_grades_it(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'm.json'
+            path.write_text(json.dumps({'history': [{'id': '1', 'startsAt': 'a', 'home': 'BOS', 'away': 'NY', 'homeWin': 0.4, 'margin': -1}]}))
+            pick = {'id': '1', 'startsAt': 'a', 'home': 'BOS', 'away': 'NY', 'homeWin': 0.7, 'margin': 5}
+            [h] = m.grade_history(path, [pick], [{'id': '1', 'hs': 110, 'as': 100}])
+            self.assertEqual((h['homeWin'], h['result']), (0.7, 'Won'))
+            [h] = m.grade_history(path, [], [{'id': '1', 'hs': 90, 'as': 100}])
+            self.assertEqual(h['result'], 'Won')  # the saved 0.4 call picked NY, and NY won
+
+
 if __name__ == '__main__':
     unittest.main()
