@@ -62,8 +62,10 @@ async function compare(payload, now) {
 
 const pct = value => Number.isFinite(value) ? (value * 100).toFixed(1) + '%' : '—';
 export function alertFor(pick) {
-  const team = pick.side === 'home' ? pick.home : pick.side === 'away' ? pick.away : pick.side === 'over' ? 'Over' : 'Under';
-  const market = !pick.mk || pick.mk === 'ml' ? 'moneyline' : `${pick.mk} ${pick.point > 0 && pick.mk === 'spread' ? '+' : ''}${pick.point}`;
+  const total = pick.side === 'over' || pick.side === 'under';
+  // A total names both teams; otherwise the title would not say which game.
+  const team = total ? `${pick.away} @ ${pick.home} ${pick.side === 'over' ? 'Over' : 'Under'}` : pick.side === 'home' ? pick.home : pick.away;
+  const market = total ? String(pick.point) : !pick.mk || pick.mk === 'ml' ? 'moneyline' : `${pick.mk} ${pick.point > 0 && pick.mk === 'spread' ? '+' : ''}${pick.point}`;
   const odds = pick.odds > 0 ? `+${pick.odds}` : String(pick.odds);
   const start = new Date(pick.startsAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' });
   const edge = Number.isFinite(pick.fair) ? pick.fair - impliedProbability(pick.odds) : null;
