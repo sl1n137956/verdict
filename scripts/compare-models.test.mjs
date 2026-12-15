@@ -139,4 +139,7 @@ test('a new pick becomes a short alert with the price, book and edge', () => {
   assert.equal(alert.title, 'Pick: New York Knicks spread +4.5 +105 at Novig after fees');
   assert.match(alert.body, /Sat 7:30 PM ET/);
   assert.match(alert.body, /fair chance 50\.0% · edge 1\.2%/);
+  const under = alertFor({ mk: 'total', point: 37.5, side: 'under', odds: 102, book: 'Novig after fees', fair: 0.5, sport: 'nfl',
+    home: 'Jacksonville Jaguars', away: 'Pittsburgh Steelers', startsAt: '2026-12-15T01:15:00.000Z' });
+  assert.equal(under.title, 'Pick: Pittsburgh Steelers @ Jacksonville Jaguars Under 37.5 +102 at Novig after fees');
 });
