@@ -3,6 +3,7 @@ import { loadOddsPreferences, saveOddsPreferences } from './odds-preferences.js'
 import { slateDecisions } from './model-board-plays.js';
 import { readComparison } from './model-comparison.js';
 import { acceptNbaModel, renderNbaModel } from './nba-model.js';
+import { enableAlerts, pushSupport, renderPushPanel, savedCode } from './push-alerts.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
 import {
@@ -1574,6 +1575,7 @@ function refreshModelSlates(force = false) {
 
 const comparison = { runs: [], loading: null, notice: '' };
 const nbaModel = { data: null, notice: '', loading: null, checkedAt: 0 };
+const pushUi = { code: savedCode(), notice: '', busy: false };
 
 function comparisonStatus(message) {
   const latest = comparison.runs.reduce((time, run) =>
@@ -1879,6 +1881,7 @@ function modelPage() {
     <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+    ${renderPushPanel({ support: pushSupport(), ...pushUi })}
     ${nba}
     <div class="chips model-tabs" role="group" aria-label="Which calendar to show">${trackChips}</div>
     ${modelLedgerHtml()}
@@ -2115,6 +2118,22 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action === 'chat-jump') { scrollChat(); return; }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if (handleLedgerClick(button)) return;
+  if (button.dataset.action === 'enable-push') {
+    pushUi.busy = true;
+    pushUi.notice = '';
+    render();
+    enableAlerts().then(code => {
+      pushUi.code = code;
+      pushUi.notice = 'Alerts are on for this device. Add the code to GitHub once (steps below).';
+    }, err => { pushUi.notice = err?.message || 'Could not turn on alerts.'; })
+      .finally(() => { pushUi.busy = false; render(); });
+    return;
+  }
+  if (button.dataset.action === 'copy-push-code') {
+    navigator.clipboard.writeText(pushUi.code).then(() => { pushUi.notice = 'Code copied.'; },
+      () => { pushUi.notice = 'Copy failed: select the code and copy it by hand.'; }).finally(render);
+    return;
+  }
   const { page, sport, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
