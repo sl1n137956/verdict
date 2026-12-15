@@ -22879,12 +22879,43 @@
           "fair": 0.495087194887982
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-15",
+      "mode": "forward",
+      "time": "2026-12-15T18:10:31.697Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 224.5,
+          "odds": 109,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-16T01:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-sanantoniospurs:2026-12-16",
+          "recordedAt": "2026-12-15T18:10:31.697Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "d49ec0281ea43c7b61ec17d716ce497130e16d83",
+          "decision": "Bet",
+          "reason": "Price beats the fair chance by 1.3%",
+          "probability": 0.4917,
+          "stars": 3,
+          "ms": "lean",
+          "book": "Novig after fees",
+          "fair": 0.4917152788822135
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-15T18:00:39.976Z",
-  "lastGradingAt": "2026-12-15T18:00:40.094Z",
+  "lastCaptureAt": "2026-12-15T18:10:42.908Z",
+  "lastGradingAt": "2026-12-15T18:10:43.045Z",
   "lastGradingRun": {
-    "at": "2026-12-15T18:00:40.094Z",
+    "at": "2026-12-15T18:10:43.045Z",
     "successful": true,
     "settled": 0
   }
