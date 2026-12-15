@@ -1,0 +1,194 @@
+{
+  "tested_games": 20938,
+  "seasons": "2010-2027",
+  "model": {
+    "acc": 0.6780972394689082,
+    "brier": 0.2058307320536607,
+    "logloss": 0.5975802378081329
+  },
+  "home_team_always": {
+    "acc": 0.5749355239277868,
+    "brier": 0.24501289521444264,
+    "logloss": 0.6831744375095508
+  },
+  "elo_only": {
+    "acc": 0.6622409017098099,
+    "brier": 0.2123115618474105,
+    "logloss": 0.6126101481890296
+  },
+  "games_with_line": 14361,
+  "model_on_line_games": {
+    "acc": 0.6750226307360212,
+    "brier": 0.20773522012006537,
+    "logloss": 0.6019915533176708
+  },
+  "market_on_line_games": {
+    "acc": 0.6794791449063435,
+    "brier": 0.2054763955389042,
+    "logloss": 0.5969535530660761
+  },
+  "against_spread": {
+    "0+ pts": {
+      "picks": 14119,
+      "per_season": 1086.0,
+      "cover": 0.5042
+    },
+    "1+ pts": {
+      "picks": 9341,
+      "per_season": 719.0,
+      "cover": 0.5097
+    },
+    "2+ pts": {
+      "picks": 5431,
+      "per_season": 418.0,
+      "cover": 0.5152
+    },
+    "3+ pts": {
+      "picks": 2883,
+      "per_season": 222.0,
+      "cover": 0.5217
+    },
+    "4+ pts": {
+      "picks": 1359,
+      "per_season": 105.0,
+      "cover": 0.5342
+    },
+    "6+ pts": {
+      "picks": 317,
+      "per_season": 24.0,
+      "cover": 0.5804
+    }
+  },
+  "feature_groups": {
+    "team rating (Elo)": 0.00387,
+    "recent form": 0.00051,
+    "player ratings (roster)": 0.00592,
+    "injuries / who is out": 0.00756,
+    "rest and schedule": 0.00139
+  },
+  "weights_per_sd": {
+    "home": 0.132,
+    "elo": 3.73,
+    "form": 0.633,
+    "roster": 1.832,
+    "roster_pm": 1.084,
+    "missing": -4.318,
+    "missing_pm": -0.523,
+    "out_min": 2.986,
+    "rest": 0.07,
+    "b2b": -0.809,
+    "three_in_four": -0.168,
+    "playoff": 0.505
+  },
+  "sigma": 12.52,
+  "by_season": {
+    "2010": {
+      "games": 1312,
+      "acc": 0.6989,
+      "brier": 0.1992,
+      "logloss": 0.5821
+    },
+    "2011": {
+      "games": 1311,
+      "acc": 0.6911,
+      "brier": 0.1979,
+      "logloss": 0.5807
+    },
+    "2012": {
+      "games": 1074,
+      "acc": 0.689,
+      "brier": 0.2028,
+      "logloss": 0.5908
+    },
+    "2013": {
+      "games": 1135,
+      "acc": 0.6952,
+      "brier": 0.1962,
+      "logloss": 0.5757
+    },
+    "2014": {
+      "games": 1151,
+      "acc": 0.6681,
+      "brier": 0.2046,
+      "logloss": 0.5943
+    },
+    "2015": {
+      "games": 1133,
+      "acc": 0.7043,
+      "brier": 0.197,
+      "logloss": 0.5765
+    },
+    "2016": {
+      "games": 1154,
+      "acc": 0.7028,
+      "brier": 0.1929,
+      "logloss": 0.5673
+    },
+    "2017": {
+      "games": 1140,
+      "acc": 0.6772,
+      "brier": 0.2069,
+      "logloss": 0.6009
+    },
+    "2018": {
+      "games": 1140,
+      "acc": 0.6667,
+      "brier": 0.2104,
+      "logloss": 0.6083
+    },
+    "2019": {
+      "games": 1310,
+      "acc": 0.6725,
+      "brier": 0.2075,
+      "logloss": 0.6021
+    },
+    "2020": {
+      "games": 971,
+      "acc": 0.6674,
+      "brier": 0.2112,
+      "logloss": 0.6112
+    },
+    "2021": {
+      "games": 1162,
+      "acc": 0.6334,
+      "brier": 0.2212,
+      "logloss": 0.6306
+    },
+    "2022": {
+      "games": 1317,
+      "acc": 0.6644,
+      "brier": 0.215,
+      "logloss": 0.6194
+    },
+    "2023": {
+      "games": 1314,
+      "acc": 0.6644,
+      "brier": 0.2215,
+      "logloss": 0.6347
+    },
+    "2024": {
+      "games": 1313,
+      "acc": 0.6672,
+      "brier": 0.2049,
+      "logloss": 0.5952
+    },
+    "2025": {
+      "games": 1315,
+      "acc": 0.6768,
+      "brier": 0.2042,
+      "logloss": 0.5928
+    },
+    "2026": {
+      "games": 1316,
+      "acc": 0.6976,
+      "brier": 0.2014,
+      "logloss": 0.5874
+    },
+    "2027": {
+      "games": 370,
+      "acc": 0.6459,
+      "brier": 0.2174,
+      "logloss": 0.6222
+    }
+  }
+}

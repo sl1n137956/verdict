@@ -2,7 +2,7 @@ import { matchesTeamSearch, updateQuoteMoves, pricesMoved } from './odds-board-t
 import { loadOddsPreferences, saveOddsPreferences } from './odds-preferences.js';
 import { slateDecisions } from './model-board-plays.js';
 import { readComparison, comparisonRows, comparisonCsv, renderComparison, renderStarPerformance } from './model-comparison.js';
-import { acceptPaperSummary, PAPER_SPORTS, renderPaperTesting } from './paper-testing.js';
+import { acceptNbaModel, renderNbaModel } from './nba-model.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
 import {
@@ -1575,7 +1575,7 @@ function refreshModelSlates(force = false) {
 }
 
 const comparison = { runs: [], mode: 'forward', show: 'bets', loading: null, notice: '' };
-const paperTesting = { sport: 'nba', summary: null, notice: '', loading: null, checkedAt: 0 };
+const nbaModel = { data: null, notice: '', loading: null, checkedAt: 0 };
 
 function comparisonStatus(message) {
   const latest = comparison.runs.reduce((time, run) =>
@@ -1608,29 +1608,29 @@ function loadModelComparison(force = false) {
   });
 }
 
-function loadPaperTesting(force = false) {
-  if (paperTesting.loading || !force && Date.now() - paperTesting.checkedAt < 120_000) return;
-  paperTesting.checkedAt = Date.now();
-  paperTesting.loading = (async () => {
+function loadNbaModel(force = false) {
+  if (nbaModel.loading || !force && Date.now() - nbaModel.checkedAt < 120_000) return;
+  nbaModel.checkedAt = Date.now();
+  nbaModel.loading = (async () => {
     try {
-      const response = await fetch('/api/paper-testing', { signal: AbortSignal.timeout(9000) });
+      const response = await fetch('/api/nba-model', { signal: AbortSignal.timeout(9000) });
       if (!response.ok) throw new Error(String(response.status));
-      const summary = acceptPaperSummary(await response.json());
-      if (!summary) throw new Error('format');
-      paperTesting.summary = summary;
-      paperTesting.notice = '';
+      const data = acceptNbaModel(await response.json());
+      if (!data) throw new Error('format');
+      nbaModel.data = data;
+      nbaModel.notice = '';
     } catch {
-      if (!paperTesting.summary) paperTesting.notice = 'The paper summary is not available.';
+      if (!nbaModel.data) nbaModel.notice = 'NBA predictions are not available.';
     }
   })().finally(() => {
-    paperTesting.loading = null;
+    nbaModel.loading = null;
     if (state.page === 'models') render();
   });
 }
 
 function refreshModelPage(force = false) {
   loadModelComparison(force);
-  loadPaperTesting(force);
+  loadNbaModel(force);
   if (selectedModel === 'props') return;
   const sports = selectedModel === 'all'
     ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
@@ -1911,10 +1911,8 @@ function modelPage() {
   const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Prop testing']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'See what Verdict picked, why it passed, and how its picks did.') + tabs;
-  const paper = renderPaperTesting(paperTesting.summary, {
-    sport: paperTesting.sport, notice: paperTesting.notice, loading: Boolean(paperTesting.loading),
-  });
-  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}${modelDiagnostics(teamModels.all.snapshot().learning)}${paper}</div>`;
+  const nba = renderNbaModel(nbaModel.data, { notice: nbaModel.notice, loading: Boolean(nbaModel.loading) });
+  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}${modelDiagnostics(teamModels.all.snapshot().learning)}</div>`;
   const sportSnaps = selectedModel === 'all'
     ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
     : [teamModels[selectedModel].snapshot()];
@@ -1929,6 +1927,7 @@ function modelPage() {
     <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
+    ${nba}
     ${modelLedgerHtml()}
     <details class="panel model-panel model-method" id="model-results-detail"${$app.querySelector('#model-results-detail')?.open ? ' open' : ''}>
       <summary>Results breakdown</summary>
@@ -1948,7 +1947,6 @@ function modelPage() {
     <details class="panel model-panel model-method"><summary>How picks qualify</summary>
       <p>A pick needs enough advantage at the posted price. A watch is worth following, and a pass falls short of the model’s requirements. Both appear under All reviews. Profit or loss is measured in units, with one unit risked per pick. Return is profit or loss divided by units risked on settled picks.</p>
     </details>
-    ${paper}
   </div>`;
 }
 
@@ -2196,12 +2194,6 @@ document.addEventListener('click', (event) => {
     $app.querySelector('#model-comparison-file')?.click();
     return;
   }
-  if (button.dataset.paperSport && PAPER_SPORTS.some(([id]) => id === button.dataset.paperSport)) {
-    paperTesting.sport = button.dataset.paperSport;
-    render();
-    $app.querySelector(`[data-paper-sport="${CSS.escape(button.dataset.paperSport)}"]`)?.focus({ preventScroll: true });
-    return;
-  }
   if (button.dataset.comparisonMode || button.dataset.comparisonShow) {
     const key = button.dataset.comparisonMode ? 'mode' : 'show';
     const value = button.dataset.comparisonMode ?? button.dataset.comparisonShow;
@@ -2441,7 +2433,7 @@ setInterval(() => {
   }
   else if (state.page === 'models') {
     loadModelComparison();
-    loadPaperTesting();
+    loadNbaModel();
   }
   else if (state.page === 'scores') void refreshScores();
   refreshModelSlates();

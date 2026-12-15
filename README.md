@@ -41,6 +41,8 @@ Each new pick opens a GitHub issue that mentions the repo owner. Watch the repo 
 
 The site reads the private ledger on the server with the Pages secret `VERDICT_LEDGER_GITHUB_TOKEN`: a fine-grained token for this repo only, with Contents read-only access. Earlier Elo was retired on 2026-12-12; its past rows stay in the ledger.
 
+NBA game model (research): `python scripts/nba_model.py fetch 2004 2027` downloads ESPN box scores and lines into `data/nba/espn/`; `python scripts/nba_model.py backtest` trains on past seasons, tests each later season, and writes `data/nba/model_backtest.json`. `python scripts/nba_model.py predict` writes the next 3 days with ESPN's injury report to `data/nba-model.json`; the `nba-model.yml` workflow runs it 4 times a day onto the `ledger` branch, and Model Learning shows it.
+
 Raw odds snapshots stay on the private `odds-history` branch. The old Python research pipeline (`scripts/*.py`) is kept for reference, but its workflows were removed.
 
 ## Deploy
