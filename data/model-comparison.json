@@ -22676,12 +22676,65 @@
           "fair": 0.5001495226413013
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-15",
+      "mode": "forward",
+      "time": "2026-12-15T14:40:08.228Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 233.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-16T04:00:00.000Z",
+          "gameId": "nba:denvernuggets-portlandtrailblazers:2026-12-16",
+          "recordedAt": "2026-12-15T14:40:08.228Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fb6c997cb5cf835bf8cd939e14469a8419e149f1",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 233.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-16T04:00:00.000Z",
+          "gameId": "nba:denvernuggets-portlandtrailblazers:2026-12-16",
+          "recordedAt": "2026-12-15T14:40:08.228Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fb6c997cb5cf835bf8cd939e14469a8419e149f1",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-15T14:30:36.894Z",
-  "lastGradingAt": "2026-12-15T14:30:37.148Z",
+  "lastCaptureAt": "2026-12-15T14:40:36.404Z",
+  "lastGradingAt": "2026-12-15T14:40:37.008Z",
   "lastGradingRun": {
-    "at": "2026-12-15T14:30:37.148Z",
+    "at": "2026-12-15T14:40:37.008Z",
     "successful": true,
     "settled": 0
   }
