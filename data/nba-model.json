@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-15T00:45:11+00:00",
+ "generatedAt": "2026-12-15T00:51:27+00:00",
  "trainedGames": 27507,
  "backtest": {
   "tested_games": 20938,
@@ -70,7 +70,7 @@
    },
    "line": {
     "spread": 8.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "MIA -8.5"
    },
    "vsLine": 1.5
@@ -114,7 +114,7 @@
    },
    "line": {
     "spread": -7.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "DAL -7.5"
    },
    "vsLine": 0.5
@@ -145,7 +145,7 @@
    },
    "line": {
     "spread": 1.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "GS -1.5"
    },
    "vsLine": 2.3
@@ -185,7 +185,7 @@
    },
    "line": {
     "spread": -1.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "HOU -1.5"
    },
    "vsLine": -3.3
@@ -221,7 +221,7 @@
    },
    "line": {
     "spread": -1.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "PHX -1.5"
    },
    "vsLine": -0.3
@@ -257,7 +257,7 @@
    },
    "line": {
     "spread": 6.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "MIN -6.5"
    },
    "vsLine": 1.6
@@ -288,7 +288,7 @@
    },
    "line": {
     "spread": -7.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "LAL -7.5"
    },
    "vsLine": -2.2
@@ -767,7 +767,8 @@
    "backtest": true,
    "homeWin": 0.604,
    "margin": 3.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": 105.0
   },
   {
    "id": "401909089",
@@ -777,7 +778,8 @@
    "backtest": true,
    "homeWin": 0.84,
    "margin": 12.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -175.0
   },
   {
    "id": "401909090",
@@ -787,7 +789,8 @@
    "backtest": true,
    "homeWin": 0.587,
    "margin": 2.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -102.0
   },
   {
    "id": "401909834",
@@ -797,7 +800,8 @@
    "backtest": true,
    "homeWin": 0.602,
    "margin": 3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -135.0
   },
   {
    "id": "401909835",
@@ -807,7 +811,8 @@
    "backtest": true,
    "homeWin": 0.463,
    "margin": -1.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 145.0
   },
   {
    "id": "401909091",
@@ -817,7 +822,8 @@
    "backtest": true,
    "homeWin": 0.5,
    "margin": 0.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -118.0
   },
   {
    "id": "401909836",
@@ -827,7 +833,8 @@
    "backtest": true,
    "homeWin": 0.443,
    "margin": -1.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -120.0
   },
   {
    "id": "401909837",
@@ -837,7 +844,8 @@
    "backtest": true,
    "homeWin": 0.76,
    "margin": 8.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -470.0
   },
   {
    "id": "401909838",
@@ -847,7 +855,8 @@
    "backtest": true,
    "homeWin": 0.683,
    "margin": 6.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -125.0
   },
   {
    "id": "401909839",
@@ -857,7 +866,8 @@
    "backtest": true,
    "homeWin": 0.659,
    "margin": 5.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 120.0
   },
   {
    "id": "401909840",
@@ -867,7 +877,8 @@
    "backtest": true,
    "homeWin": 0.84,
    "margin": 12.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -425.0
   },
   {
    "id": "401909092",
@@ -877,7 +888,8 @@
    "backtest": true,
    "homeWin": 0.548,
    "margin": 1.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -230.0
   },
   {
    "id": "401909841",
@@ -887,7 +899,8 @@
    "backtest": true,
    "homeWin": 0.567,
    "margin": 2.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -155.0
   },
   {
    "id": "401909842",
@@ -897,7 +910,8 @@
    "backtest": true,
    "homeWin": 0.734,
    "margin": 7.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -185.0
   },
   {
    "id": "401909093",
@@ -907,7 +921,8 @@
    "backtest": true,
    "homeWin": 0.486,
    "margin": -0.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 114.0
   },
   {
    "id": "401909094",
@@ -917,7 +932,8 @@
    "backtest": true,
    "homeWin": 0.711,
    "margin": 7.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -340.0
   },
   {
    "id": "401909848",
@@ -927,7 +943,8 @@
    "backtest": true,
    "homeWin": 0.635,
    "margin": 4.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -118.0
   },
   {
    "id": "401909095",
@@ -937,7 +954,8 @@
    "backtest": true,
    "homeWin": 0.403,
    "margin": -3.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 124.0
   },
   {
    "id": "401909843",
@@ -947,7 +965,8 @@
    "backtest": true,
    "homeWin": 0.46,
    "margin": -1.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -142.0
   },
   {
    "id": "401909844",
@@ -957,7 +976,8 @@
    "backtest": true,
    "homeWin": 0.663,
    "margin": 5.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -265.0
   },
   {
    "id": "401909845",
@@ -967,7 +987,8 @@
    "backtest": true,
    "homeWin": 0.581,
    "margin": 2.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -122.0
   },
   {
    "id": "401909846",
@@ -977,7 +998,8 @@
    "backtest": true,
    "homeWin": 0.294,
    "margin": -6.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -340.0
   },
   {
    "id": "401909847",
@@ -987,7 +1009,8 @@
    "backtest": true,
    "homeWin": 0.385,
    "margin": -3.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -130.0
   },
   {
    "id": "401909096",
@@ -997,7 +1020,8 @@
    "backtest": true,
    "homeWin": 0.756,
    "margin": 8.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -185.0
   },
   {
    "id": "401909849",
@@ -1007,7 +1031,8 @@
    "backtest": true,
    "homeWin": 0.475,
    "margin": -0.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -108.0
   },
   {
    "id": "401909850",
@@ -1017,7 +1042,8 @@
    "backtest": true,
    "homeWin": 0.532,
    "margin": 1.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -162.0
   },
   {
    "id": "401909851",
@@ -1027,7 +1053,8 @@
    "backtest": true,
    "homeWin": 0.574,
    "margin": 2.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -360.0
   },
   {
    "id": "401909852",
@@ -1037,7 +1064,8 @@
    "backtest": true,
    "homeWin": 0.245,
    "margin": -8.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -470.0
   },
   {
    "id": "401909853",
@@ -1047,7 +1075,8 @@
    "backtest": true,
    "homeWin": 0.488,
    "margin": -0.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -180.0
   },
   {
    "id": "401909854",
@@ -1057,7 +1086,8 @@
    "backtest": true,
    "homeWin": 0.808,
    "margin": 10.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -500.0
   },
   {
    "id": "401909855",
@@ -1067,7 +1097,8 @@
    "backtest": true,
    "homeWin": 0.765,
    "margin": 9.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -650.0
   },
   {
    "id": "401909857",
@@ -1077,7 +1108,8 @@
    "backtest": true,
    "homeWin": 0.582,
    "margin": 2.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -125.0
   },
   {
    "id": "401909858",
@@ -1087,7 +1119,8 @@
    "backtest": true,
    "homeWin": 0.127,
    "margin": -14.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -900.0
   },
   {
    "id": "401909856",
@@ -1097,7 +1130,8 @@
    "backtest": true,
    "homeWin": 0.541,
    "margin": 1.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -108.0
   },
   {
    "id": "401909859",
@@ -1107,7 +1141,8 @@
    "backtest": true,
    "homeWin": 0.782,
    "margin": 9.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -485.0
   },
   {
    "id": "401909860",
@@ -1117,7 +1152,8 @@
    "backtest": true,
    "homeWin": 0.825,
    "margin": 11.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -410.0
   },
   {
    "id": "401909861",
@@ -1127,7 +1163,8 @@
    "backtest": true,
    "homeWin": 0.453,
    "margin": -1.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -250.0
   },
   {
    "id": "401909862",
@@ -1137,7 +1174,8 @@
    "backtest": true,
    "homeWin": 0.425,
    "margin": -2.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -218.0
   },
   {
    "id": "401909863",
@@ -1147,7 +1185,8 @@
    "backtest": true,
    "homeWin": 0.855,
    "margin": 13.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -270.0
   },
   {
    "id": "401909864",
@@ -1157,7 +1196,8 @@
    "backtest": true,
    "homeWin": 0.665,
    "margin": 5.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -166.0
   },
   {
    "id": "401909865",
@@ -1167,7 +1207,8 @@
    "backtest": true,
    "homeWin": 0.909,
    "margin": 16.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1350.0
   },
   {
    "id": "401909866",
@@ -1177,7 +1218,8 @@
    "backtest": true,
    "homeWin": 0.362,
    "margin": -4.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -130.0
   },
   {
    "id": "401909867",
@@ -1187,7 +1229,8 @@
    "backtest": true,
    "homeWin": 0.399,
    "margin": -3.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -180.0
   },
   {
    "id": "401909868",
@@ -1197,7 +1240,8 @@
    "backtest": true,
    "homeWin": 0.646,
    "margin": 4.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -142.0
   },
   {
    "id": "401909869",
@@ -1207,7 +1251,8 @@
    "backtest": true,
    "homeWin": 0.626,
    "margin": 4.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -155.0
   },
   {
    "id": "401909870",
@@ -1217,7 +1262,8 @@
    "backtest": true,
    "homeWin": 0.816,
    "margin": 11.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -750.0
   },
   {
    "id": "401909871",
@@ -1227,7 +1273,8 @@
    "backtest": true,
    "homeWin": 0.68,
    "margin": 5.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -270.0
   },
   {
    "id": "401909872",
@@ -1237,7 +1284,8 @@
    "backtest": true,
    "homeWin": 0.56,
    "margin": 1.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": 130.0
   },
   {
    "id": "401909873",
@@ -1247,7 +1295,8 @@
    "backtest": true,
    "homeWin": 0.666,
    "margin": 5.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -325.0
   },
   {
    "id": "401909874",
@@ -1257,7 +1306,8 @@
    "backtest": true,
    "homeWin": 0.687,
    "margin": 6.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -192.0
   },
   {
    "id": "401909875",
@@ -1267,7 +1317,8 @@
    "backtest": true,
    "homeWin": 0.407,
    "margin": -2.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -112.0
   },
   {
    "id": "401909876",
@@ -1277,7 +1328,8 @@
    "backtest": true,
    "homeWin": 0.792,
    "margin": 10.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -270.0
   },
   {
    "id": "401909877",
@@ -1287,7 +1339,8 @@
    "backtest": true,
    "homeWin": 0.841,
    "margin": 12.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -750.0
   },
   {
    "id": "401909878",
@@ -1297,7 +1350,8 @@
    "backtest": true,
    "homeWin": 0.732,
    "margin": 7.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -175.0
   },
   {
    "id": "401909879",
@@ -1307,7 +1361,8 @@
    "backtest": true,
    "homeWin": 0.939,
    "margin": 19.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1800.0
   },
   {
    "id": "401909880",
@@ -1317,7 +1372,8 @@
    "backtest": true,
    "homeWin": 0.421,
    "margin": -2.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -102.0
   },
   {
    "id": "401909881",
@@ -1327,7 +1383,8 @@
    "backtest": true,
    "homeWin": 0.605,
    "margin": 3.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -142.0
   },
   {
    "id": "401909882",
@@ -1337,7 +1394,8 @@
    "backtest": true,
    "homeWin": 0.811,
    "margin": 11.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -395.0
   },
   {
    "id": "401909883",
@@ -1347,7 +1405,8 @@
    "backtest": true,
    "homeWin": 0.682,
    "margin": 5.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -290.0
   },
   {
    "id": "401909884",
@@ -1357,7 +1416,8 @@
    "backtest": true,
    "homeWin": 0.351,
    "margin": -4.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -278.0
   },
   {
    "id": "401909885",
@@ -1367,7 +1427,8 @@
    "backtest": true,
    "homeWin": 0.625,
    "margin": 4.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -192.0
   },
   {
    "id": "401909886",
@@ -1377,7 +1438,8 @@
    "backtest": true,
    "homeWin": 0.215,
    "margin": -9.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -278.0
   },
   {
    "id": "401909887",
@@ -1387,7 +1449,8 @@
    "backtest": true,
    "homeWin": 0.367,
    "margin": -4.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -340.0
   },
   {
    "id": "401909888",
@@ -1397,7 +1460,8 @@
    "backtest": true,
    "homeWin": 0.662,
    "margin": 5.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -155.0
   },
   {
    "id": "401909889",
@@ -1407,7 +1471,8 @@
    "backtest": true,
    "homeWin": 0.434,
    "margin": -2.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -180.0
   },
   {
    "id": "401909890",
@@ -1417,7 +1482,8 @@
    "backtest": true,
    "homeWin": 0.123,
    "margin": -14.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -750.0
   },
   {
    "id": "401909891",
@@ -1427,7 +1493,8 @@
    "backtest": true,
    "homeWin": 0.399,
    "margin": -3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -192.0
   },
   {
    "id": "401909892",
@@ -1437,7 +1504,8 @@
    "backtest": true,
    "homeWin": 0.645,
    "margin": 4.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -112.0
   },
   {
    "id": "401909893",
@@ -1447,7 +1515,8 @@
    "backtest": true,
    "homeWin": 0.476,
    "margin": -0.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -102.0
   },
   {
    "id": "401909894",
@@ -1457,7 +1526,8 @@
    "backtest": true,
    "homeWin": 0.657,
    "margin": 5.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -238.0
   },
   {
    "id": "401909895",
@@ -1467,7 +1537,8 @@
    "backtest": true,
    "homeWin": 0.688,
    "margin": 6.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -285.0
   },
   {
    "id": "401909277",
@@ -1477,7 +1548,8 @@
    "backtest": true,
    "homeWin": 0.421,
    "margin": -2.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -115.0
   },
   {
    "id": "401909278",
@@ -1487,7 +1559,8 @@
    "backtest": true,
    "homeWin": 0.847,
    "margin": 12.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -800.0
   },
   {
    "id": "401909279",
@@ -1497,7 +1570,8 @@
    "backtest": true,
    "homeWin": 0.269,
    "margin": -7.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -310.0
   },
   {
    "id": "401909280",
@@ -1507,7 +1581,8 @@
    "backtest": true,
    "homeWin": 0.289,
    "margin": -7.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -155.0
   },
   {
    "id": "401909281",
@@ -1517,7 +1592,8 @@
    "backtest": true,
    "homeWin": 0.67,
    "margin": 5.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -218.0
   },
   {
    "id": "401909282",
@@ -1527,7 +1603,8 @@
    "backtest": true,
    "homeWin": 0.783,
    "margin": 9.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -325.0
   },
   {
    "id": "401909283",
@@ -1537,7 +1614,8 @@
    "backtest": true,
    "homeWin": 0.42,
    "margin": -2.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -198.0
   },
   {
    "id": "401909284",
@@ -1547,7 +1625,8 @@
    "backtest": true,
    "homeWin": 0.696,
    "margin": 6.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -265.0
   },
   {
    "id": "401909285",
@@ -1557,7 +1636,8 @@
    "backtest": true,
    "homeWin": 0.542,
    "margin": 1.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": 124.0
   },
   {
    "id": "401909286",
@@ -1567,7 +1647,8 @@
    "backtest": true,
    "homeWin": 0.436,
    "margin": -2.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -180.0
   },
   {
    "id": "401909896",
@@ -1577,7 +1658,8 @@
    "backtest": true,
    "homeWin": 0.341,
    "margin": -5.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -258.0
   },
   {
    "id": "401909897",
@@ -1587,7 +1669,8 @@
    "backtest": true,
    "homeWin": 0.602,
    "margin": 3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -102.0
   },
   {
    "id": "401909898",
@@ -1597,7 +1680,8 @@
    "backtest": true,
    "homeWin": 0.438,
    "margin": -1.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -198.0
   },
   {
    "id": "401909899",
@@ -1607,7 +1691,8 @@
    "backtest": true,
    "homeWin": 0.745,
    "margin": 8.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -298.0
   },
   {
    "id": "401909900",
@@ -1617,7 +1702,8 @@
    "backtest": true,
    "homeWin": 0.338,
    "margin": -5.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -290.0
   },
   {
    "id": "401909901",
@@ -1627,7 +1713,8 @@
    "backtest": true,
    "homeWin": 0.861,
    "margin": 13.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -575.0
   },
   {
    "id": "401909902",
@@ -1637,7 +1724,8 @@
    "backtest": true,
    "homeWin": 0.59,
    "margin": 2.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -142.0
   },
   {
    "id": "401909903",
@@ -1647,7 +1735,8 @@
    "backtest": true,
    "homeWin": 0.373,
    "margin": -4.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -285.0
   },
   {
    "id": "401909904",
@@ -1657,7 +1746,8 @@
    "backtest": true,
    "homeWin": 0.544,
    "margin": 1.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -155.0
   },
   {
    "id": "401909905",
@@ -1667,7 +1757,8 @@
    "backtest": true,
    "homeWin": 0.613,
    "margin": 3.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -130.0
   },
   {
    "id": "401909906",
@@ -1677,7 +1768,8 @@
    "backtest": true,
    "homeWin": 0.596,
    "margin": 3.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -170.0
   },
   {
    "id": "401909907",
@@ -1687,7 +1779,8 @@
    "backtest": true,
    "homeWin": 0.649,
    "margin": 4.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -173.0
   },
   {
    "id": "401909908",
@@ -1697,7 +1790,8 @@
    "backtest": true,
    "homeWin": 0.32,
    "margin": -5.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -223.0
   },
   {
    "id": "401909909",
@@ -1707,7 +1801,8 @@
    "backtest": true,
    "homeWin": 0.195,
    "margin": -10.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -467.0
   },
   {
    "id": "401909910",
@@ -1717,7 +1812,8 @@
    "backtest": true,
    "homeWin": 0.931,
    "margin": 18.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1020.0
   },
   {
    "id": "401909911",
@@ -1727,7 +1823,8 @@
    "backtest": true,
    "homeWin": 0.626,
    "margin": 4.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -154.0
   },
   {
    "id": "401909912",
@@ -1737,7 +1834,8 @@
    "backtest": true,
    "homeWin": 0.808,
    "margin": 10.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -518.0
   },
   {
    "id": "401909913",
@@ -1747,7 +1845,8 @@
    "backtest": true,
    "homeWin": 0.698,
    "margin": 6.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -297.0
   },
   {
    "id": "401909914",
@@ -1757,7 +1856,8 @@
    "backtest": true,
    "homeWin": 0.609,
    "margin": 3.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -214.0
   },
   {
    "id": "401909915",
@@ -1767,7 +1867,8 @@
    "backtest": true,
    "homeWin": 0.769,
    "margin": 9.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -497.0
   },
   {
    "id": "401909916",
@@ -1777,7 +1878,8 @@
    "backtest": true,
    "homeWin": 0.691,
    "margin": 6.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -179.0
   },
   {
    "id": "401909917",
@@ -1787,7 +1889,8 @@
    "backtest": true,
    "homeWin": 0.938,
    "margin": 19.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1180.0
   },
   {
    "id": "401909918",
@@ -1797,7 +1900,8 @@
    "backtest": true,
    "homeWin": 0.66,
    "margin": 5.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -174.0
   },
   {
    "id": "401909919",
@@ -1807,7 +1911,8 @@
    "backtest": true,
    "homeWin": 0.48,
    "margin": -0.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 115.0
   },
   {
    "id": "401909920",
@@ -1817,7 +1922,8 @@
    "backtest": true,
    "homeWin": 0.411,
    "margin": -2.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -229.0
   },
   {
    "id": "401909921",
@@ -1827,7 +1933,8 @@
    "backtest": true,
    "homeWin": 0.478,
    "margin": -0.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 110.0
   },
   {
    "id": "401909922",
@@ -1837,7 +1944,8 @@
    "backtest": true,
    "homeWin": 0.627,
    "margin": 4.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -142.0
   },
   {
    "id": "401909923",
@@ -1847,7 +1955,8 @@
    "backtest": true,
    "homeWin": 0.446,
    "margin": -1.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -127.0
   },
   {
    "id": "401909924",
@@ -1857,7 +1966,8 @@
    "backtest": true,
    "homeWin": 0.765,
    "margin": 9.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -567.0
   },
   {
    "id": "401909925",
@@ -1867,7 +1977,8 @@
    "backtest": true,
    "homeWin": 0.438,
    "margin": -1.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -170.0
   },
   {
    "id": "401909926",
@@ -1877,7 +1988,8 @@
    "backtest": true,
    "homeWin": 0.863,
    "margin": 13.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -570.0
   },
   {
    "id": "401909927",
@@ -1887,7 +1999,8 @@
    "backtest": true,
    "homeWin": 0.755,
    "margin": 8.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -228.0
   },
   {
    "id": "401909928",
@@ -1897,7 +2010,8 @@
    "backtest": true,
    "homeWin": 0.729,
    "margin": 7.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -201.0
   },
   {
    "id": "401909929",
@@ -1907,7 +2021,8 @@
    "backtest": true,
    "homeWin": 0.578,
    "margin": 2.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -161.0
   },
   {
    "id": "401909930",
@@ -1917,7 +2032,8 @@
    "backtest": true,
    "homeWin": 0.746,
    "margin": 8.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -278.0
   },
   {
    "id": "401909931",
@@ -1927,7 +2043,8 @@
    "backtest": true,
    "homeWin": 0.618,
    "margin": 3.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401909932",
@@ -1937,7 +2054,8 @@
    "backtest": true,
    "homeWin": 0.501,
    "margin": 0.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 124.0
   },
   {
    "id": "401909933",
@@ -1947,7 +2065,8 @@
    "backtest": true,
    "homeWin": 0.866,
    "margin": 13.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -620.0
   },
   {
    "id": "401909934",
@@ -1957,7 +2076,8 @@
    "backtest": true,
    "homeWin": 0.316,
    "margin": -6.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -650.0
   },
   {
    "id": "401909935",
@@ -1967,7 +2087,8 @@
    "backtest": true,
    "homeWin": 0.407,
    "margin": -2.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -216.0
   },
   {
    "id": "401909936",
@@ -1977,7 +2098,8 @@
    "backtest": true,
    "homeWin": 0.577,
    "margin": 2.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -121.0
   },
   {
    "id": "401909937",
@@ -1987,7 +2109,8 @@
    "backtest": true,
    "homeWin": 0.562,
    "margin": 1.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -167.0
   },
   {
    "id": "401909287",
@@ -1997,7 +2120,8 @@
    "backtest": true,
    "homeWin": 0.809,
    "margin": 10.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -324.0
   },
   {
    "id": "401909288",
@@ -2007,7 +2131,8 @@
    "backtest": true,
    "homeWin": 0.332,
    "margin": -5.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -424.0
   },
   {
    "id": "401909289",
@@ -2017,7 +2142,8 @@
    "backtest": true,
    "homeWin": 0.478,
    "margin": -0.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -152.0
   },
   {
    "id": "401909290",
@@ -2027,7 +2153,8 @@
    "backtest": true,
    "homeWin": 0.744,
    "margin": 8.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -257.0
   },
   {
    "id": "401909291",
@@ -2037,7 +2164,8 @@
    "backtest": true,
    "homeWin": 0.428,
    "margin": -2.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -174.0
   },
   {
    "id": "401909292",
@@ -2047,7 +2175,8 @@
    "backtest": true,
    "homeWin": 0.511,
    "margin": 0.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 136.0
   },
   {
    "id": "401909293",
@@ -2057,7 +2186,8 @@
    "backtest": true,
    "homeWin": 0.465,
    "margin": -1.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -166.0
   },
   {
    "id": "401909294",
@@ -2067,7 +2197,8 @@
    "backtest": true,
    "homeWin": 0.588,
    "margin": 2.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -154.0
   },
   {
    "id": "401909295",
@@ -2077,7 +2208,8 @@
    "backtest": true,
    "homeWin": 0.127,
    "margin": -14.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1340.0
   },
   {
    "id": "401909938",
@@ -2087,7 +2219,8 @@
    "backtest": true,
    "homeWin": 0.179,
    "margin": -11.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -324.0
   },
   {
    "id": "401909939",
@@ -2097,7 +2230,8 @@
    "backtest": true,
    "homeWin": 0.757,
    "margin": 8.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -265.0
   },
   {
    "id": "401909940",
@@ -2107,7 +2241,8 @@
    "backtest": true,
    "homeWin": 0.385,
    "margin": -3.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -197.0
   },
   {
    "id": "401909941",
@@ -2117,7 +2252,8 @@
    "backtest": true,
    "homeWin": 0.881,
    "margin": 14.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -620.0
   },
   {
    "id": "401909942",
@@ -2127,7 +2263,8 @@
    "backtest": true,
    "homeWin": 0.776,
    "margin": 9.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -309.0
   },
   {
    "id": "401909943",
@@ -2137,7 +2274,8 @@
    "backtest": true,
    "homeWin": 0.351,
    "margin": -4.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -264.0
   },
   {
    "id": "401909944",
@@ -2147,7 +2285,8 @@
    "backtest": true,
    "homeWin": 0.337,
    "margin": -5.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -217.0
   },
   {
    "id": "401909945",
@@ -2157,7 +2296,8 @@
    "backtest": true,
    "homeWin": 0.212,
    "margin": -10.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -423.0
   },
   {
    "id": "401909946",
@@ -2167,7 +2307,8 @@
    "backtest": true,
    "homeWin": 0.765,
    "margin": 9.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -277.0
   },
   {
    "id": "401909947",
@@ -2177,7 +2318,8 @@
    "backtest": true,
    "homeWin": 0.9,
    "margin": 16.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -700.0
   },
   {
    "id": "401909948",
@@ -2187,7 +2329,8 @@
    "backtest": true,
    "homeWin": 0.722,
    "margin": 7.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -305.0
   },
   {
    "id": "401909949",
@@ -2197,7 +2340,8 @@
    "backtest": true,
    "homeWin": 0.209,
    "margin": -10.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -790.0
   },
   {
    "id": "401909950",
@@ -2207,7 +2351,8 @@
    "backtest": true,
    "homeWin": 0.482,
    "margin": -0.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -129.0
   },
   {
    "id": "401909951",
@@ -2217,7 +2362,8 @@
    "backtest": true,
    "homeWin": 0.232,
    "margin": -9.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -574.0
   },
   {
    "id": "401909952",
@@ -2227,7 +2373,8 @@
    "backtest": true,
    "homeWin": 0.6,
    "margin": 3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -144.0
   },
   {
    "id": "401909953",
@@ -2237,7 +2384,8 @@
    "backtest": true,
    "homeWin": 0.301,
    "margin": -6.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -324.0
   },
   {
    "id": "401909954",
@@ -2247,7 +2395,8 @@
    "backtest": true,
    "homeWin": 0.842,
    "margin": 12.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -411.0
   },
   {
    "id": "401909955",
@@ -2257,7 +2406,8 @@
    "backtest": true,
    "homeWin": 0.582,
    "margin": 2.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 101.0
   },
   {
    "id": "401909956",
@@ -2267,7 +2417,8 @@
    "backtest": true,
    "homeWin": 0.671,
    "margin": 5.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401909957",
@@ -2277,7 +2428,8 @@
    "backtest": true,
    "homeWin": 0.622,
    "margin": 3.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401909958",
@@ -2287,7 +2439,8 @@
    "backtest": true,
    "homeWin": 0.354,
    "margin": -4.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -396.0
   },
   {
    "id": "401909959",
@@ -2297,7 +2450,8 @@
    "backtest": true,
    "homeWin": 0.83,
    "margin": 11.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -542.0
   },
   {
    "id": "401909960",
@@ -2307,7 +2461,8 @@
    "backtest": true,
    "homeWin": 0.918,
    "margin": 17.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1040.0
   },
   {
    "id": "401909961",
@@ -2317,7 +2472,8 @@
    "backtest": true,
    "homeWin": 0.486,
    "margin": -0.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -124.0
   },
   {
    "id": "401909962",
@@ -2327,7 +2483,8 @@
    "backtest": true,
    "homeWin": 0.538,
    "margin": 1.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -179.0
   },
   {
    "id": "401909963",
@@ -2337,7 +2494,8 @@
    "backtest": true,
    "homeWin": 0.206,
    "margin": -10.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -344.0
   },
   {
    "id": "401909964",
@@ -2347,7 +2505,8 @@
    "backtest": true,
    "homeWin": 0.489,
    "margin": -0.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -217.0
   },
   {
    "id": "401909965",
@@ -2357,7 +2516,8 @@
    "backtest": true,
    "homeWin": 0.431,
    "margin": -2.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -117.0
   },
   {
    "id": "401909966",
@@ -2367,7 +2527,8 @@
    "backtest": true,
    "homeWin": 0.633,
    "margin": 4.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -154.0
   },
   {
    "id": "401909967",
@@ -2377,7 +2538,8 @@
    "backtest": true,
    "homeWin": 0.674,
    "margin": 5.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -217.0
   },
   {
    "id": "401909968",
@@ -2387,7 +2549,8 @@
    "backtest": true,
    "homeWin": 0.412,
    "margin": -2.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -197.0
   },
   {
    "id": "401909969",
@@ -2397,7 +2560,8 @@
    "backtest": true,
    "homeWin": 0.169,
    "margin": -12.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1180.0
   },
   {
    "id": "401909970",
@@ -2407,7 +2571,8 @@
    "backtest": true,
    "homeWin": 0.385,
    "margin": -3.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -161.0
   },
   {
    "id": "401909971",
@@ -2417,7 +2582,8 @@
    "backtest": true,
    "homeWin": 0.159,
    "margin": -12.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -930.0
   },
   {
    "id": "401909972",
@@ -2427,7 +2593,8 @@
    "backtest": true,
    "homeWin": 0.6,
    "margin": 3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -142.0
   },
   {
    "id": "401909973",
@@ -2437,7 +2604,8 @@
    "backtest": true,
    "homeWin": 0.351,
    "margin": -4.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -179.0
   },
   {
    "id": "401909974",
@@ -2447,7 +2615,8 @@
    "backtest": true,
    "homeWin": 0.702,
    "margin": 6.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -249.0
   },
   {
    "id": "401909975",
@@ -2457,7 +2626,8 @@
    "backtest": true,
    "homeWin": 0.55,
    "margin": 1.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -147.0
   },
   {
    "id": "401909976",
@@ -2467,7 +2637,8 @@
    "backtest": true,
    "homeWin": 0.7,
    "margin": 6.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -277.0
   },
   {
    "id": "401909977",
@@ -2477,7 +2648,8 @@
    "backtest": true,
    "homeWin": 0.159,
    "margin": -12.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -438.0
   },
   {
    "id": "401909978",
@@ -2487,7 +2659,8 @@
    "backtest": true,
    "homeWin": 0.712,
    "margin": 7.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -223.0
   },
   {
    "id": "401909979",
@@ -2497,7 +2670,8 @@
    "backtest": true,
    "homeWin": 0.717,
    "margin": 7.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -217.0
   },
   {
    "id": "401909296",
@@ -2507,7 +2681,8 @@
    "backtest": true,
    "homeWin": 0.235,
    "margin": -9.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -321.0
   },
   {
    "id": "401909297",
@@ -2517,7 +2692,8 @@
    "backtest": true,
    "homeWin": 0.751,
    "margin": 8.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -423.0
   },
   {
    "id": "401909298",
@@ -2527,7 +2703,8 @@
    "backtest": true,
    "homeWin": 0.573,
    "margin": 2.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -142.0
   },
   {
    "id": "401909299",
@@ -2537,7 +2714,8 @@
    "backtest": true,
    "homeWin": 0.37,
    "margin": -4.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -257.0
   },
   {
    "id": "401909300",
@@ -2547,7 +2725,8 @@
    "backtest": true,
    "homeWin": 0.465,
    "margin": -1.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -162.0
   },
   {
    "id": "401909301",
@@ -2557,7 +2736,8 @@
    "backtest": true,
    "homeWin": 0.923,
    "margin": 17.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1180.0
   },
   {
    "id": "401909302",
@@ -2567,7 +2747,8 @@
    "backtest": true,
    "homeWin": 0.838,
    "margin": 12.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -700.0
   },
   {
    "id": "401909303",
@@ -2577,7 +2758,8 @@
    "backtest": true,
    "homeWin": 0.275,
    "margin": -7.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -468.0
   },
   {
    "id": "401909304",
@@ -2587,7 +2769,8 @@
    "backtest": true,
    "homeWin": 0.42,
    "margin": -2.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -237.0
   },
   {
    "id": "401909980",
@@ -2597,7 +2780,8 @@
    "backtest": true,
    "homeWin": 0.163,
    "margin": -12.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -650.0
   },
   {
    "id": "401909981",
@@ -2607,7 +2791,8 @@
    "backtest": true,
    "homeWin": 0.304,
    "margin": -6.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -344.0
   },
   {
    "id": "401909982",
@@ -2617,7 +2802,8 @@
    "backtest": true,
    "homeWin": 0.36,
    "margin": -4.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -173.0
   },
   {
    "id": "401909983",
@@ -2627,7 +2813,8 @@
    "backtest": true,
    "homeWin": 0.578,
    "margin": 2.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401909984",
@@ -2637,7 +2824,8 @@
    "backtest": true,
    "homeWin": 0.888,
    "margin": 15.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -1080.0
   },
   {
    "id": "401909985",
@@ -2647,7 +2835,8 @@
    "backtest": true,
    "homeWin": 0.74,
    "margin": 8.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -288.0
   },
   {
    "id": "401909986",
@@ -2657,7 +2846,8 @@
    "backtest": true,
    "homeWin": 0.477,
    "margin": -0.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -161.0
   },
   {
    "id": "401909987",
@@ -2667,7 +2857,8 @@
    "backtest": true,
    "homeWin": 0.637,
    "margin": 4.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -118.0
   },
   {
    "id": "401909988",
@@ -2677,7 +2868,8 @@
    "backtest": true,
    "homeWin": 0.118,
    "margin": -14.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1080.0
   },
   {
    "id": "401909989",
@@ -2687,7 +2879,8 @@
    "backtest": true,
    "homeWin": 0.933,
    "margin": 18.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -970.0
   },
   {
    "id": "401909990",
@@ -2697,7 +2890,8 @@
    "backtest": true,
    "homeWin": 0.376,
    "margin": -3.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -173.0
   },
   {
    "id": "401909991",
@@ -2707,7 +2901,8 @@
    "backtest": true,
    "homeWin": 0.283,
    "margin": -7.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -359.0
   },
   {
    "id": "401909992",
@@ -2717,7 +2912,8 @@
    "backtest": true,
    "homeWin": 0.297,
    "margin": -6.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -351.0
   },
   {
    "id": "401909993",
@@ -2727,7 +2923,8 @@
    "backtest": true,
    "homeWin": 0.176,
    "margin": -11.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -620.0
   },
   {
    "id": "401909994",
@@ -2737,7 +2934,8 @@
    "backtest": true,
    "homeWin": 0.735,
    "margin": 7.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -358.0
   },
   {
    "id": "401909995",
@@ -2747,7 +2945,8 @@
    "backtest": true,
    "homeWin": 0.663,
    "margin": 5.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -327.0
   },
   {
    "id": "401909996",
@@ -2757,7 +2956,8 @@
    "backtest": true,
    "homeWin": 0.435,
    "margin": -2.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -170.0
   },
   {
    "id": "401909997",
@@ -2767,7 +2967,8 @@
    "backtest": true,
    "homeWin": 0.383,
    "margin": -3.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -230.0
   },
   {
    "id": "401909998",
@@ -2777,7 +2978,8 @@
    "backtest": true,
    "homeWin": 0.606,
    "margin": 3.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": 102.0
   },
   {
    "id": "401909999",
@@ -2787,7 +2989,8 @@
    "backtest": true,
    "homeWin": 0.581,
    "margin": 2.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -130.0
   },
   {
    "id": "401910000",
@@ -2797,7 +3000,8 @@
    "backtest": true,
    "homeWin": 0.373,
    "margin": -4.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -170.0
   },
   {
    "id": "401910001",
@@ -2807,7 +3011,8 @@
    "backtest": true,
    "homeWin": 0.771,
    "margin": 9.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -426.0
   },
   {
    "id": "401910002",
@@ -2817,7 +3022,8 @@
    "backtest": true,
    "homeWin": 0.364,
    "margin": -4.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -135.0
   },
   {
    "id": "401910003",
@@ -2827,7 +3033,8 @@
    "backtest": true,
    "homeWin": 0.66,
    "margin": 5.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -179.0
   },
   {
    "id": "401910004",
@@ -2837,7 +3044,8 @@
    "backtest": true,
    "homeWin": 0.732,
    "margin": 7.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -437.0
   },
   {
    "id": "401910006",
@@ -2847,7 +3055,8 @@
    "backtest": true,
    "homeWin": 0.805,
    "margin": 10.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -229.0
   },
   {
    "id": "401910005",
@@ -2857,7 +3066,8 @@
    "backtest": true,
    "homeWin": 0.776,
    "margin": 9.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -289.0
   },
   {
    "id": "401910007",
@@ -2867,7 +3077,8 @@
    "backtest": true,
    "homeWin": 0.638,
    "margin": 4.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -185.0
   },
   {
    "id": "401910008",
@@ -2877,7 +3088,8 @@
    "backtest": true,
    "homeWin": 0.323,
    "margin": -5.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -326.0
   },
   {
    "id": "401910009",
@@ -2887,7 +3099,8 @@
    "backtest": true,
    "homeWin": 0.848,
    "margin": 12.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -700.0
   },
   {
    "id": "401910010",
@@ -2897,7 +3110,8 @@
    "backtest": true,
    "homeWin": 0.661,
    "margin": 5.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -174.0
   },
   {
    "id": "401910011",
@@ -2907,7 +3121,8 @@
    "backtest": true,
    "homeWin": 0.486,
    "margin": -0.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": 105.0
   },
   {
    "id": "401910012",
@@ -2917,7 +3132,8 @@
    "backtest": true,
    "homeWin": 0.6,
    "margin": 3.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -176.0
   },
   {
    "id": "401910013",
@@ -2927,7 +3143,8 @@
    "backtest": true,
    "homeWin": 0.445,
    "margin": -1.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401910014",
@@ -2937,7 +3154,8 @@
    "backtest": true,
    "homeWin": 0.736,
    "margin": 7.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -264.0
   },
   {
    "id": "401910016",
@@ -2947,7 +3165,8 @@
    "backtest": true,
    "homeWin": 0.561,
    "margin": 1.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -197.0
   },
   {
    "id": "401910015",
@@ -2957,7 +3176,8 @@
    "backtest": true,
    "homeWin": 0.499,
    "margin": -0.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -136.0
   },
   {
    "id": "401910017",
@@ -2967,7 +3187,8 @@
    "backtest": true,
    "homeWin": 0.836,
    "margin": 12.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -545.0
   },
   {
    "id": "401910018",
@@ -2977,7 +3198,8 @@
    "backtest": true,
    "homeWin": 0.327,
    "margin": -5.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -283.0
   },
   {
    "id": "401910019",
@@ -2987,7 +3209,8 @@
    "backtest": true,
    "homeWin": 0.621,
    "margin": 3.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -205.0
   },
   {
    "id": "401910020",
@@ -2997,7 +3220,8 @@
    "backtest": true,
    "homeWin": 0.298,
    "margin": -6.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -380.0
   },
   {
    "id": "401910021",
@@ -3007,7 +3231,8 @@
    "backtest": true,
    "homeWin": 0.462,
    "margin": -1.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -113.0
   },
   {
    "id": "401910022",
@@ -3017,7 +3242,8 @@
    "backtest": true,
    "homeWin": 0.811,
    "margin": 11.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1020.0
   },
   {
    "id": "401909305",
@@ -3027,7 +3253,8 @@
    "backtest": true,
    "homeWin": 0.723,
    "margin": 7.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -264.0
   },
   {
    "id": "401909306",
@@ -3037,7 +3264,8 @@
    "backtest": true,
    "homeWin": 0.341,
    "margin": -5.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -249.0
   },
   {
    "id": "401909307",
@@ -3047,7 +3275,8 @@
    "backtest": true,
    "homeWin": 0.674,
    "margin": 5.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -244.0
   },
   {
    "id": "401909308",
@@ -3057,7 +3286,8 @@
    "backtest": true,
    "homeWin": 0.777,
    "margin": 9.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -277.0
   },
   {
    "id": "401909309",
@@ -3067,7 +3297,8 @@
    "backtest": true,
    "homeWin": 0.644,
    "margin": 4.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -135.0
   },
   {
    "id": "401909310",
@@ -3077,7 +3308,8 @@
    "backtest": true,
    "homeWin": 0.812,
    "margin": 11.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -479.0
   },
   {
    "id": "401909311",
@@ -3087,7 +3319,8 @@
    "backtest": true,
    "homeWin": 0.334,
    "margin": -5.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -192.0
   },
   {
    "id": "401909312",
@@ -3097,7 +3330,8 @@
    "backtest": true,
    "homeWin": 0.536,
    "margin": 1.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": 102.0
   },
   {
    "id": "401909313",
@@ -3107,7 +3341,8 @@
    "backtest": true,
    "homeWin": 0.851,
    "margin": 13.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -840.0
   },
   {
    "id": "401910023",
@@ -3117,7 +3352,8 @@
    "backtest": true,
    "homeWin": 0.789,
    "margin": 10.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -620.0
   },
   {
    "id": "401910024",
@@ -3127,7 +3363,8 @@
    "backtest": true,
    "homeWin": 0.555,
    "margin": 1.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": 102.0
   },
   {
    "id": "401910025",
@@ -3137,7 +3374,8 @@
    "backtest": true,
    "homeWin": 0.562,
    "margin": 2.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401910026",
@@ -3147,7 +3385,8 @@
    "backtest": true,
    "homeWin": 0.763,
    "margin": 8.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -218.0
   },
   {
    "id": "401910027",
@@ -3157,7 +3396,8 @@
    "backtest": true,
    "homeWin": 0.941,
    "margin": 19.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1700.0
   },
   {
    "id": "401910028",
@@ -3167,7 +3407,8 @@
    "backtest": true,
    "homeWin": 0.292,
    "margin": -6.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -620.0
   },
   {
    "id": "401910029",
@@ -3177,7 +3418,8 @@
    "backtest": true,
    "homeWin": 0.442,
    "margin": -1.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -135.0
   },
   {
    "id": "401910030",
@@ -3187,7 +3429,8 @@
    "backtest": true,
    "homeWin": 0.622,
    "margin": 3.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -184.0
   },
   {
    "id": "401910031",
@@ -3197,7 +3440,8 @@
    "backtest": true,
    "homeWin": 0.384,
    "margin": -3.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -196.0
   },
   {
    "id": "401910032",
@@ -3207,7 +3451,8 @@
    "backtest": true,
    "homeWin": 0.257,
    "margin": -8.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -419.0
   },
   {
    "id": "401910033",
@@ -3217,7 +3462,8 @@
    "backtest": true,
    "homeWin": 0.504,
    "margin": 0.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 114.0
   },
   {
    "id": "401910034",
@@ -3227,7 +3473,8 @@
    "backtest": true,
    "homeWin": 0.765,
    "margin": 9.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -237.0
   },
   {
    "id": "401910035",
@@ -3237,7 +3484,8 @@
    "backtest": true,
    "homeWin": 0.421,
    "margin": -2.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -336.0
   },
   {
    "id": "401910036",
@@ -3247,7 +3495,8 @@
    "backtest": true,
    "homeWin": 0.461,
    "margin": -1.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -148.0
   },
   {
    "id": "401910037",
@@ -3257,7 +3506,8 @@
    "backtest": true,
    "homeWin": 0.491,
    "margin": -0.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -110.0
   },
   {
    "id": "401910038",
@@ -3267,7 +3517,8 @@
    "backtest": true,
    "homeWin": 0.395,
    "margin": -3.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -191.0
   },
   {
    "id": "401910039",
@@ -3277,7 +3528,8 @@
    "backtest": true,
    "homeWin": 0.72,
    "margin": 7.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -421.0
   },
   {
    "id": "401910040",
@@ -3287,7 +3539,8 @@
    "backtest": true,
    "homeWin": 0.854,
    "margin": 13.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -521.0
   },
   {
    "id": "401910041",
@@ -3297,7 +3550,8 @@
    "backtest": true,
    "homeWin": 0.32,
    "margin": -5.8,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -352.0
   },
   {
    "id": "401910042",
@@ -3307,7 +3561,8 @@
    "backtest": true,
    "homeWin": 0.381,
    "margin": -3.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -155.0
   },
   {
    "id": "401910043",
@@ -3317,7 +3572,8 @@
    "backtest": true,
    "homeWin": 0.808,
    "margin": 10.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -700.0
   },
   {
    "id": "401910044",
@@ -3327,7 +3583,8 @@
    "backtest": true,
    "homeWin": 0.871,
    "margin": 14.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -750.0
   },
   {
    "id": "401910045",
@@ -3337,7 +3594,8 @@
    "backtest": true,
    "homeWin": 0.367,
    "margin": -4.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -308.0
   },
   {
    "id": "401909314",
@@ -3347,7 +3605,8 @@
    "backtest": true,
    "homeWin": 0.519,
    "margin": 0.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -150.0
   },
   {
    "id": "401909315",
@@ -3357,7 +3616,8 @@
    "backtest": true,
    "homeWin": 0.281,
    "margin": -7.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -452.0
   },
   {
    "id": "401909316",
@@ -3367,7 +3627,8 @@
    "backtest": true,
    "homeWin": 0.787,
    "margin": 9.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -277.0
   },
   {
    "id": "401909317",
@@ -3377,7 +3638,8 @@
    "backtest": true,
    "homeWin": 0.437,
    "margin": -2.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -109.0
   },
   {
    "id": "401909318",
@@ -3387,7 +3649,8 @@
    "backtest": true,
    "homeWin": 0.591,
    "margin": 2.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -180.0
   },
   {
    "id": "401909319",
@@ -3397,7 +3660,8 @@
    "backtest": true,
    "homeWin": 0.679,
    "margin": 5.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -180.0
   },
   {
    "id": "401909320",
@@ -3407,7 +3671,8 @@
    "backtest": true,
    "homeWin": 0.535,
    "margin": 1.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -135.0
   },
   {
    "id": "401909321",
@@ -3417,7 +3682,8 @@
    "backtest": true,
    "homeWin": 0.593,
    "margin": 2.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -269.0
   },
   {
    "id": "401909322",
@@ -3427,7 +3693,8 @@
    "backtest": true,
    "homeWin": 0.631,
    "margin": 4.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -117.0
   },
   {
    "id": "401909323",
@@ -3437,7 +3704,8 @@
    "backtest": true,
    "homeWin": 0.7,
    "margin": 6.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -378.0
   },
   {
    "id": "401909324",
@@ -3447,7 +3715,8 @@
    "backtest": true,
    "homeWin": 0.725,
    "margin": 7.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -324.0
   },
   {
    "id": "401909325",
@@ -3457,7 +3726,8 @@
    "backtest": true,
    "homeWin": 0.564,
    "margin": 2.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": 136.0
   },
   {
    "id": "401909326",
@@ -3467,7 +3737,8 @@
    "backtest": true,
    "homeWin": 0.584,
    "margin": 2.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -148.0
   },
   {
    "id": "401909327",
@@ -3477,7 +3748,8 @@
    "backtest": true,
    "homeWin": 0.775,
    "margin": 9.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -424.0
   },
   {
    "id": "401909328",
@@ -3487,7 +3759,8 @@
    "backtest": true,
    "homeWin": 0.483,
    "margin": -0.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -184.0
   },
   {
    "id": "401909329",
@@ -3497,7 +3770,8 @@
    "backtest": true,
    "homeWin": 0.736,
    "margin": 7.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -374.0
   },
   {
    "id": "401909330",
@@ -3507,7 +3781,8 @@
    "backtest": true,
    "homeWin": 0.743,
    "margin": 8.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -395.0
   },
   {
    "id": "401909331",
@@ -3517,7 +3792,8 @@
    "backtest": true,
    "homeWin": 0.685,
    "margin": 6.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -148.0
   },
   {
    "id": "401909332",
@@ -3527,7 +3803,8 @@
    "backtest": true,
    "homeWin": 0.712,
    "margin": 7.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -174.0
   },
   {
    "id": "401909333",
@@ -3537,7 +3814,8 @@
    "backtest": true,
    "homeWin": 0.71,
    "margin": 6.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -237.0
   },
   {
    "id": "401909334",
@@ -3547,7 +3825,8 @@
    "backtest": true,
    "homeWin": 0.23,
    "margin": -9.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -410.0
   },
   {
    "id": "401909335",
@@ -3557,7 +3836,8 @@
    "backtest": true,
    "homeWin": 0.617,
    "margin": 3.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -125.0
   },
   {
    "id": "401909336",
@@ -3567,7 +3847,8 @@
    "backtest": true,
    "homeWin": 0.626,
    "margin": 4.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -324.0
   },
   {
    "id": "401910046",
@@ -3577,7 +3858,8 @@
    "backtest": true,
    "homeWin": 0.363,
    "margin": -4.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -222.0
   },
   {
    "id": "401910047",
@@ -3587,7 +3869,8 @@
    "backtest": true,
    "homeWin": 0.715,
    "margin": 7.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -257.0
   },
   {
    "id": "401910048",
@@ -3597,7 +3880,8 @@
    "backtest": true,
    "homeWin": 0.558,
    "margin": 1.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": 119.0
   },
   {
    "id": "401910049",
@@ -3607,7 +3891,8 @@
    "backtest": true,
    "homeWin": 0.16,
    "margin": -12.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -670.0
   },
   {
    "id": "401910050",
@@ -3617,7 +3902,8 @@
    "backtest": true,
    "homeWin": 0.88,
    "margin": 14.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -620.0
   },
   {
    "id": "401910054",
@@ -3627,7 +3913,8 @@
    "backtest": true,
    "homeWin": 0.496,
    "margin": -0.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -101.0
   },
   {
    "id": "401910051",
@@ -3637,7 +3924,8 @@
    "backtest": true,
    "homeWin": 0.399,
    "margin": -3.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -203.0
   },
   {
    "id": "401910052",
@@ -3647,7 +3935,8 @@
    "backtest": true,
    "homeWin": 0.631,
    "margin": 4.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -173.0
   },
   {
    "id": "401910053",
@@ -3657,7 +3946,8 @@
    "backtest": true,
    "homeWin": 0.346,
    "margin": -5.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -191.0
   },
   {
    "id": "401910055",
@@ -3667,7 +3957,8 @@
    "backtest": true,
    "homeWin": 0.671,
    "margin": 5.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -166.0
   },
   {
    "id": "401910056",
@@ -3677,7 +3968,8 @@
    "backtest": true,
    "homeWin": 0.664,
    "margin": 5.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -204.0
   },
   {
    "id": "401910057",
@@ -3687,7 +3979,8 @@
    "backtest": true,
    "homeWin": 0.385,
    "margin": -3.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -143.0
   },
   {
    "id": "401910058",
@@ -3697,7 +3990,8 @@
    "backtest": true,
    "homeWin": 0.763,
    "margin": 8.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -571.0
   },
   {
    "id": "401910059",
@@ -3707,7 +4001,8 @@
    "backtest": true,
    "homeWin": 0.613,
    "margin": 3.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -154.0
   },
   {
    "id": "401910060",
@@ -3717,7 +4012,8 @@
    "backtest": true,
    "homeWin": 0.266,
    "margin": -7.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -396.0
   },
   {
    "id": "401910061",
@@ -3727,7 +4023,8 @@
    "backtest": true,
    "homeWin": 0.618,
    "margin": 3.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -154.0
   },
   {
    "id": "401910062",
@@ -3737,7 +4034,8 @@
    "backtest": true,
    "homeWin": 0.633,
    "margin": 4.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -191.0
   },
   {
    "id": "401910063",
@@ -3747,7 +4045,8 @@
    "backtest": true,
    "homeWin": 0.28,
    "margin": -7.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -336.0
   },
   {
    "id": "401910064",
@@ -3757,7 +4056,8 @@
    "backtest": true,
    "homeWin": 0.703,
    "margin": 6.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -205.0
   },
   {
    "id": "401910065",
@@ -3767,7 +4067,8 @@
    "backtest": true,
    "homeWin": 0.508,
    "margin": 0.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 114.0
   },
   {
    "id": "401910066",
@@ -3777,7 +4078,8 @@
    "backtest": true,
    "homeWin": 0.345,
    "margin": -5.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -351.0
   },
   {
    "id": "401910067",
@@ -3787,7 +4089,8 @@
    "backtest": true,
    "homeWin": 0.462,
    "margin": -1.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -125.0
   },
   {
    "id": "401910068",
@@ -3797,7 +4100,8 @@
    "backtest": true,
    "homeWin": 0.634,
    "margin": 4.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -122.0
   },
   {
    "id": "401910069",
@@ -3807,7 +4111,8 @@
    "backtest": true,
    "homeWin": 0.655,
    "margin": 5.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -166.0
   },
   {
    "id": "401910070",
@@ -3817,7 +4122,8 @@
    "backtest": true,
    "homeWin": 0.653,
    "margin": 4.9,
-   "result": "Won"
+   "result": "Won",
+   "odds": -146.0
   },
   {
    "id": "401910071",
@@ -3827,7 +4133,8 @@
    "backtest": true,
    "homeWin": 0.341,
    "margin": -5.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -324.0
   },
   {
    "id": "401910072",
@@ -3837,7 +4144,8 @@
    "backtest": true,
    "homeWin": 0.695,
    "margin": 6.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -217.0
   },
   {
    "id": "401910073",
@@ -3847,7 +4155,8 @@
    "backtest": true,
    "homeWin": 0.687,
    "margin": 6.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -249.0
   },
   {
    "id": "401910075",
@@ -3857,7 +4166,8 @@
    "backtest": true,
    "homeWin": 0.73,
    "margin": 7.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -191.0
   },
   {
    "id": "401910074",
@@ -3867,7 +4177,8 @@
    "backtest": true,
    "homeWin": 0.515,
    "margin": 0.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -179.0
   },
   {
    "id": "401910076",
@@ -3877,7 +4188,8 @@
    "backtest": true,
    "homeWin": 0.742,
    "margin": 8.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -161.0
   },
   {
    "id": "401910077",
@@ -3887,7 +4199,8 @@
    "backtest": true,
    "homeWin": 0.219,
    "margin": -9.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -289.0
   },
   {
    "id": "401910078",
@@ -3897,7 +4210,8 @@
    "backtest": true,
    "homeWin": 0.836,
    "margin": 12.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -598.0
   },
   {
    "id": "401910079",
@@ -3907,7 +4221,8 @@
    "backtest": true,
    "homeWin": 0.513,
    "margin": 0.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -113.0
   },
   {
    "id": "401910080",
@@ -3917,7 +4232,8 @@
    "backtest": true,
    "homeWin": 0.407,
    "margin": -2.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -197.0
   },
   {
    "id": "401910081",
@@ -3927,7 +4243,8 @@
    "backtest": true,
    "homeWin": 0.33,
    "margin": -5.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -337.0
   },
   {
    "id": "401910082",
@@ -3937,7 +4254,8 @@
    "backtest": true,
    "homeWin": 0.841,
    "margin": 12.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -570.0
   },
   {
    "id": "401910085",
@@ -3947,7 +4265,8 @@
    "backtest": true,
    "homeWin": 0.687,
    "margin": 6.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -237.0
   },
   {
    "id": "401910088",
@@ -3957,7 +4276,8 @@
    "backtest": true,
    "homeWin": 0.894,
    "margin": 15.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -1020.0
   },
   {
    "id": "401910083",
@@ -3967,7 +4287,8 @@
    "backtest": true,
    "homeWin": 0.768,
    "margin": 9.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -347.0
   },
   {
    "id": "401910084",
@@ -3977,7 +4298,8 @@
    "backtest": true,
    "homeWin": 0.393,
    "margin": -3.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -170.0
   },
   {
    "id": "401910086",
@@ -3987,7 +4309,8 @@
    "backtest": true,
    "homeWin": 0.837,
    "margin": 12.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -423.0
   },
   {
    "id": "401910087",
@@ -3997,7 +4320,8 @@
    "backtest": true,
    "homeWin": 0.459,
    "margin": -1.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -188.0
   },
   {
    "id": "401910089",
@@ -4007,7 +4331,8 @@
    "backtest": true,
    "homeWin": 0.756,
    "margin": 8.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -423.0
   },
   {
    "id": "401909450",
@@ -4017,7 +4342,8 @@
    "backtest": true,
    "homeWin": 0.568,
    "margin": 2.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -103.0
   },
   {
    "id": "401909451",
@@ -4027,7 +4353,8 @@
    "backtest": true,
    "homeWin": 0.297,
    "margin": -6.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -327.0
   },
   {
    "id": "401909452",
@@ -4037,7 +4364,8 @@
    "backtest": true,
    "homeWin": 0.433,
    "margin": -2.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -197.0
   },
   {
    "id": "401909453",
@@ -4047,7 +4375,8 @@
    "backtest": true,
    "homeWin": 0.597,
    "margin": 3.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -170.0
   },
   {
    "id": "401937096",
@@ -4057,7 +4386,8 @@
    "backtest": true,
    "homeWin": 0.801,
    "margin": 10.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -410.0
   },
   {
    "id": "401937097",
@@ -4067,7 +4397,8 @@
    "backtest": true,
    "homeWin": 0.546,
    "margin": 1.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -131.0
   },
   {
    "id": "401937098",
@@ -4077,7 +4408,8 @@
    "backtest": true,
    "homeWin": 0.575,
    "margin": 2.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -121.0
   },
   {
    "id": "401937099",
@@ -4087,7 +4419,8 @@
    "backtest": true,
    "homeWin": 0.797,
    "margin": 10.4,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -382.0
   },
   {
    "id": "401937100",
@@ -4097,7 +4430,8 @@
    "backtest": true,
    "homeWin": 0.668,
    "margin": 5.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -216.0
   },
   {
    "id": "401937101",
@@ -4107,7 +4441,8 @@
    "backtest": true,
    "homeWin": 0.537,
    "margin": 1.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -122.0
   },
   {
    "id": "401937102",
@@ -4117,7 +4452,8 @@
    "backtest": true,
    "homeWin": 0.892,
    "margin": 15.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -880.0
   },
   {
    "id": "401937103",
@@ -4127,7 +4463,8 @@
    "backtest": true,
    "homeWin": 0.526,
    "margin": 0.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -161.0
   },
   {
    "id": "401937104",
@@ -4137,7 +4474,8 @@
    "backtest": true,
    "homeWin": 0.633,
    "margin": 4.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -224.0
   },
   {
    "id": "401937105",
@@ -4147,7 +4485,8 @@
    "backtest": true,
    "homeWin": 0.593,
    "margin": 2.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -121.0
   },
   {
    "id": "401937106",
@@ -4157,7 +4496,8 @@
    "backtest": true,
    "homeWin": 0.534,
    "margin": 1.1,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 124.0
   },
   {
    "id": "401937079",
@@ -4167,7 +4507,8 @@
    "backtest": true,
    "homeWin": 0.405,
    "margin": -3.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -205.0
   },
   {
    "id": "401937080",
@@ -4177,7 +4518,8 @@
    "backtest": true,
    "homeWin": 0.282,
    "margin": -7.2,
-   "result": "Won"
+   "result": "Won",
+   "odds": -410.0
   },
   {
    "id": "401937107",
@@ -4187,7 +4529,8 @@
    "backtest": true,
    "homeWin": 0.389,
    "margin": -3.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -180.0
   },
   {
    "id": "401937108",
@@ -4197,7 +4540,8 @@
    "backtest": true,
    "homeWin": 0.758,
    "margin": 8.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -352.0
   },
   {
    "id": "401937109",
@@ -4207,7 +4551,8 @@
    "backtest": true,
    "homeWin": 0.437,
    "margin": -2.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -197.0
   },
   {
    "id": "401938680",
@@ -4217,7 +4562,8 @@
    "backtest": true,
    "homeWin": 0.627,
    "margin": 4.0,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -190.0
   },
   {
    "id": "401937110",
@@ -4227,7 +4573,8 @@
    "backtest": true,
    "homeWin": 0.52,
    "margin": 0.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": 102.0
   },
   {
    "id": "401937111",
@@ -4237,7 +4584,8 @@
    "backtest": true,
    "homeWin": 0.648,
    "margin": 4.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -135.0
   },
   {
    "id": "401937112",
@@ -4247,7 +4595,8 @@
    "backtest": true,
    "homeWin": 0.413,
    "margin": -2.7,
-   "result": "Won"
+   "result": "Won",
+   "odds": -255.0
   },
   {
    "id": "401938765",
@@ -4257,7 +4606,8 @@
    "backtest": true,
    "homeWin": 0.565,
    "margin": 2.1,
-   "result": "Won"
+   "result": "Won",
+   "odds": -125.0
   },
   {
    "id": "401937113",
@@ -4267,7 +4617,8 @@
    "backtest": true,
    "homeWin": 0.421,
    "margin": -2.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -166.0
   },
   {
    "id": "401937114",
@@ -4277,7 +4628,8 @@
    "backtest": true,
    "homeWin": 0.353,
    "margin": -4.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -130.0
   },
   {
    "id": "401937115",
@@ -4287,7 +4639,8 @@
    "backtest": true,
    "homeWin": 0.699,
    "margin": 6.5,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -243.0
   },
   {
    "id": "401937116",
@@ -4297,7 +4650,8 @@
    "backtest": true,
    "homeWin": 0.268,
    "margin": -7.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -440.0
   },
   {
    "id": "401937117",
@@ -4307,7 +4661,8 @@
    "backtest": true,
    "homeWin": 0.289,
    "margin": -7.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": -405.0
   },
   {
    "id": "401909456",
@@ -4317,7 +4672,8 @@
    "backtest": true,
    "homeWin": 0.46,
    "margin": -1.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -155.0
   },
   {
    "id": "401910090",
@@ -4327,7 +4683,8 @@
    "backtest": true,
    "homeWin": 0.719,
    "margin": 7.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -326.0
   },
   {
    "id": "401910091",
@@ -4337,7 +4694,8 @@
    "backtest": true,
    "homeWin": 0.528,
    "margin": 0.9,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 105.0
   },
   {
    "id": "401910092",
@@ -4347,7 +4705,8 @@
    "backtest": true,
    "homeWin": 0.553,
    "margin": 1.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -125.0
   },
   {
    "id": "401910093",
@@ -4357,7 +4716,8 @@
    "backtest": true,
    "homeWin": 0.551,
    "margin": 1.6,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -147.0
   },
   {
    "id": "401910094",
@@ -4367,7 +4727,8 @@
    "backtest": true,
    "homeWin": 0.552,
    "margin": 1.6,
-   "result": "Won"
+   "result": "Won",
+   "odds": -119.0
   },
   {
    "id": "401910095",
@@ -4377,7 +4738,8 @@
    "backtest": true,
    "homeWin": 0.521,
    "margin": 0.7,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -106.0
   },
   {
    "id": "401910096",
@@ -4387,7 +4749,8 @@
    "backtest": true,
    "homeWin": 0.359,
    "margin": -4.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -217.0
   },
   {
    "id": "401910097",
@@ -4397,7 +4760,8 @@
    "backtest": true,
    "homeWin": 0.469,
    "margin": -1.0,
-   "result": "Won"
+   "result": "Won",
+   "odds": 102.0
   },
   {
    "id": "401910098",
@@ -4407,7 +4771,8 @@
    "backtest": true,
    "homeWin": 0.322,
    "margin": -5.8,
-   "result": "Won"
+   "result": "Won",
+   "odds": -316.0
   },
   {
    "id": "401910099",
@@ -4417,7 +4782,8 @@
    "backtest": true,
    "homeWin": 0.669,
    "margin": 5.5,
-   "result": "Won"
+   "result": "Won",
+   "odds": -162.0
   },
   {
    "id": "401910100",
@@ -4427,7 +4793,8 @@
    "backtest": true,
    "homeWin": 0.51,
    "margin": 0.3,
-   "result": "Won"
+   "result": "Won",
+   "odds": -103.0
   },
   {
    "id": "401910101",
@@ -4437,7 +4804,8 @@
    "backtest": true,
    "homeWin": 0.229,
    "margin": -9.3,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": -420.0
   },
   {
    "id": "401910102",
@@ -4447,7 +4815,8 @@
    "backtest": true,
    "homeWin": 0.723,
    "margin": 7.4,
-   "result": "Won"
+   "result": "Won",
+   "odds": -421.0
   },
   {
    "id": "401910103",
@@ -4457,7 +4826,8 @@
    "backtest": true,
    "homeWin": 0.505,
    "margin": 0.2,
-   "result": "Lost"
+   "result": "Lost",
+   "odds": 160.0
   },
   {
    "id": "401910108",
