@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-15T00:06:06+00:00",
+ "generatedAt": "2026-12-15T00:45:11+00:00",
  "trainedGames": 27507,
  "backtest": {
   "tested_games": 20938,
@@ -50,160 +50,6 @@
  },
  "games": [
   {
-   "id": "401910104",
-   "startsAt": "2026-12-15T00:00Z",
-   "home": "CHA",
-   "away": "TOR",
-   "homeWin": 0.616,
-   "margin": 3.7,
-   "why": {
-    "Home court": 2.6,
-    "Injuries": 2.0,
-    "Rest": 1.7,
-    "Team rating": -1.5,
-    "Recent form": -0.6,
-    "Player quality": -0.5
-   },
-   "out": {
-    "home": [],
-    "away": [
-     {
-      "name": "R. Barrett",
-      "min": 19
-     },
-     {
-      "name": "C. Murray-Boyles",
-      "min": 19
-     }
-    ]
-   },
-   "line": {
-    "spread": 1.5,
-    "book": "DraftKings",
-    "details": "TOR -1.5"
-   },
-   "vsLine": 5.2
-  },
-  {
-   "id": "401910105",
-   "startsAt": "2026-12-15T00:00Z",
-   "home": "DET",
-   "away": "BKN",
-   "homeWin": 0.734,
-   "margin": 7.8,
-   "why": {
-    "Team rating": 6.8,
-    "Home court": 2.6,
-    "Injuries": -1.4,
-    "Recent form": -1.1,
-    "Player quality": 1.0,
-    "Rest": 0.1
-   },
-   "out": {
-    "home": [
-     {
-      "name": "P. Reed",
-      "min": 17
-     },
-     {
-      "name": "C. Cunningham",
-      "min": 14
-     },
-     {
-      "name": "J. Green",
-      "min": 13
-     }
-    ],
-    "away": [
-     {
-      "name": "T. Murphy III",
-      "min": 34
-     }
-    ]
-   },
-   "line": {
-    "spread": -8.5,
-    "book": "DraftKings",
-    "details": "DET -8.5"
-   },
-   "vsLine": -0.7
-  },
-  {
-   "id": "401910106",
-   "startsAt": "2026-12-15T00:00Z",
-   "home": "ORL",
-   "away": "PHI",
-   "homeWin": 0.552,
-   "margin": 1.6,
-   "why": {
-    "Home court": 2.6,
-    "Injuries": -1.7,
-    "Recent form": 1.3,
-    "Player quality": -0.6,
-    "Team rating": 0.3,
-    "Rest": -0.2
-   },
-   "out": {
-    "home": [
-     {
-      "name": "F. Wagner",
-      "min": 33
-     }
-    ],
-    "away": [
-     {
-      "name": "J. Brown",
-      "min": 12
-     }
-    ]
-   },
-   "line": {
-    "spread": 2.5,
-    "book": "DraftKings",
-    "details": "PHI -2.5"
-   },
-   "vsLine": 4.1
-  },
-  {
-   "id": "401910107",
-   "startsAt": "2026-12-15T00:30Z",
-   "home": "BOS",
-   "away": "WSH",
-   "homeWin": 0.688,
-   "margin": 6.1,
-   "why": {
-    "Team rating": 9.2,
-    "Injuries": -7.3,
-    "Player quality": 3.6,
-    "Home court": 2.6,
-    "Rest": -2.2,
-    "Recent form": 0.3
-   },
-   "out": {
-    "home": [
-     {
-      "name": "J. Tatum",
-      "min": 37
-     },
-     {
-      "name": "P. Pritchard",
-      "min": 26
-     },
-     {
-      "name": "M. Robinson",
-      "min": 20
-     }
-    ],
-    "away": []
-   },
-   "line": {
-    "spread": -7.5,
-    "book": "DraftKings",
-    "details": "BOS -7.5"
-   },
-   "vsLine": -1.4
-  },
-  {
    "id": "401910108",
    "startsAt": "2026-12-15T01:00Z",
    "home": "CHI",
@@ -224,7 +70,7 @@
    },
    "line": {
     "spread": 8.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "MIA -8.5"
    },
    "vsLine": 1.5
@@ -268,7 +114,7 @@
    },
    "line": {
     "spread": -7.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "DAL -7.5"
    },
    "vsLine": 0.5
@@ -298,29 +144,33 @@
     "away": []
    },
    "line": {
-    "spread": -1.5,
-    "book": "DraftKings",
-    "details": "MEM -1.5"
+    "spread": 1.5,
+    "book": "Draft Kings",
+    "details": "GS -1.5"
    },
-   "vsLine": -0.7
+   "vsLine": 2.3
   },
   {
    "id": "401910111",
    "startsAt": "2026-12-15T01:30Z",
    "home": "HOU",
    "away": "NY",
-   "homeWin": 0.55,
-   "margin": 1.6,
+   "homeWin": 0.442,
+   "margin": -1.8,
    "why": {
+    "Injuries": -4.7,
     "Home court": 2.6,
     "Rest": -2.2,
     "Player quality": 1.4,
-    "Injuries": -1.3,
     "Recent form": 1.1,
     "Team rating": -0.1
    },
    "out": {
     "home": [
+     {
+      "name": "A. Sengun",
+      "min": 34
+     },
      {
       "name": "F. VanVleet",
       "min": 28
@@ -334,23 +184,23 @@
     ]
    },
    "line": {
-    "spread": -2.5,
-    "book": "DraftKings",
-    "details": "HOU -2.5"
+    "spread": -1.5,
+    "book": "Draft Kings",
+    "details": "HOU -1.5"
    },
-   "vsLine": -0.9
+   "vsLine": -3.3
   },
   {
    "id": "401910112",
    "startsAt": "2026-12-15T02:00Z",
    "home": "PHX",
    "away": "ATL",
-   "homeWin": 0.552,
-   "margin": 1.6,
+   "homeWin": 0.539,
+   "margin": 1.2,
    "why": {
     "Home court": 2.6,
     "Team rating": -2.3,
-    "Injuries": 2.1,
+    "Injuries": 1.7,
     "Recent form": -0.8,
     "Player quality": 0.3,
     "Rest": -0.2
@@ -366,33 +216,29 @@
      {
       "name": "J. Johnson",
       "min": 29
-     },
-     {
-      "name": "L. Dort",
-      "min": 18
      }
     ]
    },
    "line": {
     "spread": -1.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "PHX -1.5"
    },
-   "vsLine": 0.1
+   "vsLine": -0.3
   },
   {
    "id": "401910113",
    "startsAt": "2026-12-15T02:00Z",
    "home": "UTAH",
    "away": "MIN",
-   "homeWin": 0.391,
-   "margin": -3.5,
+   "homeWin": 0.348,
+   "margin": -4.9,
    "why": {
     "Team rating": -7.1,
     "Home court": 2.6,
-    "Injuries": 1.9,
     "Player quality": -1.3,
     "Recent form": 0.7,
+    "Injuries": 0.5,
     "Rest": -0.2
    },
    "out": {
@@ -406,19 +252,15 @@
      {
       "name": "T. Shannon Jr.",
       "min": 25
-     },
-     {
-      "name": "L. Ball",
-      "min": 14
      }
     ]
    },
    "line": {
-    "spread": 5.5,
-    "book": "DraftKings",
-    "details": "MIN -5.5"
+    "spread": 6.5,
+    "book": "Draft Kings",
+    "details": "MIN -6.5"
    },
-   "vsLine": 2.0
+   "vsLine": 1.6
   },
   {
    "id": "401910114",
@@ -446,7 +288,7 @@
    },
    "line": {
     "spread": -7.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "LAL -7.5"
    },
    "vsLine": -2.2
@@ -844,18 +686,22 @@
    "startsAt": "2026-12-17T01:30Z",
    "home": "HOU",
    "away": "MIL",
-   "homeWin": 0.9,
-   "margin": 16.0,
+   "homeWin": 0.844,
+   "margin": 12.6,
    "why": {
     "Team rating": 7.4,
     "Player quality": 5.5,
+    "Injuries": -3.1,
     "Home court": 2.6,
     "Recent form": 0.5,
-    "Injuries": 0.3,
     "Rest": -0.2
    },
    "out": {
     "home": [
+     {
+      "name": "A. Sengun",
+      "min": 34
+     },
      {
       "name": "F. VanVleet",
       "min": 28
@@ -884,10 +730,10 @@
    "startsAt": "2026-12-17T02:30Z",
    "home": "MIN",
    "away": "LAL",
-   "homeWin": 0.648,
-   "margin": 4.8,
+   "homeWin": 0.69,
+   "margin": 6.2,
    "why": {
-    "Injuries": 2.9,
+    "Injuries": 4.4,
     "Home court": 2.6,
     "Player quality": -1.1,
     "Team rating": 0.3,
@@ -899,10 +745,6 @@
      {
       "name": "T. Shannon Jr.",
       "min": 25
-     },
-     {
-      "name": "L. Ball",
-      "min": 14
      }
     ],
     "away": [
@@ -914,6 +756,3884 @@
    },
    "line": null,
    "vsLine": null
+  }
+ ],
+ "history": [
+  {
+   "id": "401909088",
+   "startsAt": "2026-10-20T19:00Z",
+   "home": "DET",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.604,
+   "margin": 3.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909089",
+   "startsAt": "2026-10-20T23:00Z",
+   "home": "NY",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.84,
+   "margin": 12.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909090",
+   "startsAt": "2026-10-21T01:50Z",
+   "home": "SA",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.587,
+   "margin": 2.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909834",
+   "startsAt": "2026-10-21T23:00Z",
+   "home": "ORL",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.602,
+   "margin": 3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909835",
+   "startsAt": "2026-10-21T23:00Z",
+   "home": "WSH",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.463,
+   "margin": -1.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909091",
+   "startsAt": "2026-10-21T23:30Z",
+   "home": "MIA",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.5,
+   "margin": 0.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909836",
+   "startsAt": "2026-10-21T23:30Z",
+   "home": "BKN",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.443,
+   "margin": -1.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909837",
+   "startsAt": "2026-10-21T23:30Z",
+   "home": "TOR",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.76,
+   "margin": 8.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909838",
+   "startsAt": "2026-10-22T00:00Z",
+   "home": "MEM",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.683,
+   "margin": 6.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909839",
+   "startsAt": "2026-10-22T00:00Z",
+   "home": "NO",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.659,
+   "margin": 5.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909840",
+   "startsAt": "2026-10-22T00:30Z",
+   "home": "HOU",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.84,
+   "margin": 12.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909092",
+   "startsAt": "2026-10-22T02:00Z",
+   "home": "LAL",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.548,
+   "margin": 1.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909841",
+   "startsAt": "2026-10-22T02:00Z",
+   "home": "POR",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.567,
+   "margin": 2.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909842",
+   "startsAt": "2026-10-22T02:30Z",
+   "home": "LAC",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.734,
+   "margin": 7.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909093",
+   "startsAt": "2026-10-22T23:00Z",
+   "home": "PHI",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.486,
+   "margin": -0.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909094",
+   "startsAt": "2026-10-23T01:30Z",
+   "home": "OKC",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.711,
+   "margin": 7.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909848",
+   "startsAt": "2026-10-23T20:00Z",
+   "home": "MIL",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.635,
+   "margin": 4.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401909095",
+   "startsAt": "2026-10-23T23:00Z",
+   "home": "BOS",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.403,
+   "margin": -3.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909843",
+   "startsAt": "2026-10-23T23:00Z",
+   "home": "CHA",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.46,
+   "margin": -1.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909844",
+   "startsAt": "2026-10-23T23:00Z",
+   "home": "IND",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.663,
+   "margin": 5.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401909845",
+   "startsAt": "2026-10-23T23:00Z",
+   "home": "ORL",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.581,
+   "margin": 2.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909846",
+   "startsAt": "2026-10-23T23:00Z",
+   "home": "WSH",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.294,
+   "margin": -6.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909847",
+   "startsAt": "2026-10-24T00:00Z",
+   "home": "MIA",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.385,
+   "margin": -3.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909096",
+   "startsAt": "2026-10-24T01:30Z",
+   "home": "SA",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.756,
+   "margin": 8.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401909849",
+   "startsAt": "2026-10-24T01:30Z",
+   "home": "UTAH",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.475,
+   "margin": -0.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909850",
+   "startsAt": "2026-10-24T02:00Z",
+   "home": "GS",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.532,
+   "margin": 1.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909851",
+   "startsAt": "2026-10-24T02:00Z",
+   "home": "LAL",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.574,
+   "margin": 2.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909852",
+   "startsAt": "2026-10-24T02:00Z",
+   "home": "SAC",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.245,
+   "margin": -8.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909853",
+   "startsAt": "2026-10-24T22:00Z",
+   "home": "CHA",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.488,
+   "margin": -0.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909854",
+   "startsAt": "2026-10-24T23:30Z",
+   "home": "CLE",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.808,
+   "margin": 10.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909855",
+   "startsAt": "2026-10-24T23:30Z",
+   "home": "PHI",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.765,
+   "margin": 9.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909857",
+   "startsAt": "2026-10-25T00:00Z",
+   "home": "CHI",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.582,
+   "margin": 2.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909858",
+   "startsAt": "2026-10-25T00:00Z",
+   "home": "DAL",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.127,
+   "margin": -14.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909856",
+   "startsAt": "2026-10-25T00:30Z",
+   "home": "ATL",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.541,
+   "margin": 1.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401909859",
+   "startsAt": "2026-10-25T01:00Z",
+   "home": "DEN",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.782,
+   "margin": 9.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909860",
+   "startsAt": "2026-10-25T02:00Z",
+   "home": "PHX",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.825,
+   "margin": 11.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909861",
+   "startsAt": "2026-10-25T21:00Z",
+   "home": "UTAH",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.453,
+   "margin": -1.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909862",
+   "startsAt": "2026-10-25T22:00Z",
+   "home": "BKN",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.425,
+   "margin": -2.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909863",
+   "startsAt": "2026-10-25T23:00Z",
+   "home": "NY",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.855,
+   "margin": 13.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909864",
+   "startsAt": "2026-10-25T23:00Z",
+   "home": "MIN",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.665,
+   "margin": 5.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909865",
+   "startsAt": "2026-10-25T23:00Z",
+   "home": "OKC",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.909,
+   "margin": 16.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909866",
+   "startsAt": "2026-10-25T23:30Z",
+   "home": "PHI",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.362,
+   "margin": -4.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909867",
+   "startsAt": "2026-10-26T01:00Z",
+   "home": "SAC",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.399,
+   "margin": -3.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909868",
+   "startsAt": "2026-10-26T23:00Z",
+   "home": "CHA",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.646,
+   "margin": 4.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909869",
+   "startsAt": "2026-10-26T23:00Z",
+   "home": "CLE",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.626,
+   "margin": 4.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909870",
+   "startsAt": "2026-10-26T23:30Z",
+   "home": "BOS",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.816,
+   "margin": 11.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909871",
+   "startsAt": "2026-10-26T23:30Z",
+   "home": "MIA",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.68,
+   "margin": 5.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909872",
+   "startsAt": "2026-10-27T00:00Z",
+   "home": "MIL",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.56,
+   "margin": 1.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909873",
+   "startsAt": "2026-10-27T00:00Z",
+   "home": "OKC",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.666,
+   "margin": 5.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909874",
+   "startsAt": "2026-10-27T00:30Z",
+   "home": "HOU",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.687,
+   "margin": 6.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909875",
+   "startsAt": "2026-10-27T01:00Z",
+   "home": "UTAH",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.407,
+   "margin": -2.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909876",
+   "startsAt": "2026-10-27T02:00Z",
+   "home": "DEN",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.792,
+   "margin": 10.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909877",
+   "startsAt": "2026-10-27T23:30Z",
+   "home": "BOS",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.841,
+   "margin": 12.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909878",
+   "startsAt": "2026-10-28T00:00Z",
+   "home": "NY",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.732,
+   "margin": 7.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909879",
+   "startsAt": "2026-10-28T00:00Z",
+   "home": "SA",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.939,
+   "margin": 19.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909880",
+   "startsAt": "2026-10-28T03:00Z",
+   "home": "LAL",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.421,
+   "margin": -2.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909881",
+   "startsAt": "2026-10-28T23:00Z",
+   "home": "ATL",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.605,
+   "margin": 3.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401909882",
+   "startsAt": "2026-10-28T23:00Z",
+   "home": "CLE",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.811,
+   "margin": 11.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909883",
+   "startsAt": "2026-10-28T23:00Z",
+   "home": "DET",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.682,
+   "margin": 5.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909884",
+   "startsAt": "2026-10-28T23:00Z",
+   "home": "IND",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.351,
+   "margin": -4.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909885",
+   "startsAt": "2026-10-28T23:30Z",
+   "home": "TOR",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.625,
+   "margin": 4.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909886",
+   "startsAt": "2026-10-29T00:00Z",
+   "home": "CHI",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.215,
+   "margin": -9.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909887",
+   "startsAt": "2026-10-29T00:00Z",
+   "home": "MIL",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.367,
+   "margin": -4.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909888",
+   "startsAt": "2026-10-29T00:00Z",
+   "home": "MIN",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.662,
+   "margin": 5.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909889",
+   "startsAt": "2026-10-29T00:00Z",
+   "home": "NO",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.434,
+   "margin": -2.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909890",
+   "startsAt": "2026-10-29T01:00Z",
+   "home": "UTAH",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.123,
+   "margin": -14.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909891",
+   "startsAt": "2026-10-29T01:30Z",
+   "home": "DAL",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.399,
+   "margin": -3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909892",
+   "startsAt": "2026-10-29T02:30Z",
+   "home": "LAC",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.645,
+   "margin": 4.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909893",
+   "startsAt": "2026-10-30T00:00Z",
+   "home": "ATL",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.476,
+   "margin": -0.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401909894",
+   "startsAt": "2026-10-30T00:00Z",
+   "home": "NO",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.657,
+   "margin": 5.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909895",
+   "startsAt": "2026-10-30T02:00Z",
+   "home": "POR",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.688,
+   "margin": 6.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909277",
+   "startsAt": "2026-10-30T23:00Z",
+   "home": "WSH",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.421,
+   "margin": -2.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909278",
+   "startsAt": "2026-10-30T23:30Z",
+   "home": "BOS",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.847,
+   "margin": 12.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909279",
+   "startsAt": "2026-10-30T23:30Z",
+   "home": "BKN",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.269,
+   "margin": -7.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909280",
+   "startsAt": "2026-10-30T23:30Z",
+   "home": "PHI",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.289,
+   "margin": -7.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909281",
+   "startsAt": "2026-10-30T23:30Z",
+   "home": "TOR",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.67,
+   "margin": 5.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909282",
+   "startsAt": "2026-10-31T00:00Z",
+   "home": "MIA",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.783,
+   "margin": 9.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909283",
+   "startsAt": "2026-10-31T00:00Z",
+   "home": "DAL",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.42,
+   "margin": -2.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909284",
+   "startsAt": "2026-10-31T00:00Z",
+   "home": "MIN",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.696,
+   "margin": 6.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909285",
+   "startsAt": "2026-10-31T02:00Z",
+   "home": "GS",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.542,
+   "margin": 1.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909286",
+   "startsAt": "2026-10-31T02:00Z",
+   "home": "PHX",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.436,
+   "margin": -2.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909896",
+   "startsAt": "2026-10-31T19:00Z",
+   "home": "UTAH",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.341,
+   "margin": -5.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909897",
+   "startsAt": "2026-10-31T22:00Z",
+   "home": "CHA",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.602,
+   "margin": 3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909898",
+   "startsAt": "2026-10-31T23:00Z",
+   "home": "NO",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.438,
+   "margin": -1.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401909899",
+   "startsAt": "2026-11-01T00:00Z",
+   "home": "MEM",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.745,
+   "margin": 8.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909900",
+   "startsAt": "2026-11-01T00:00Z",
+   "home": "MIL",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.338,
+   "margin": -5.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909901",
+   "startsAt": "2026-11-01T00:00Z",
+   "home": "SA",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.861,
+   "margin": 13.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909902",
+   "startsAt": "2026-11-01T00:30Z",
+   "home": "HOU",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.59,
+   "margin": 2.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909903",
+   "startsAt": "2026-11-01T20:30Z",
+   "home": "ORL",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.373,
+   "margin": -4.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909904",
+   "startsAt": "2026-11-01T22:00Z",
+   "home": "IND",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.544,
+   "margin": 1.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909905",
+   "startsAt": "2026-11-02T01:30Z",
+   "home": "GS",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.613,
+   "margin": 3.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909906",
+   "startsAt": "2026-11-02T02:00Z",
+   "home": "LAL",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.596,
+   "margin": 3.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909907",
+   "startsAt": "2026-11-03T00:00Z",
+   "home": "CLE",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.649,
+   "margin": 4.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909908",
+   "startsAt": "2026-11-03T00:30Z",
+   "home": "CHA",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.32,
+   "margin": -5.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909909",
+   "startsAt": "2026-11-03T00:30Z",
+   "home": "IND",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.195,
+   "margin": -10.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909910",
+   "startsAt": "2026-11-03T00:30Z",
+   "home": "NY",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.931,
+   "margin": 18.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909911",
+   "startsAt": "2026-11-03T00:30Z",
+   "home": "ORL",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.626,
+   "margin": 4.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909912",
+   "startsAt": "2026-11-03T00:30Z",
+   "home": "PHI",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.808,
+   "margin": 10.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909913",
+   "startsAt": "2026-11-03T01:00Z",
+   "home": "DAL",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.698,
+   "margin": 6.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909914",
+   "startsAt": "2026-11-03T01:00Z",
+   "home": "MEM",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.609,
+   "margin": 3.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909915",
+   "startsAt": "2026-11-03T01:00Z",
+   "home": "MIN",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.769,
+   "margin": 9.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909916",
+   "startsAt": "2026-11-03T01:30Z",
+   "home": "HOU",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.691,
+   "margin": 6.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909917",
+   "startsAt": "2026-11-03T01:30Z",
+   "home": "SA",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.938,
+   "margin": 19.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909918",
+   "startsAt": "2026-11-03T02:00Z",
+   "home": "DEN",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.66,
+   "margin": 5.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909919",
+   "startsAt": "2026-11-03T03:00Z",
+   "home": "GS",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.48,
+   "margin": -0.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909920",
+   "startsAt": "2026-11-03T03:00Z",
+   "home": "LAC",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.411,
+   "margin": -2.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909921",
+   "startsAt": "2026-11-03T03:00Z",
+   "home": "LAL",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.478,
+   "margin": -0.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401909922",
+   "startsAt": "2026-11-05T00:00Z",
+   "home": "DET",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.627,
+   "margin": 4.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909923",
+   "startsAt": "2026-11-05T00:00Z",
+   "home": "WSH",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.446,
+   "margin": -1.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909924",
+   "startsAt": "2026-11-05T00:30Z",
+   "home": "BOS",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.765,
+   "margin": 9.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909925",
+   "startsAt": "2026-11-05T00:30Z",
+   "home": "BKN",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.438,
+   "margin": -1.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401909926",
+   "startsAt": "2026-11-05T00:30Z",
+   "home": "NY",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.863,
+   "margin": 13.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909927",
+   "startsAt": "2026-11-05T01:00Z",
+   "home": "MEM",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.755,
+   "margin": 8.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909928",
+   "startsAt": "2026-11-05T01:00Z",
+   "home": "NO",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.729,
+   "margin": 7.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909929",
+   "startsAt": "2026-11-05T01:00Z",
+   "home": "OKC",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.578,
+   "margin": 2.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909930",
+   "startsAt": "2026-11-05T01:30Z",
+   "home": "HOU",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.746,
+   "margin": 8.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401909931",
+   "startsAt": "2026-11-05T02:00Z",
+   "home": "DEN",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.618,
+   "margin": 3.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909932",
+   "startsAt": "2026-11-05T02:00Z",
+   "home": "PHX",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.501,
+   "margin": 0.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909933",
+   "startsAt": "2026-11-05T02:30Z",
+   "home": "SA",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.866,
+   "margin": 13.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909934",
+   "startsAt": "2026-11-05T03:00Z",
+   "home": "SAC",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.316,
+   "margin": -6.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909935",
+   "startsAt": "2026-11-05T03:30Z",
+   "home": "LAC",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.407,
+   "margin": -2.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909936",
+   "startsAt": "2026-11-06T02:00Z",
+   "home": "PHX",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.577,
+   "margin": 2.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909937",
+   "startsAt": "2026-11-06T03:00Z",
+   "home": "GS",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.562,
+   "margin": 1.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909287",
+   "startsAt": "2026-11-07T00:00Z",
+   "home": "ATL",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.809,
+   "margin": 10.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909288",
+   "startsAt": "2026-11-07T00:00Z",
+   "home": "CHA",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.332,
+   "margin": -5.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909289",
+   "startsAt": "2026-11-07T00:30Z",
+   "home": "CLE",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.478,
+   "margin": -0.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401909290",
+   "startsAt": "2026-11-07T01:00Z",
+   "home": "DAL",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.744,
+   "margin": 8.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909291",
+   "startsAt": "2026-11-07T01:00Z",
+   "home": "MEM",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.428,
+   "margin": -2.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909292",
+   "startsAt": "2026-11-07T01:00Z",
+   "home": "MIL",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.511,
+   "margin": 0.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909293",
+   "startsAt": "2026-11-07T01:00Z",
+   "home": "NO",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.465,
+   "margin": -1.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909294",
+   "startsAt": "2026-11-07T03:00Z",
+   "home": "LAL",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.588,
+   "margin": 2.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909295",
+   "startsAt": "2026-11-07T03:00Z",
+   "home": "SAC",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.127,
+   "margin": -14.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909938",
+   "startsAt": "2026-11-07T22:00Z",
+   "home": "IND",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.179,
+   "margin": -11.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909939",
+   "startsAt": "2026-11-08T00:30Z",
+   "home": "ATL",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.757,
+   "margin": 8.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909940",
+   "startsAt": "2026-11-08T01:00Z",
+   "home": "CLE",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.385,
+   "margin": -3.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909941",
+   "startsAt": "2026-11-08T01:00Z",
+   "home": "OKC",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.881,
+   "margin": 14.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909942",
+   "startsAt": "2026-11-08T01:30Z",
+   "home": "GS",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.776,
+   "margin": 9.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909943",
+   "startsAt": "2026-11-08T02:00Z",
+   "home": "PHX",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.351,
+   "margin": -4.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909944",
+   "startsAt": "2026-11-08T03:00Z",
+   "home": "POR",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.337,
+   "margin": -5.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909945",
+   "startsAt": "2026-11-08T20:30Z",
+   "home": "CHI",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.212,
+   "margin": -10.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909946",
+   "startsAt": "2026-11-08T23:00Z",
+   "home": "DET",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.765,
+   "margin": 9.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909947",
+   "startsAt": "2026-11-09T00:00Z",
+   "home": "MIN",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.9,
+   "margin": 16.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909948",
+   "startsAt": "2026-11-09T00:30Z",
+   "home": "DAL",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.722,
+   "margin": 7.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909949",
+   "startsAt": "2026-11-09T01:00Z",
+   "home": "MIL",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.209,
+   "margin": -10.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909950",
+   "startsAt": "2026-11-09T02:00Z",
+   "home": "LAC",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.482,
+   "margin": -0.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909951",
+   "startsAt": "2026-11-09T02:00Z",
+   "home": "SAC",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.232,
+   "margin": -9.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909952",
+   "startsAt": "2026-11-10T00:00Z",
+   "home": "ATL",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.6,
+   "margin": 3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909953",
+   "startsAt": "2026-11-10T00:00Z",
+   "home": "CHA",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.301,
+   "margin": -6.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909954",
+   "startsAt": "2026-11-10T00:00Z",
+   "home": "DET",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.842,
+   "margin": 12.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909955",
+   "startsAt": "2026-11-10T00:30Z",
+   "home": "TOR",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.582,
+   "margin": 2.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909956",
+   "startsAt": "2026-11-10T01:00Z",
+   "home": "DAL",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.671,
+   "margin": 5.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909957",
+   "startsAt": "2026-11-10T01:30Z",
+   "home": "HOU",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.622,
+   "margin": 3.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909958",
+   "startsAt": "2026-11-10T02:00Z",
+   "home": "PHX",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.354,
+   "margin": -4.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909959",
+   "startsAt": "2026-11-10T03:00Z",
+   "home": "GS",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.83,
+   "margin": 11.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909960",
+   "startsAt": "2026-11-11T00:30Z",
+   "home": "NY",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.918,
+   "margin": 17.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909961",
+   "startsAt": "2026-11-11T01:00Z",
+   "home": "PHI",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.486,
+   "margin": -0.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909962",
+   "startsAt": "2026-11-11T02:00Z",
+   "home": "PHX",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.538,
+   "margin": 1.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909963",
+   "startsAt": "2026-11-11T02:00Z",
+   "home": "UTAH",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.206,
+   "margin": -10.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909964",
+   "startsAt": "2026-11-11T03:00Z",
+   "home": "SAC",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.489,
+   "margin": -0.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909965",
+   "startsAt": "2026-11-11T04:00Z",
+   "home": "POR",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.431,
+   "margin": -2.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909966",
+   "startsAt": "2026-11-12T00:00Z",
+   "home": "IND",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.633,
+   "margin": 4.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909967",
+   "startsAt": "2026-11-12T00:00Z",
+   "home": "NY",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.674,
+   "margin": 5.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909968",
+   "startsAt": "2026-11-12T00:00Z",
+   "home": "TOR",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.412,
+   "margin": -2.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909969",
+   "startsAt": "2026-11-12T01:00Z",
+   "home": "CHI",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.169,
+   "margin": -12.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909970",
+   "startsAt": "2026-11-12T01:00Z",
+   "home": "MEM",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.385,
+   "margin": -3.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909971",
+   "startsAt": "2026-11-12T01:00Z",
+   "home": "MIL",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.159,
+   "margin": -12.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909972",
+   "startsAt": "2026-11-12T01:00Z",
+   "home": "NO",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.6,
+   "margin": 3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909973",
+   "startsAt": "2026-11-12T02:00Z",
+   "home": "UTAH",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.351,
+   "margin": -4.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909974",
+   "startsAt": "2026-11-12T02:30Z",
+   "home": "HOU",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.702,
+   "margin": 6.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909975",
+   "startsAt": "2026-11-12T03:00Z",
+   "home": "POR",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.55,
+   "margin": 1.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909976",
+   "startsAt": "2026-11-13T00:00Z",
+   "home": "PHI",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.7,
+   "margin": 6.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909977",
+   "startsAt": "2026-11-13T00:00Z",
+   "home": "WSH",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.159,
+   "margin": -12.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909978",
+   "startsAt": "2026-11-13T01:00Z",
+   "home": "MIN",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.712,
+   "margin": 7.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909979",
+   "startsAt": "2026-11-13T02:00Z",
+   "home": "PHX",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.717,
+   "margin": 7.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909296",
+   "startsAt": "2026-11-14T00:00Z",
+   "home": "IND",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.235,
+   "margin": -9.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909297",
+   "startsAt": "2026-11-14T00:00Z",
+   "home": "ORL",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.751,
+   "margin": 8.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909298",
+   "startsAt": "2026-11-14T01:00Z",
+   "home": "MIA",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.573,
+   "margin": 2.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909299",
+   "startsAt": "2026-11-14T01:00Z",
+   "home": "CHI",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.37,
+   "margin": -4.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909300",
+   "startsAt": "2026-11-14T01:00Z",
+   "home": "NO",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.465,
+   "margin": -1.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909301",
+   "startsAt": "2026-11-14T01:30Z",
+   "home": "HOU",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.923,
+   "margin": 17.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909302",
+   "startsAt": "2026-11-14T02:30Z",
+   "home": "SA",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.838,
+   "margin": 12.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909303",
+   "startsAt": "2026-11-14T03:00Z",
+   "home": "SAC",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.275,
+   "margin": -7.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909304",
+   "startsAt": "2026-11-14T03:30Z",
+   "home": "LAC",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.42,
+   "margin": -2.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909980",
+   "startsAt": "2026-11-15T00:00Z",
+   "home": "NO",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.163,
+   "margin": -12.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909981",
+   "startsAt": "2026-11-15T00:30Z",
+   "home": "CLE",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.304,
+   "margin": -6.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401909982",
+   "startsAt": "2026-11-15T01:00Z",
+   "home": "MIA",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.36,
+   "margin": -4.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909983",
+   "startsAt": "2026-11-15T01:00Z",
+   "home": "MEM",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.578,
+   "margin": 2.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909984",
+   "startsAt": "2026-11-15T01:00Z",
+   "home": "MIN",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.888,
+   "margin": 15.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909985",
+   "startsAt": "2026-11-15T18:00Z",
+   "home": "PHI",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.74,
+   "margin": 8.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909986",
+   "startsAt": "2026-11-15T21:00Z",
+   "home": "PHX",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.477,
+   "margin": -0.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909987",
+   "startsAt": "2026-11-15T21:30Z",
+   "home": "LAC",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.637,
+   "margin": 4.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909988",
+   "startsAt": "2026-11-15T22:00Z",
+   "home": "UTAH",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.118,
+   "margin": -14.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909989",
+   "startsAt": "2026-11-15T23:00Z",
+   "home": "BOS",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.933,
+   "margin": 18.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909990",
+   "startsAt": "2026-11-15T23:00Z",
+   "home": "TOR",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.376,
+   "margin": -3.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909991",
+   "startsAt": "2026-11-16T00:00Z",
+   "home": "WSH",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.283,
+   "margin": -7.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909992",
+   "startsAt": "2026-11-16T01:00Z",
+   "home": "MIL",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.297,
+   "margin": -6.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909993",
+   "startsAt": "2026-11-16T02:00Z",
+   "home": "SAC",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.176,
+   "margin": -11.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909994",
+   "startsAt": "2026-11-17T00:00Z",
+   "home": "BOS",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.735,
+   "margin": 7.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401909995",
+   "startsAt": "2026-11-17T00:00Z",
+   "home": "CLE",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.663,
+   "margin": 5.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909996",
+   "startsAt": "2026-11-17T00:00Z",
+   "home": "WSH",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.435,
+   "margin": -2.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909997",
+   "startsAt": "2026-11-17T00:30Z",
+   "home": "BKN",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.383,
+   "margin": -3.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909998",
+   "startsAt": "2026-11-17T00:30Z",
+   "home": "MIA",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.606,
+   "margin": 3.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909999",
+   "startsAt": "2026-11-17T01:00Z",
+   "home": "MIN",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.581,
+   "margin": 2.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910000",
+   "startsAt": "2026-11-17T01:00Z",
+   "home": "NO",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.373,
+   "margin": -4.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910001",
+   "startsAt": "2026-11-17T02:00Z",
+   "home": "DEN",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.771,
+   "margin": 9.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910002",
+   "startsAt": "2026-11-18T00:30Z",
+   "home": "TOR",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.364,
+   "margin": -4.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910003",
+   "startsAt": "2026-11-18T01:00Z",
+   "home": "MIN",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.66,
+   "margin": 5.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910004",
+   "startsAt": "2026-11-18T01:00Z",
+   "home": "SA",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.732,
+   "margin": 7.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910006",
+   "startsAt": "2026-11-18T03:30Z",
+   "home": "LAC",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.805,
+   "margin": 10.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910005",
+   "startsAt": "2026-11-18T04:00Z",
+   "home": "LAL",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.776,
+   "margin": 9.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910007",
+   "startsAt": "2026-11-19T00:00Z",
+   "home": "CLE",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.638,
+   "margin": 4.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401910008",
+   "startsAt": "2026-11-19T00:00Z",
+   "home": "IND",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.323,
+   "margin": -5.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910009",
+   "startsAt": "2026-11-19T00:00Z",
+   "home": "MIA",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.848,
+   "margin": 12.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910010",
+   "startsAt": "2026-11-19T00:00Z",
+   "home": "ORL",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.661,
+   "margin": 5.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401910011",
+   "startsAt": "2026-11-19T00:30Z",
+   "home": "BKN",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.486,
+   "margin": -0.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910012",
+   "startsAt": "2026-11-19T00:30Z",
+   "home": "TOR",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.6,
+   "margin": 3.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401910013",
+   "startsAt": "2026-11-19T01:00Z",
+   "home": "NO",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.445,
+   "margin": -1.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910014",
+   "startsAt": "2026-11-19T01:00Z",
+   "home": "OKC",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.736,
+   "margin": 7.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401910016",
+   "startsAt": "2026-11-19T01:00Z",
+   "home": "DAL",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.561,
+   "margin": 1.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910015",
+   "startsAt": "2026-11-19T02:30Z",
+   "home": "DEN",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.499,
+   "margin": -0.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401910017",
+   "startsAt": "2026-11-19T03:00Z",
+   "home": "LAL",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.836,
+   "margin": 12.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401910018",
+   "startsAt": "2026-11-19T03:00Z",
+   "home": "SAC",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.327,
+   "margin": -5.6,
+   "result": "Won"
+  },
+  {
+   "id": "401910019",
+   "startsAt": "2026-11-20T01:00Z",
+   "home": "MEM",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.621,
+   "margin": 3.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910020",
+   "startsAt": "2026-11-20T01:00Z",
+   "home": "MIL",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.298,
+   "margin": -6.6,
+   "result": "Won"
+  },
+  {
+   "id": "401910021",
+   "startsAt": "2026-11-20T01:00Z",
+   "home": "MIN",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.462,
+   "margin": -1.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910022",
+   "startsAt": "2026-11-20T01:00Z",
+   "home": "SA",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.811,
+   "margin": 11.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909305",
+   "startsAt": "2026-11-21T00:00Z",
+   "home": "ATL",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.723,
+   "margin": 7.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909306",
+   "startsAt": "2026-11-21T00:30Z",
+   "home": "BKN",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.341,
+   "margin": -5.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909307",
+   "startsAt": "2026-11-21T00:30Z",
+   "home": "CLE",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.674,
+   "margin": 5.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909308",
+   "startsAt": "2026-11-21T00:30Z",
+   "home": "DET",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.777,
+   "margin": 9.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401909309",
+   "startsAt": "2026-11-21T01:00Z",
+   "home": "CHI",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.644,
+   "margin": 4.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909310",
+   "startsAt": "2026-11-21T01:00Z",
+   "home": "OKC",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.812,
+   "margin": 11.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909311",
+   "startsAt": "2026-11-21T02:30Z",
+   "home": "UTAH",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.334,
+   "margin": -5.4,
+   "result": "Won"
+  },
+  {
+   "id": "401909312",
+   "startsAt": "2026-11-21T03:00Z",
+   "home": "DEN",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.536,
+   "margin": 1.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909313",
+   "startsAt": "2026-11-21T03:00Z",
+   "home": "LAL",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.851,
+   "margin": 13.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910023",
+   "startsAt": "2026-11-21T18:00Z",
+   "home": "PHI",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.789,
+   "margin": 10.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910024",
+   "startsAt": "2026-11-22T00:30Z",
+   "home": "NY",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.555,
+   "margin": 1.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910025",
+   "startsAt": "2026-11-22T01:00Z",
+   "home": "DAL",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.562,
+   "margin": 2.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910026",
+   "startsAt": "2026-11-22T01:00Z",
+   "home": "MIN",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.763,
+   "margin": 8.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910027",
+   "startsAt": "2026-11-22T01:00Z",
+   "home": "SA",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.941,
+   "margin": 19.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910028",
+   "startsAt": "2026-11-22T03:00Z",
+   "home": "SAC",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.292,
+   "margin": -6.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401910029",
+   "startsAt": "2026-11-22T20:30Z",
+   "home": "ATL",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.442,
+   "margin": -1.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401910030",
+   "startsAt": "2026-11-22T23:00Z",
+   "home": "MIA",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.622,
+   "margin": 3.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910031",
+   "startsAt": "2026-11-23T00:00Z",
+   "home": "WSH",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.384,
+   "margin": -3.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910032",
+   "startsAt": "2026-11-23T00:00Z",
+   "home": "CHI",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.257,
+   "margin": -8.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910033",
+   "startsAt": "2026-11-23T00:00Z",
+   "home": "UTAH",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.504,
+   "margin": 0.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910034",
+   "startsAt": "2026-11-23T01:00Z",
+   "home": "NY",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.765,
+   "margin": 9.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910035",
+   "startsAt": "2026-11-23T01:30Z",
+   "home": "GS",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.421,
+   "margin": -2.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401910036",
+   "startsAt": "2026-11-24T00:00Z",
+   "home": "CHA",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.461,
+   "margin": -1.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910037",
+   "startsAt": "2026-11-24T00:00Z",
+   "home": "PHI",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.491,
+   "margin": -0.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910038",
+   "startsAt": "2026-11-24T00:30Z",
+   "home": "IND",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.395,
+   "margin": -3.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910039",
+   "startsAt": "2026-11-24T00:30Z",
+   "home": "TOR",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.72,
+   "margin": 7.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910040",
+   "startsAt": "2026-11-24T00:30Z",
+   "home": "MIN",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.854,
+   "margin": 13.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910041",
+   "startsAt": "2026-11-24T01:00Z",
+   "home": "CHI",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.32,
+   "margin": -5.8,
+   "result": "Lost"
+  },
+  {
+   "id": "401910042",
+   "startsAt": "2026-11-24T01:00Z",
+   "home": "NO",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.381,
+   "margin": -3.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910043",
+   "startsAt": "2026-11-24T01:30Z",
+   "home": "HOU",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.808,
+   "margin": 10.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910044",
+   "startsAt": "2026-11-24T03:00Z",
+   "home": "LAL",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.871,
+   "margin": 14.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910045",
+   "startsAt": "2026-11-24T03:00Z",
+   "home": "SAC",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.367,
+   "margin": -4.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909314",
+   "startsAt": "2026-11-25T00:00Z",
+   "home": "ORL",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.519,
+   "margin": 0.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909315",
+   "startsAt": "2026-11-25T01:00Z",
+   "home": "WSH",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.281,
+   "margin": -7.3,
+   "result": "Won"
+  },
+  {
+   "id": "401909316",
+   "startsAt": "2026-11-25T03:00Z",
+   "home": "DEN",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.787,
+   "margin": 9.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401909317",
+   "startsAt": "2026-11-25T22:00Z",
+   "home": "PHI",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.437,
+   "margin": -2.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909318",
+   "startsAt": "2026-11-26T00:00Z",
+   "home": "CHA",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.591,
+   "margin": 2.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401909319",
+   "startsAt": "2026-11-26T00:30Z",
+   "home": "NY",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.679,
+   "margin": 5.8,
+   "result": "Won"
+  },
+  {
+   "id": "401909320",
+   "startsAt": "2026-11-26T00:30Z",
+   "home": "OKC",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.535,
+   "margin": 1.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401909321",
+   "startsAt": "2026-11-26T01:00Z",
+   "home": "MEM",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.593,
+   "margin": 2.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909322",
+   "startsAt": "2026-11-26T01:00Z",
+   "home": "MIL",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.631,
+   "margin": 4.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909323",
+   "startsAt": "2026-11-26T01:30Z",
+   "home": "HOU",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.7,
+   "margin": 6.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909324",
+   "startsAt": "2026-11-26T03:00Z",
+   "home": "GS",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.725,
+   "margin": 7.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909325",
+   "startsAt": "2026-11-26T03:00Z",
+   "home": "POR",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.564,
+   "margin": 2.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909326",
+   "startsAt": "2026-11-28T00:00Z",
+   "home": "NY",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.584,
+   "margin": 2.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401909327",
+   "startsAt": "2026-11-28T00:30Z",
+   "home": "DET",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.775,
+   "margin": 9.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909328",
+   "startsAt": "2026-11-28T00:30Z",
+   "home": "IND",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.483,
+   "margin": -0.5,
+   "result": "Won"
+  },
+  {
+   "id": "401909329",
+   "startsAt": "2026-11-28T00:30Z",
+   "home": "TOR",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.736,
+   "margin": 7.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909330",
+   "startsAt": "2026-11-28T01:00Z",
+   "home": "BOS",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.743,
+   "margin": 8.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401909331",
+   "startsAt": "2026-11-28T01:30Z",
+   "home": "MIN",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.685,
+   "margin": 6.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909332",
+   "startsAt": "2026-11-28T02:00Z",
+   "home": "PHX",
+   "away": "DAL",
+   "backtest": true,
+   "homeWin": 0.712,
+   "margin": 7.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401909333",
+   "startsAt": "2026-11-28T02:30Z",
+   "home": "SA",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.71,
+   "margin": 6.9,
+   "result": "Won"
+  },
+  {
+   "id": "401909334",
+   "startsAt": "2026-11-28T02:30Z",
+   "home": "UTAH",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.23,
+   "margin": -9.2,
+   "result": "Won"
+  },
+  {
+   "id": "401909335",
+   "startsAt": "2026-11-28T02:30Z",
+   "home": "LAC",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.617,
+   "margin": 3.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401909336",
+   "startsAt": "2026-11-28T02:30Z",
+   "home": "POR",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.626,
+   "margin": 4.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910046",
+   "startsAt": "2026-11-28T22:00Z",
+   "home": "WSH",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.363,
+   "margin": -4.4,
+   "result": "Won"
+  },
+  {
+   "id": "401910047",
+   "startsAt": "2026-11-28T23:00Z",
+   "home": "CHA",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.715,
+   "margin": 7.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910048",
+   "startsAt": "2026-11-29T01:00Z",
+   "home": "CHI",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.558,
+   "margin": 1.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910049",
+   "startsAt": "2026-11-29T01:00Z",
+   "home": "MIL",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.16,
+   "margin": -12.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401910050",
+   "startsAt": "2026-11-29T01:30Z",
+   "home": "HOU",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.88,
+   "margin": 14.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910054",
+   "startsAt": "2026-11-29T20:30Z",
+   "home": "CLE",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.496,
+   "margin": -0.1,
+   "result": "Won"
+  },
+  {
+   "id": "401910051",
+   "startsAt": "2026-11-29T21:00Z",
+   "home": "MEM",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.399,
+   "margin": -3.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910052",
+   "startsAt": "2026-11-29T21:00Z",
+   "home": "SA",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.631,
+   "margin": 4.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910053",
+   "startsAt": "2026-11-29T22:00Z",
+   "home": "UTAH",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.346,
+   "margin": -5.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401910055",
+   "startsAt": "2026-11-29T23:00Z",
+   "home": "DET",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.671,
+   "margin": 5.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401910056",
+   "startsAt": "2026-11-29T23:00Z",
+   "home": "NY",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.664,
+   "margin": 5.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910057",
+   "startsAt": "2026-11-29T23:00Z",
+   "home": "TOR",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.385,
+   "margin": -3.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401910058",
+   "startsAt": "2026-11-29T23:00Z",
+   "home": "POR",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.763,
+   "margin": 8.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910059",
+   "startsAt": "2026-11-30T01:30Z",
+   "home": "GS",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.613,
+   "margin": 3.6,
+   "result": "Won"
+  },
+  {
+   "id": "401910060",
+   "startsAt": "2026-11-30T02:00Z",
+   "home": "SAC",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.266,
+   "margin": -7.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910061",
+   "startsAt": "2026-12-01T00:00Z",
+   "home": "CHA",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.618,
+   "margin": 3.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910062",
+   "startsAt": "2026-12-01T00:00Z",
+   "home": "DET",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.633,
+   "margin": 4.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910063",
+   "startsAt": "2026-12-01T00:30Z",
+   "home": "BKN",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.28,
+   "margin": -7.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910064",
+   "startsAt": "2026-12-01T00:30Z",
+   "home": "HOU",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.703,
+   "margin": 6.7,
+   "result": "Won"
+  },
+  {
+   "id": "401910065",
+   "startsAt": "2026-12-01T01:00Z",
+   "home": "DAL",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.508,
+   "margin": 0.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910066",
+   "startsAt": "2026-12-01T01:00Z",
+   "home": "MIL",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.345,
+   "margin": -5.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401910067",
+   "startsAt": "2026-12-01T03:00Z",
+   "home": "SAC",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.462,
+   "margin": -1.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910068",
+   "startsAt": "2026-12-02T00:00Z",
+   "home": "CLE",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.634,
+   "margin": 4.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910069",
+   "startsAt": "2026-12-02T00:00Z",
+   "home": "PHI",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.655,
+   "margin": 5.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910070",
+   "startsAt": "2026-12-02T00:30Z",
+   "home": "MIA",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.653,
+   "margin": 4.9,
+   "result": "Won"
+  },
+  {
+   "id": "401910071",
+   "startsAt": "2026-12-02T01:00Z",
+   "home": "CHI",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.341,
+   "margin": -5.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910072",
+   "startsAt": "2026-12-02T01:30Z",
+   "home": "HOU",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.695,
+   "margin": 6.4,
+   "result": "Won"
+  },
+  {
+   "id": "401910073",
+   "startsAt": "2026-12-02T02:00Z",
+   "home": "PHX",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.687,
+   "margin": 6.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910075",
+   "startsAt": "2026-12-02T03:00Z",
+   "home": "GS",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.73,
+   "margin": 7.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401910074",
+   "startsAt": "2026-12-02T04:00Z",
+   "home": "POR",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.515,
+   "margin": 0.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401910076",
+   "startsAt": "2026-12-03T00:00Z",
+   "home": "DET",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.742,
+   "margin": 8.1,
+   "result": "Won"
+  },
+  {
+   "id": "401910077",
+   "startsAt": "2026-12-03T00:00Z",
+   "home": "PHI",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.219,
+   "margin": -9.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910078",
+   "startsAt": "2026-12-03T00:30Z",
+   "home": "BOS",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.836,
+   "margin": 12.2,
+   "result": "Won"
+  },
+  {
+   "id": "401910079",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "DAL",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.513,
+   "margin": 0.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401910080",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "MIL",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.407,
+   "margin": -2.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401910081",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "NO",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.33,
+   "margin": -5.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910082",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "OKC",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.841,
+   "margin": 12.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401910085",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "ATL",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.687,
+   "margin": 6.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401910088",
+   "startsAt": "2026-12-03T01:00Z",
+   "home": "SA",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.894,
+   "margin": 15.6,
+   "result": "Won"
+  },
+  {
+   "id": "401910083",
+   "startsAt": "2026-12-03T02:00Z",
+   "home": "PHX",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.768,
+   "margin": 9.1,
+   "result": "Won"
+  },
+  {
+   "id": "401910084",
+   "startsAt": "2026-12-03T03:30Z",
+   "home": "LAC",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.393,
+   "margin": -3.4,
+   "result": "Won"
+  },
+  {
+   "id": "401910086",
+   "startsAt": "2026-12-04T00:30Z",
+   "home": "MIA",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.837,
+   "margin": 12.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910087",
+   "startsAt": "2026-12-04T01:00Z",
+   "home": "CHI",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.459,
+   "margin": -1.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910089",
+   "startsAt": "2026-12-04T03:00Z",
+   "home": "POR",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.756,
+   "margin": 8.7,
+   "result": "Won"
+  },
+  {
+   "id": "401909450",
+   "startsAt": "2026-12-05T00:00Z",
+   "home": "ATL",
+   "away": "PHI",
+   "backtest": true,
+   "homeWin": 0.568,
+   "margin": 2.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909451",
+   "startsAt": "2026-12-05T02:30Z",
+   "home": "DAL",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.297,
+   "margin": -6.6,
+   "result": "Won"
+  },
+  {
+   "id": "401909452",
+   "startsAt": "2026-12-06T00:30Z",
+   "home": "DET",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.433,
+   "margin": -2.1,
+   "result": "Won"
+  },
+  {
+   "id": "401909453",
+   "startsAt": "2026-12-06T03:00Z",
+   "home": "POR",
+   "away": "MEM",
+   "backtest": true,
+   "homeWin": 0.597,
+   "margin": 3.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401937096",
+   "startsAt": "2026-12-06T20:30Z",
+   "home": "HOU",
+   "away": "PHX",
+   "backtest": true,
+   "homeWin": 0.801,
+   "margin": 10.6,
+   "result": "Won"
+  },
+  {
+   "id": "401937097",
+   "startsAt": "2026-12-06T22:00Z",
+   "home": "UTAH",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.546,
+   "margin": 1.5,
+   "result": "Won"
+  },
+  {
+   "id": "401937098",
+   "startsAt": "2026-12-06T23:00Z",
+   "home": "CLE",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.575,
+   "margin": 2.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401937099",
+   "startsAt": "2026-12-06T23:00Z",
+   "home": "NY",
+   "away": "WSH",
+   "backtest": true,
+   "homeWin": 0.797,
+   "margin": 10.4,
+   "result": "Lost"
+  },
+  {
+   "id": "401937100",
+   "startsAt": "2026-12-07T00:00Z",
+   "home": "MIN",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.668,
+   "margin": 5.4,
+   "result": "Won"
+  },
+  {
+   "id": "401937101",
+   "startsAt": "2026-12-07T00:00Z",
+   "home": "OKC",
+   "away": "LAL",
+   "backtest": true,
+   "homeWin": 0.537,
+   "margin": 1.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401937102",
+   "startsAt": "2026-12-07T02:00Z",
+   "home": "DEN",
+   "away": "SAC",
+   "backtest": true,
+   "homeWin": 0.892,
+   "margin": 15.4,
+   "result": "Won"
+  },
+  {
+   "id": "401937103",
+   "startsAt": "2026-12-08T00:00Z",
+   "home": "IND",
+   "away": "MIA",
+   "backtest": true,
+   "homeWin": 0.526,
+   "margin": 0.8,
+   "result": "Won"
+  },
+  {
+   "id": "401937104",
+   "startsAt": "2026-12-08T00:30Z",
+   "home": "TOR",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.633,
+   "margin": 4.3,
+   "result": "Won"
+  },
+  {
+   "id": "401937105",
+   "startsAt": "2026-12-08T01:00Z",
+   "home": "CHI",
+   "away": "BKN",
+   "backtest": true,
+   "homeWin": 0.593,
+   "margin": 2.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401937106",
+   "startsAt": "2026-12-08T01:00Z",
+   "home": "NO",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.534,
+   "margin": 1.1,
+   "result": "Lost"
+  },
+  {
+   "id": "401937079",
+   "startsAt": "2026-12-09T00:00Z",
+   "home": "ATL",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.405,
+   "margin": -3.0,
+   "result": "Won"
+  },
+  {
+   "id": "401937080",
+   "startsAt": "2026-12-09T02:30Z",
+   "home": "MEM",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.282,
+   "margin": -7.2,
+   "result": "Won"
+  },
+  {
+   "id": "401937107",
+   "startsAt": "2026-12-11T00:00Z",
+   "home": "CHA",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.389,
+   "margin": -3.5,
+   "result": "Won"
+  },
+  {
+   "id": "401937108",
+   "startsAt": "2026-12-11T00:00Z",
+   "home": "ORL",
+   "away": "CHI",
+   "backtest": true,
+   "homeWin": 0.758,
+   "margin": 8.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401937109",
+   "startsAt": "2026-12-11T00:00Z",
+   "home": "WSH",
+   "away": "IND",
+   "backtest": true,
+   "homeWin": 0.437,
+   "margin": -2.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401938680",
+   "startsAt": "2026-12-11T00:00Z",
+   "home": "PHI",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.627,
+   "margin": 4.0,
+   "result": "Lost"
+  },
+  {
+   "id": "401937110",
+   "startsAt": "2026-12-11T00:30Z",
+   "home": "BKN",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.52,
+   "margin": 0.6,
+   "result": "Won"
+  },
+  {
+   "id": "401937111",
+   "startsAt": "2026-12-11T00:30Z",
+   "home": "MIA",
+   "away": "CLE",
+   "backtest": true,
+   "homeWin": 0.648,
+   "margin": 4.8,
+   "result": "Won"
+  },
+  {
+   "id": "401937112",
+   "startsAt": "2026-12-11T01:00Z",
+   "home": "MIL",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.413,
+   "margin": -2.7,
+   "result": "Won"
+  },
+  {
+   "id": "401938765",
+   "startsAt": "2026-12-11T01:00Z",
+   "home": "DAL",
+   "away": "POR",
+   "backtest": true,
+   "homeWin": 0.565,
+   "margin": 2.1,
+   "result": "Won"
+  },
+  {
+   "id": "401937113",
+   "startsAt": "2026-12-11T02:00Z",
+   "home": "PHX",
+   "away": "OKC",
+   "backtest": true,
+   "homeWin": 0.421,
+   "margin": -2.5,
+   "result": "Won"
+  },
+  {
+   "id": "401937114",
+   "startsAt": "2026-12-11T03:00Z",
+   "home": "GS",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.353,
+   "margin": -4.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401937115",
+   "startsAt": "2026-12-11T03:00Z",
+   "home": "LAL",
+   "away": "UTAH",
+   "backtest": true,
+   "homeWin": 0.699,
+   "margin": 6.5,
+   "result": "Lost"
+  },
+  {
+   "id": "401937116",
+   "startsAt": "2026-12-11T03:00Z",
+   "home": "SAC",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.268,
+   "margin": -7.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401937117",
+   "startsAt": "2026-12-11T03:30Z",
+   "home": "LAC",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.289,
+   "margin": -7.0,
+   "result": "Won"
+  },
+  {
+   "id": "401909456",
+   "startsAt": "2026-12-12T01:00Z",
+   "home": "BOS",
+   "away": "SA",
+   "backtest": true,
+   "homeWin": 0.46,
+   "margin": -1.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401910090",
+   "startsAt": "2026-12-12T22:00Z",
+   "home": "MEM",
+   "away": "MIL",
+   "backtest": true,
+   "homeWin": 0.719,
+   "margin": 7.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910091",
+   "startsAt": "2026-12-13T00:00Z",
+   "home": "WSH",
+   "away": "CHA",
+   "backtest": true,
+   "homeWin": 0.528,
+   "margin": 0.9,
+   "result": "Lost"
+  },
+  {
+   "id": "401910092",
+   "startsAt": "2026-12-13T00:30Z",
+   "home": "PHI",
+   "away": "ORL",
+   "backtest": true,
+   "homeWin": 0.553,
+   "margin": 1.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910093",
+   "startsAt": "2026-12-13T01:00Z",
+   "home": "CLE",
+   "away": "GS",
+   "backtest": true,
+   "homeWin": 0.551,
+   "margin": 1.6,
+   "result": "Lost"
+  },
+  {
+   "id": "401910094",
+   "startsAt": "2026-12-13T01:30Z",
+   "home": "MIA",
+   "away": "NY",
+   "backtest": true,
+   "homeWin": 0.552,
+   "margin": 1.6,
+   "result": "Won"
+  },
+  {
+   "id": "401910095",
+   "startsAt": "2026-12-13T02:00Z",
+   "home": "PHX",
+   "away": "MIN",
+   "backtest": true,
+   "homeWin": 0.521,
+   "margin": 0.7,
+   "result": "Lost"
+  },
+  {
+   "id": "401910096",
+   "startsAt": "2026-12-13T02:30Z",
+   "home": "UTAH",
+   "away": "DEN",
+   "backtest": true,
+   "homeWin": 0.359,
+   "margin": -4.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910097",
+   "startsAt": "2026-12-13T03:00Z",
+   "home": "POR",
+   "away": "ATL",
+   "backtest": true,
+   "homeWin": 0.469,
+   "margin": -1.0,
+   "result": "Won"
+  },
+  {
+   "id": "401910098",
+   "startsAt": "2026-12-13T20:00Z",
+   "home": "BKN",
+   "away": "BOS",
+   "backtest": true,
+   "homeWin": 0.322,
+   "margin": -5.8,
+   "result": "Won"
+  },
+  {
+   "id": "401910099",
+   "startsAt": "2026-12-13T20:30Z",
+   "home": "OKC",
+   "away": "TOR",
+   "backtest": true,
+   "homeWin": 0.669,
+   "margin": 5.5,
+   "result": "Won"
+  },
+  {
+   "id": "401910100",
+   "startsAt": "2026-12-13T22:00Z",
+   "home": "IND",
+   "away": "DET",
+   "backtest": true,
+   "homeWin": 0.51,
+   "margin": 0.3,
+   "result": "Won"
+  },
+  {
+   "id": "401910101",
+   "startsAt": "2026-12-13T23:00Z",
+   "home": "CHI",
+   "away": "HOU",
+   "backtest": true,
+   "homeWin": 0.229,
+   "margin": -9.3,
+   "result": "Lost"
+  },
+  {
+   "id": "401910102",
+   "startsAt": "2026-12-14T00:00Z",
+   "home": "SA",
+   "away": "LAC",
+   "backtest": true,
+   "homeWin": 0.723,
+   "margin": 7.4,
+   "result": "Won"
+  },
+  {
+   "id": "401910103",
+   "startsAt": "2026-12-14T02:00Z",
+   "home": "SAC",
+   "away": "NO",
+   "backtest": true,
+   "homeWin": 0.505,
+   "margin": 0.2,
+   "result": "Lost"
+  },
+  {
+   "id": "401910108",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "CHI",
+   "away": "MIA",
+   "homeWin": 0.289,
+   "margin": -7.0
+  },
+  {
+   "id": "401910109",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "DAL",
+   "away": "MIL",
+   "homeWin": 0.739,
+   "margin": 8.0
+  },
+  {
+   "id": "401910110",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "MEM",
+   "away": "GS",
+   "homeWin": 0.527,
+   "margin": 0.8
+  },
+  {
+   "id": "401910111",
+   "startsAt": "2026-12-15T01:30Z",
+   "home": "HOU",
+   "away": "NY",
+   "homeWin": 0.442,
+   "margin": -1.8
+  },
+  {
+   "id": "401910112",
+   "startsAt": "2026-12-15T02:00Z",
+   "home": "PHX",
+   "away": "ATL",
+   "homeWin": 0.539,
+   "margin": 1.2
+  },
+  {
+   "id": "401910113",
+   "startsAt": "2026-12-15T02:00Z",
+   "home": "UTAH",
+   "away": "MIN",
+   "homeWin": 0.348,
+   "margin": -4.9
+  },
+  {
+   "id": "401910114",
+   "startsAt": "2026-12-15T03:00Z",
+   "home": "LAL",
+   "away": "NO",
+   "homeWin": 0.665,
+   "margin": 5.3
+  },
+  {
+   "id": "401910115",
+   "startsAt": "2026-12-16T01:00Z",
+   "home": "CLE",
+   "away": "SA",
+   "homeWin": 0.402,
+   "margin": -3.1
+  },
+  {
+   "id": "401910116",
+   "startsAt": "2026-12-16T04:00Z",
+   "home": "POR",
+   "away": "DEN",
+   "homeWin": 0.398,
+   "margin": -3.2
+  },
+  {
+   "id": "401910117",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "BOS",
+   "away": "WSH",
+   "homeWin": 0.74,
+   "margin": 8.0
+  },
+  {
+   "id": "401910118",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "CHA",
+   "away": "LAC",
+   "homeWin": 0.552,
+   "margin": 1.6
+  },
+  {
+   "id": "401910119",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "DET",
+   "away": "PHX",
+   "homeWin": 0.6,
+   "margin": 3.2
+  },
+  {
+   "id": "401910120",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "IND",
+   "away": "GS",
+   "homeWin": 0.545,
+   "margin": 1.4
+  },
+  {
+   "id": "401910121",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "ORL",
+   "away": "CLE",
+   "homeWin": 0.565,
+   "margin": 2.0
+  },
+  {
+   "id": "401910122",
+   "startsAt": "2026-12-17T00:30Z",
+   "home": "BKN",
+   "away": "DAL",
+   "homeWin": 0.477,
+   "margin": -0.7
+  },
+  {
+   "id": "401910123",
+   "startsAt": "2026-12-17T00:30Z",
+   "home": "TOR",
+   "away": "SA",
+   "homeWin": 0.34,
+   "margin": -5.2
+  },
+  {
+   "id": "401910124",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "CHI",
+   "away": "UTAH",
+   "homeWin": 0.607,
+   "margin": 3.4
+  },
+  {
+   "id": "401910125",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "MEM",
+   "away": "MIA",
+   "homeWin": 0.403,
+   "margin": -3.1
+  },
+  {
+   "id": "401910126",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "NO",
+   "away": "NY",
+   "homeWin": 0.367,
+   "margin": -4.3
+  },
+  {
+   "id": "401910127",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "OKC",
+   "away": "SAC",
+   "homeWin": 0.875,
+   "margin": 14.4
+  },
+  {
+   "id": "401910128",
+   "startsAt": "2026-12-17T01:30Z",
+   "home": "HOU",
+   "away": "MIL",
+   "homeWin": 0.844,
+   "margin": 12.6
+  },
+  {
+   "id": "401910129",
+   "startsAt": "2026-12-17T02:30Z",
+   "home": "MIN",
+   "away": "LAL",
+   "homeWin": 0.69,
+   "margin": 6.2
   }
  ]
 }
