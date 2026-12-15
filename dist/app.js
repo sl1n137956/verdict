@@ -1704,13 +1704,13 @@ function syncLedger(scope) {
   else if (open.day) openModelDay(open.day);
 }
 
-// NBA model calls as calendar rows: one pick per game, the side it favors, graded on the winner. No price.
+// NBA model calls as calendar rows: one pick per game, the side it favors, graded on the winner at the DraftKings moneyline.
 function nbaModelPlays() {
   return (nbaModel.data?.history || []).map(h => {
     const home = h.homeWin >= 0.5;
     return {
       gameId: h.id, sport: 'nba', mk: 'ml', side: home ? 'home' : 'away', home: h.home, away: h.away,
-      startsAt: h.startsAt, decision: 'Bet', verdict: 'good', model: 'NBA model', odds: null,
+      startsAt: h.startsAt, decision: 'Bet', verdict: 'good', model: 'NBA model', odds: Number.isFinite(h.odds) ? h.odds : null,
       probability: home ? h.homeWin : 1 - h.homeWin, result: h.result || '',
       reason: `${home ? h.home : h.away} by ${Math.abs(h.margin).toFixed(1)}${h.backtest ? ' · backtest call: model trained on earlier seasons only' : ''}`,
     };
@@ -1812,7 +1812,7 @@ function modelLedgerHtml() {
     scope: 'model',
     layout: ledgerView.model.layout,
     title: nba ? 'NBA model calendar' : 'Picks calendar',
-    note: nba ? 'One call per game: the team the model favors, graded on who won. No bets or prices. Dates are Pacific time.' : [
+    note: nba ? 'One call per game: the team the model favors, graded on who won. Profit assumes one unit on that team at the DraftKings moneyline. Dates are Pacific time.' : [
       monthReview.length && !marketPlays.length
         ? 'Verdict reviewed lines this month, and none qualified as picks. Select a day to see why.'
         : 'Select a day to see what Verdict picked or passed on.',

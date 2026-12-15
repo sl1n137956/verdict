@@ -412,10 +412,16 @@ def grade_history(path, picks, games, seed=()):
         history.setdefault(h['id'], h)
     for p in picks:  # runs before tip overwrite earlier calls, so the saved one is the latest
         history[p['id']] = {k: p[k] for k in ('id', 'startsAt', 'home', 'away', 'homeWin', 'margin')}
-    finals = {g['id']: g['hs'] - g['as'] for g in games}
+    finals = {g['id']: g for g in games}
     for h in history.values():
-        if not h.get('result') and h['id'] in finals and finals[h['id']] != 0:
-            h['result'] = 'Won' if (finals[h['id']] > 0) == (h['homeWin'] >= 0.5) else 'Lost'
+        g = finals.get(h['id'])
+        if not g or g['hs'] == g['as']:
+            continue
+        home = h['homeWin'] >= 0.5
+        h['result'] = 'Won' if (g['hs'] > g['as']) == home else 'Lost'
+        line = g.get('line') or {}
+        # Priced at the DraftKings moneyline ESPN keeps for the game, so the calendar can show profit at one unit.
+        h['odds'] = line.get('hml' if home else 'aml')
     keep = sorted(history.values(), key=lambda h: h['startsAt'])
     return keep[-2000:]  # about a season and a half
 

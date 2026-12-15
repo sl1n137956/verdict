@@ -40,8 +40,8 @@ class History(unittest.TestCase):
             path = Path(d) / 'm.json'
             path.write_text(json.dumps({'history': [{'id': '1', 'startsAt': 'a', 'home': 'BOS', 'away': 'NY', 'homeWin': 0.4, 'margin': -1}]}))
             pick = {'id': '1', 'startsAt': 'a', 'home': 'BOS', 'away': 'NY', 'homeWin': 0.7, 'margin': 5}
-            [h] = m.grade_history(path, [pick], [{'id': '1', 'hs': 110, 'as': 100}])
-            self.assertEqual((h['homeWin'], h['result']), (0.7, 'Won'))
+            [h] = m.grade_history(path, [pick], [{'id': '1', 'hs': 110, 'as': 100, 'line': {'hml': -150.0, 'aml': 130.0}}])
+            self.assertEqual((h['homeWin'], h['result'], h['odds']), (0.7, 'Won', -150.0))
             [h] = m.grade_history(path, [], [{'id': '1', 'hs': 90, 'as': 100}])
             self.assertEqual(h['result'], 'Won')  # the saved 0.4 call picked NY, and NY won
 
