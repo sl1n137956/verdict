@@ -64,8 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ALERTS_FILE: ${{ runner.temp }}/new-picks.json
           OWNER: ${{ github.repository_owner }}
-          # Phone push through the free ntfy app: subscribe to this topic name in the app.
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           set -euo pipefail
           [[ -s "$ALERTS_FILE" ]] || exit 0
@@ -73,10 +71,6 @@ jobs:
             gh api "repos/${{ github.repository }}/issues" \
               -f title="$(jq -r .title <<<"$alert")" \
               -f body="$(jq -r .body <<<"$alert")"$'\n\n'"@${OWNER}" >/dev/null
-            if [[ -n "${NTFY_TOPIC}" ]]; then
-              jq -c --arg topic "$NTFY_TOPIC" '{topic: $topic, title: .title, message: .body, priority: 4, tags: ["moneybag"], click: "https://verdict-web.pages.dev/#models"}' <<<"$alert" \
-                | curl -fsS -X POST -H 'Content-Type: application/json' --data-binary @- https://ntfy.sh >/dev/null || echo "ntfy push failed"
-            fi
           done
 
   # The Cloudflare scheduler dispatches this workflow every 10 minutes; the cron above is the fallback.
