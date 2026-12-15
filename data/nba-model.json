@@ -1,0 +1,919 @@
+{
+ "record": "nba_model",
+ "generatedAt": "2026-12-15T00:06:06+00:00",
+ "trainedGames": 27507,
+ "backtest": {
+  "tested_games": 20938,
+  "seasons": "2010-2027",
+  "model": {
+   "acc": 0.6780972394689082,
+   "brier": 0.2058307320536607,
+   "logloss": 0.5975802378081329
+  },
+  "market_on_line_games": {
+   "acc": 0.6794791449063435,
+   "brier": 0.2054763955389042,
+   "logloss": 0.5969535530660761
+  },
+  "against_spread": {
+   "0+ pts": {
+    "picks": 14119,
+    "per_season": 1086.0,
+    "cover": 0.5042
+   },
+   "1+ pts": {
+    "picks": 9341,
+    "per_season": 719.0,
+    "cover": 0.5097
+   },
+   "2+ pts": {
+    "picks": 5431,
+    "per_season": 418.0,
+    "cover": 0.5152
+   },
+   "3+ pts": {
+    "picks": 2883,
+    "per_season": 222.0,
+    "cover": 0.5217
+   },
+   "4+ pts": {
+    "picks": 1359,
+    "per_season": 105.0,
+    "cover": 0.5342
+   },
+   "6+ pts": {
+    "picks": 317,
+    "per_season": 24.0,
+    "cover": 0.5804
+   }
+  }
+ },
+ "games": [
+  {
+   "id": "401910104",
+   "startsAt": "2026-12-15T00:00Z",
+   "home": "CHA",
+   "away": "TOR",
+   "homeWin": 0.616,
+   "margin": 3.7,
+   "why": {
+    "Home court": 2.6,
+    "Injuries": 2.0,
+    "Rest": 1.7,
+    "Team rating": -1.5,
+    "Recent form": -0.6,
+    "Player quality": -0.5
+   },
+   "out": {
+    "home": [],
+    "away": [
+     {
+      "name": "R. Barrett",
+      "min": 19
+     },
+     {
+      "name": "C. Murray-Boyles",
+      "min": 19
+     }
+    ]
+   },
+   "line": {
+    "spread": 1.5,
+    "book": "DraftKings",
+    "details": "TOR -1.5"
+   },
+   "vsLine": 5.2
+  },
+  {
+   "id": "401910105",
+   "startsAt": "2026-12-15T00:00Z",
+   "home": "DET",
+   "away": "BKN",
+   "homeWin": 0.734,
+   "margin": 7.8,
+   "why": {
+    "Team rating": 6.8,
+    "Home court": 2.6,
+    "Injuries": -1.4,
+    "Recent form": -1.1,
+    "Player quality": 1.0,
+    "Rest": 0.1
+   },
+   "out": {
+    "home": [
+     {
+      "name": "P. Reed",
+      "min": 17
+     },
+     {
+      "name": "C. Cunningham",
+      "min": 14
+     },
+     {
+      "name": "J. Green",
+      "min": 13
+     }
+    ],
+    "away": [
+     {
+      "name": "T. Murphy III",
+      "min": 34
+     }
+    ]
+   },
+   "line": {
+    "spread": -8.5,
+    "book": "DraftKings",
+    "details": "DET -8.5"
+   },
+   "vsLine": -0.7
+  },
+  {
+   "id": "401910106",
+   "startsAt": "2026-12-15T00:00Z",
+   "home": "ORL",
+   "away": "PHI",
+   "homeWin": 0.552,
+   "margin": 1.6,
+   "why": {
+    "Home court": 2.6,
+    "Injuries": -1.7,
+    "Recent form": 1.3,
+    "Player quality": -0.6,
+    "Team rating": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "F. Wagner",
+      "min": 33
+     }
+    ],
+    "away": [
+     {
+      "name": "J. Brown",
+      "min": 12
+     }
+    ]
+   },
+   "line": {
+    "spread": 2.5,
+    "book": "DraftKings",
+    "details": "PHI -2.5"
+   },
+   "vsLine": 4.1
+  },
+  {
+   "id": "401910107",
+   "startsAt": "2026-12-15T00:30Z",
+   "home": "BOS",
+   "away": "WSH",
+   "homeWin": 0.688,
+   "margin": 6.1,
+   "why": {
+    "Team rating": 9.2,
+    "Injuries": -7.3,
+    "Player quality": 3.6,
+    "Home court": 2.6,
+    "Rest": -2.2,
+    "Recent form": 0.3
+   },
+   "out": {
+    "home": [
+     {
+      "name": "J. Tatum",
+      "min": 37
+     },
+     {
+      "name": "P. Pritchard",
+      "min": 26
+     },
+     {
+      "name": "M. Robinson",
+      "min": 20
+     }
+    ],
+    "away": []
+   },
+   "line": {
+    "spread": -7.5,
+    "book": "DraftKings",
+    "details": "BOS -7.5"
+   },
+   "vsLine": -1.4
+  },
+  {
+   "id": "401910108",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "CHI",
+   "away": "MIA",
+   "homeWin": 0.289,
+   "margin": -7.0,
+   "why": {
+    "Team rating": -3.9,
+    "Player quality": -3.3,
+    "Home court": 2.6,
+    "Rest": -1.9,
+    "Recent form": -0.4,
+    "Injuries": -0.1
+   },
+   "out": {
+    "home": [],
+    "away": []
+   },
+   "line": {
+    "spread": 8.5,
+    "book": "DraftKings",
+    "details": "MIA -8.5"
+   },
+   "vsLine": 1.5
+  },
+  {
+   "id": "401910109",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "DAL",
+   "away": "MIL",
+   "homeWin": 0.739,
+   "margin": 8.0,
+   "why": {
+    "Team rating": 3.4,
+    "Home court": 2.6,
+    "Player quality": 2.0,
+    "Recent form": 1.0,
+    "Injuries": -0.8,
+    "Rest": -0.1
+   },
+   "out": {
+    "home": [
+     {
+      "name": "K. Irving",
+      "min": 30
+     }
+    ],
+    "away": [
+     {
+      "name": "J. Jaquez Jr.",
+      "min": 26
+     },
+     {
+      "name": "K. Kuzma",
+      "min": 22
+     },
+     {
+      "name": "M. Turner",
+      "min": 14
+     }
+    ]
+   },
+   "line": {
+    "spread": -7.5,
+    "book": "DraftKings",
+    "details": "DAL -7.5"
+   },
+   "vsLine": 0.5
+  },
+  {
+   "id": "401910110",
+   "startsAt": "2026-12-15T01:00Z",
+   "home": "MEM",
+   "away": "GS",
+   "homeWin": 0.527,
+   "margin": 0.8,
+   "why": {
+    "Home court": 2.6,
+    "Injuries": -1.4,
+    "Player quality": -1.1,
+    "Recent form": 0.7,
+    "Rest": 0.1,
+    "Team rating": 0.0
+   },
+   "out": {
+    "home": [
+     {
+      "name": "T. Jerome",
+      "min": 21
+     }
+    ],
+    "away": []
+   },
+   "line": {
+    "spread": -1.5,
+    "book": "DraftKings",
+    "details": "MEM -1.5"
+   },
+   "vsLine": -0.7
+  },
+  {
+   "id": "401910111",
+   "startsAt": "2026-12-15T01:30Z",
+   "home": "HOU",
+   "away": "NY",
+   "homeWin": 0.55,
+   "margin": 1.6,
+   "why": {
+    "Home court": 2.6,
+    "Rest": -2.2,
+    "Player quality": 1.4,
+    "Injuries": -1.3,
+    "Recent form": 1.1,
+    "Team rating": -0.1
+   },
+   "out": {
+    "home": [
+     {
+      "name": "F. VanVleet",
+      "min": 28
+     }
+    ],
+    "away": [
+     {
+      "name": "M. McBride",
+      "min": 16
+     }
+    ]
+   },
+   "line": {
+    "spread": -2.5,
+    "book": "DraftKings",
+    "details": "HOU -2.5"
+   },
+   "vsLine": -0.9
+  },
+  {
+   "id": "401910112",
+   "startsAt": "2026-12-15T02:00Z",
+   "home": "PHX",
+   "away": "ATL",
+   "homeWin": 0.552,
+   "margin": 1.6,
+   "why": {
+    "Home court": 2.6,
+    "Team rating": -2.3,
+    "Injuries": 2.1,
+    "Recent form": -0.8,
+    "Player quality": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "L. Kennard",
+      "min": 14
+     }
+    ],
+    "away": [
+     {
+      "name": "J. Johnson",
+      "min": 29
+     },
+     {
+      "name": "L. Dort",
+      "min": 18
+     }
+    ]
+   },
+   "line": {
+    "spread": -1.5,
+    "book": "DraftKings",
+    "details": "PHX -1.5"
+   },
+   "vsLine": 0.1
+  },
+  {
+   "id": "401910113",
+   "startsAt": "2026-12-15T02:00Z",
+   "home": "UTAH",
+   "away": "MIN",
+   "homeWin": 0.391,
+   "margin": -3.5,
+   "why": {
+    "Team rating": -7.1,
+    "Home court": 2.6,
+    "Injuries": 1.9,
+    "Player quality": -1.3,
+    "Recent form": 0.7,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "J. Green",
+      "min": 13
+     }
+    ],
+    "away": [
+     {
+      "name": "T. Shannon Jr.",
+      "min": 25
+     },
+     {
+      "name": "L. Ball",
+      "min": 14
+     }
+    ]
+   },
+   "line": {
+    "spread": 5.5,
+    "book": "DraftKings",
+    "details": "MIN -5.5"
+   },
+   "vsLine": 2.0
+  },
+  {
+   "id": "401910114",
+   "startsAt": "2026-12-15T03:00Z",
+   "home": "LAL",
+   "away": "NO",
+   "homeWin": 0.665,
+   "margin": 5.3,
+   "why": {
+    "Team rating": 6.1,
+    "Injuries": -5.1,
+    "Home court": 2.6,
+    "Rest": 1.6,
+    "Player quality": 0.6,
+    "Recent form": -0.4
+   },
+   "out": {
+    "home": [
+     {
+      "name": "L. Doncic",
+      "min": 33
+     }
+    ],
+    "away": []
+   },
+   "line": {
+    "spread": -7.5,
+    "book": "DraftKings",
+    "details": "LAL -7.5"
+   },
+   "vsLine": -2.2
+  },
+  {
+   "id": "401910115",
+   "startsAt": "2026-12-16T01:00Z",
+   "home": "CLE",
+   "away": "SA",
+   "homeWin": 0.402,
+   "margin": -3.1,
+   "why": {
+    "Team rating": -5.3,
+    "Injuries": 2.9,
+    "Home court": 2.6,
+    "Player quality": -1.8,
+    "Recent form": -1.3,
+    "Rest": -0.1
+   },
+   "out": {
+    "home": [],
+    "away": [
+     {
+      "name": "D. Fox",
+      "min": 25
+     },
+     {
+      "name": "K. Johnson",
+      "min": 17
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910116",
+   "startsAt": "2026-12-16T04:00Z",
+   "home": "POR",
+   "away": "DEN",
+   "homeWin": 0.398,
+   "margin": -3.2,
+   "why": {
+    "Injuries": -2.9,
+    "Home court": 2.6,
+    "Player quality": -2.2,
+    "Team rating": -0.2,
+    "Rest": -0.2,
+    "Recent form": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "J. Holiday",
+      "min": 22
+     },
+     {
+      "name": "D. Lillard",
+      "min": 15
+     }
+    ],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910117",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "BOS",
+   "away": "WSH",
+   "homeWin": 0.74,
+   "margin": 8.0,
+   "why": {
+    "Team rating": 9.2,
+    "Injuries": -7.3,
+    "Player quality": 3.6,
+    "Home court": 2.6,
+    "Recent form": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "J. Tatum",
+      "min": 37
+     },
+     {
+      "name": "P. Pritchard",
+      "min": 26
+     },
+     {
+      "name": "M. Robinson",
+      "min": 20
+     }
+    ],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910118",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "CHA",
+   "away": "LAC",
+   "homeWin": 0.552,
+   "margin": 1.6,
+   "why": {
+    "Home court": 2.6,
+    "Player quality": -0.6,
+    "Recent form": -0.4,
+    "Team rating": 0.3,
+    "Rest": -0.2,
+    "Injuries": -0.1
+   },
+   "out": {
+    "home": [],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910119",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "DET",
+   "away": "PHX",
+   "homeWin": 0.6,
+   "margin": 3.2,
+   "why": {
+    "Team rating": 3.7,
+    "Injuries": -2.7,
+    "Home court": 2.6,
+    "Player quality": -0.4,
+    "Rest": -0.2,
+    "Recent form": 0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "P. Reed",
+      "min": 17
+     },
+     {
+      "name": "C. Cunningham",
+      "min": 14
+     },
+     {
+      "name": "J. Green",
+      "min": 13
+     }
+    ],
+    "away": [
+     {
+      "name": "L. Kennard",
+      "min": 14
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910120",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "IND",
+   "away": "GS",
+   "homeWin": 0.545,
+   "margin": 1.4,
+   "why": {
+    "Home court": 2.6,
+    "Team rating": -2.0,
+    "Recent form": 1.0,
+    "Player quality": 0.6,
+    "Injuries": -0.5,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "Q. Jackson",
+      "min": 13
+     }
+    ],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910121",
+   "startsAt": "2026-12-17T00:00Z",
+   "home": "ORL",
+   "away": "CLE",
+   "homeWin": 0.565,
+   "margin": 2.0,
+   "why": {
+    "Injuries": -2.9,
+    "Home court": 2.6,
+    "Recent form": 2.1,
+    "Team rating": 1.1,
+    "Player quality": -0.6,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "F. Wagner",
+      "min": 33
+     }
+    ],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910122",
+   "startsAt": "2026-12-17T00:30Z",
+   "home": "BKN",
+   "away": "DAL",
+   "homeWin": 0.477,
+   "margin": -0.7,
+   "why": {
+    "Team rating": -2.9,
+    "Home court": 2.6,
+    "Player quality": -1.2,
+    "Injuries": 1.0,
+    "Rest": -0.2,
+    "Recent form": 0.0
+   },
+   "out": {
+    "home": [
+     {
+      "name": "T. Murphy III",
+      "min": 34
+     }
+    ],
+    "away": [
+     {
+      "name": "K. Irving",
+      "min": 30
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910123",
+   "startsAt": "2026-12-17T00:30Z",
+   "home": "TOR",
+   "away": "SA",
+   "homeWin": 0.34,
+   "margin": -5.2,
+   "why": {
+    "Team rating": -4.6,
+    "Player quality": -4.1,
+    "Home court": 2.6,
+    "Injuries": 0.8,
+    "Recent form": 0.4,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "R. Barrett",
+      "min": 19
+     },
+     {
+      "name": "C. Murray-Boyles",
+      "min": 19
+     }
+    ],
+    "away": [
+     {
+      "name": "D. Fox",
+      "min": 25
+     },
+     {
+      "name": "K. Johnson",
+      "min": 17
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910124",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "CHI",
+   "away": "UTAH",
+   "homeWin": 0.607,
+   "margin": 3.4,
+   "why": {
+    "Home court": 2.6,
+    "Team rating": 1.5,
+    "Recent form": -0.5,
+    "Rest": -0.2,
+    "Player quality": 0.2,
+    "Injuries": -0.1
+   },
+   "out": {
+    "home": [],
+    "away": [
+     {
+      "name": "J. Green",
+      "min": 13
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910125",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "MEM",
+   "away": "MIA",
+   "homeWin": 0.403,
+   "margin": -3.1,
+   "why": {
+    "Player quality": -2.8,
+    "Home court": 2.6,
+    "Team rating": -1.5,
+    "Injuries": -1.4,
+    "Recent form": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "T. Jerome",
+      "min": 21
+     }
+    ],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910126",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "NO",
+   "away": "NY",
+   "homeWin": 0.367,
+   "margin": -4.3,
+   "why": {
+    "Team rating": -6.6,
+    "Home court": 2.6,
+    "Player quality": -1.6,
+    "Recent form": 1.2,
+    "Injuries": 0.5,
+    "Rest": -0.3
+   },
+   "out": {
+    "home": [],
+    "away": [
+     {
+      "name": "M. McBride",
+      "min": 16
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910127",
+   "startsAt": "2026-12-17T01:00Z",
+   "home": "OKC",
+   "away": "SAC",
+   "homeWin": 0.875,
+   "margin": 14.4,
+   "why": {
+    "Team rating": 8.3,
+    "Player quality": 4.0,
+    "Home court": 2.6,
+    "Recent form": -0.2,
+    "Rest": -0.2,
+    "Injuries": -0.1
+   },
+   "out": {
+    "home": [],
+    "away": []
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910128",
+   "startsAt": "2026-12-17T01:30Z",
+   "home": "HOU",
+   "away": "MIL",
+   "homeWin": 0.9,
+   "margin": 16.0,
+   "why": {
+    "Team rating": 7.4,
+    "Player quality": 5.5,
+    "Home court": 2.6,
+    "Recent form": 0.5,
+    "Injuries": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "F. VanVleet",
+      "min": 28
+     }
+    ],
+    "away": [
+     {
+      "name": "J. Jaquez Jr.",
+      "min": 26
+     },
+     {
+      "name": "K. Kuzma",
+      "min": 22
+     },
+     {
+      "name": "M. Turner",
+      "min": 14
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  },
+  {
+   "id": "401910129",
+   "startsAt": "2026-12-17T02:30Z",
+   "home": "MIN",
+   "away": "LAL",
+   "homeWin": 0.648,
+   "margin": 4.8,
+   "why": {
+    "Injuries": 2.9,
+    "Home court": 2.6,
+    "Player quality": -1.1,
+    "Team rating": 0.3,
+    "Recent form": 0.3,
+    "Rest": -0.2
+   },
+   "out": {
+    "home": [
+     {
+      "name": "T. Shannon Jr.",
+      "min": 25
+     },
+     {
+      "name": "L. Ball",
+      "min": 14
+     }
+    ],
+    "away": [
+     {
+      "name": "L. Doncic",
+      "min": 33
+     }
+    ]
+   },
+   "line": null,
+   "vsLine": null
+  }
+ ]
+}
