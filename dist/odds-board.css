@@ -195,9 +195,9 @@
 }
 
 @media (max-width: 420px) {
-  .odds-game-team { grid-template-columns: auto minmax(0, 1fr); }
-  .odds-price-group { grid-column: 1 / -1; justify-content: flex-start; }
-  .odds-game-team:has(.is-paired) { row-gap: 3px; }
+  /* Keep each price on its team's line so one game stays short on a phone. */
+  .odds-game-team strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .odds-team-price { min-width: 46px; min-height: 26px; padding: 3px 6px; font-size: 12.5px; }
 }
 
 .odds-game-main.has-ring {
@@ -440,3 +440,14 @@ dialog.matchup-dialog {
 }
 .prop-log time, .prop-log span { color: var(--card-muted); }
 .prop-log strong { font-variant-numeric: tabular-nums; }
+
+.todays-picks { display: grid; gap: 8px; margin-bottom: 18px; }
+.todays-picks h2 { margin: 0; font-size: 1.05rem; }
+.todays-picks > p { margin: 0; color: var(--mut); font-size: .82rem; }
+.todays-pick { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.todays-pick strong { font-size: .95rem; }
+.todays-pick span { color: var(--mut); font-size: .8rem; }
+.todays-pick .model-won { color: var(--positive); }
+.todays-pick .model-lost { color: var(--negative, #c0392b); }
+.odds-show-all { display: inline-flex; align-items: center; gap: 6px; color: var(--mut); font-size: .8rem; white-space: nowrap; }
+.odds-show-all input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--acc-hi); }

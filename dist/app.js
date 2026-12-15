@@ -24,19 +24,18 @@ import { sameSlateTeam } from './espn-board.js';
 import { matchupContextKey, matchupEntries, renderBoardMatchupCard, setPickExpanded } from './matchup-cards.js';
 import { loadScoresDay, loadMatchupSchedule, sameScheduledMatchup, sameScheduledTeams } from './matchup-context.js';
 import { filterSlateGames, mergeSlateGames } from './odds-slate.js';
-import { createModelLearning, MODEL_SPORTS, TEAM_MODELS, setModelPause } from './model-learning.js';
+import { createModelLearning, MODEL_SPORTS, setModelPause } from './model-learning.js';
 import { parseAsk } from './model/ask.js';
 import { renderLearningPanels } from './model/view.js';
 import { pacificDayKey } from './model/odds.js';
-import { evaluatePlayerProp, PROP_STATS, savedPropPicks, summarizeUnits } from './prop-model.js';
 import {
   PROP_BOARD_SPORTS, fetchPlayerGameLog, fetchPlayerProps, gamesFromPropBoard, parsePropLog,
   playerResearchNotes, ratePropPick, researchPropSports, toPropEntry,
 } from './player-props.js';
 import {
-  createModelCalendar, dayTitle, missedDays, renderLedgerCalendar,
-  renderModelCalendar, setModelCalendar, shiftMonth, summarizeModelPlays, summaryLabel,
-  mergeModelPlays, ledgerDayKey, dayDrillDown, decisionOf,
+  dayTitle, missedDays, renderLedgerCalendar,
+  shiftMonth, summarizeModelPlays, summaryLabel,
+  mergeModelPlays, ledgerDayKey, dayDrillDown, decisionOf, originalLine,
 } from './model-calendar.js';
 
 const iconPaths = {
@@ -90,13 +89,10 @@ teamModels.all = createModelLearning({ sport: 'all', fetchResults: null });
 let selectedModel = 'all';
 let modelWork = 0;
 let lastInteraction = 0;
-const modelCalendar = createModelCalendar();
 const ledgerView = {
   model: { month: '', track: 'all', layout: 'month' },
   open: null,
 };
-let propStudy = { pending: false, data: null, error: '' };
-let propInput = { player: '3975', stat: 'points', line: '24.5', odds: '' };
 let winnerObserver;
 let winnerLookupCount = 0;
 let toastTimeout;
@@ -148,7 +144,12 @@ function choosePage(page, options = {}) {
 function boardData() {
   return state.board.get(state.sport);
 }
-const slateSports = () => state.oddsSport === 'all' ? allSports : [state.oddsSport];
+// "All sports" leaves out the sports Verdict never picks unless you ask for everything.
+const minorSports = new Set(['tennis', 'soccer', 'mma']);
+const slateSports = () => state.oddsSport !== 'all' ? [state.oddsSport]
+  : state.oddsShowAll ? allSports : allSports.filter(sport => !minorSports.has(sport));
+const longShot = game => Object.values(matchupWinSignal(game, state.board.get(game.sport)?.books ?? []).prices)
+  .some(book => Math.abs(book?.odds) > 1000);
 
 function slateFixtures(sports = slateSports()) {
   return mergeSlateGames(sports.flatMap(sport => state.board.get(sport)?.games ?? []),
@@ -180,7 +181,7 @@ function refreshView(sport) {
     refreshOddsMatches.timer = setTimeout(refreshOddsMatches, 95);
     return;
   }
-  if (focus && $app.contains(focus) && focus.matches('input, textarea, select')) return;
+  if (focus && $app.contains(focus) && focus.matches('input:not([type=checkbox]), textarea, select')) return;
   if (state.page === 'odds' && Date.now() - lastInteraction < 160) {
     clearTimeout(refreshView.timer);
     refreshView.timer = setTimeout(() => refreshView(sport), 180);
@@ -391,8 +392,9 @@ function slate(hours, reuse = false) {
   const notice = message => `<p class="panel notice" role="status">${message}</p>`;
   if (!games.length) return notice(loading ? 'Checking schedules and sportsbooks…'
     : failed ? 'Odds feeds are unavailable. Try Refresh.' : 'The connected feeds have no matchups in this window.');
-  const matches = games.filter(game => matchesTeamSearch(game,state.oddsQuery));
-  if (!matches.length) return notice('No teams match your search in this window.');
+  const searched = games.filter(game => matchesTeamSearch(game,state.oddsQuery));
+  const matches = state.oddsShowAll ? searched : searched.filter(game => !longShot(game));
+  if (!matches.length) return notice(searched.length ? 'Only long shots (past ±1000) in this window. Tick "Show everything" to see them.' : 'No teams match your search in this window.');
   const featured = [];
   const other = [];
   for (const game of matches) {
@@ -627,12 +629,36 @@ function oddsWindowMenu() {
   </label>`;
 }
 
+// The picks the pick workflow saved to the ledger: what you actually bet, shown before the full board.
+function ledgerPicks() {
+  return mergeModelPlays([], comparison.runs.filter(run => run.mode === 'forward')
+    .flatMap(run => run.picks.filter(pick => pick.model === 'Current Verdict' && pick.decision === 'Bet')));
+}
+
+function todaysPicks() {
+  const all = ledgerPicks();
+  const today = all.filter(play => ledgerDayKey(play) === pacificDayKey(Date.now()))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const record = all.length ? `Record so far: ${summaryLabel(summarizeModelPlays(all)).line}.` : '';
+  const row = play => {
+    const time = Date.parse(play.startsAt);
+    const result = play.result ? `<span class="${play.result === 'Won' ? 'model-won' : play.result === 'Lost' ? 'model-lost' : ''}">${e(play.result)}</span>` : '';
+    return `<div class="todays-pick"><strong>${e(originalLine(play))}</strong>${result}
+      <span>${e([play.sport?.toUpperCase(), `${play.away} at ${play.home}`, Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '', play.book, play.ms === 'sharp' ? 'Main pick' : 'Daily pick'].filter(Boolean).join(' · '))}</span></div>`;
+  };
+  const body = comparison.loading && !comparison.runs.length ? '<p>Loading picks…</p>'
+    : today.length ? today.map(row).join('') : '<p>No picks yet today. Verdict checks the odds every 10 minutes.</p>';
+  return `<section class="todays-picks" aria-label="Today's picks"><h2>Today's picks</h2>${body}${record ? `<p>${e(record)}</p>` : ''}</section>`;
+}
+
 function odds() {
   return `${pageTitle('Odds board', 'Sportsbook odds')}
+    ${todaysPicks()}
     <div class="odds-toolbar"><div class="odds-toolbar-options">${oddsWindowMenu()}</div>${sportFilters()}</div>
     ${feedStatus(slateSports())}
     <div class="odds-search-tools"><label><span class="chat-sr-only">Search teams</span><input type="search" id="odds-team-search" maxlength="80" value="${e(state.oddsQuery)}" placeholder="Search teams"></label>
-      <label class="odds-window"><span>Sort</span><select id="odds-sort"><option value="start"${state.oddsSort === 'start' ? ' selected' : ''}>Start time</option><option value="edge"${state.oddsSort === 'edge' ? ' selected' : ''}>Model edge</option></select></label></div>
+      <label class="odds-window"><span>Sort</span><select id="odds-sort"><option value="start"${state.oddsSort === 'start' ? ' selected' : ''}>Start time</option><option value="edge"${state.oddsSort === 'edge' ? ' selected' : ''}>Model edge</option></select></label>
+      <label class="odds-show-all"><input type="checkbox" id="odds-show-all"${state.oddsShowAll ? ' checked' : ''}> Show everything</label></div>
     <div id="odds-matchups">${slate(state.oddsHours)}</div>`;
 }
 
@@ -845,6 +871,7 @@ function research() {
     <div class="chat-thread" id="chat-thread" tabindex="0" aria-label="Verdict conversation">
       ${state.chat.length ? '' : `<div class="chat-empty">
         ${renderConversationalReply({ lead: 'Hey! What can I help you with?' })}
+        <p>Ask about any game or price, or tap a suggestion below.</p>
       </div>`}
       <div class="chat-log" id="chat-log" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">${state.chat.map(chatTurn).join('')}</div>
     </div>
@@ -987,6 +1014,7 @@ function oddsRefreshInterval(sport) {
 }
 
 function refreshOddsPage(force = false) {
+  loadModelComparison(force);
   if (state.slateRequest) return;
   const sports = slateSports();
   const now = Date.now();
@@ -1603,6 +1631,8 @@ function loadModelComparison(force = false) {
   })().finally(() => {
     comparison.loading = null;
     if (state.page === 'models') render();
+    const card = state.page === 'odds' && $app.querySelector('.todays-picks');
+    if (card) card.outerHTML = todaysPicks();
   });
 }
 
@@ -1629,7 +1659,6 @@ function loadNbaModel(force = false) {
 function refreshModelPage(force = false) {
   loadModelComparison(force);
   loadNbaModel(force);
-  if (selectedModel === 'props') return;
   const sports = selectedModel === 'all'
     ? MODEL_SPORTS.filter(id => id !== 'mma' && id !== 'tennis')
     : [selectedModel];
@@ -1648,46 +1677,8 @@ function refreshModelPage(force = false) {
   })();
   render();
   void pending.then(() => {
-    if (state.page === 'models' && selectedModel !== 'props') syncLedger('model');
+    if (state.page === 'models') syncLedger('model');
   });
-}
-
-function modelUnits(profit, loss) {
-  const net = profit - loss;
-  return `<div><dt>Profit</dt><dd class="model-won">+${profit.toFixed(2)}u</dd></div>
-    <div><dt>Loss</dt><dd class="model-lost">${loss ? '−' : ''}${loss.toFixed(2)}u</dd></div>
-    <div><dt>Net P&amp;L</dt><dd class="${net > 0 ? 'model-won' : net < 0 ? 'model-lost' : ''}">${net > 0 ? '+' : ''}${net.toFixed(2)}u</dd></div>`;
-}
-
-function propsModelPage() {
-  const { data, error, pending } = propStudy;
-  const tests = data?.backtest ?? [];
-  const picks = data?.picks ?? savedPropPicks();
-  const { profit, loss } = summarizeUnits(picks);
-  const form = `<form id="prop-model-form" class="model-prop-form">
-    <label>ESPN player URL or ID<input name="player" required value="${e(propInput.player)}" placeholder="3975"></label>
-    <label>Stat<select name="stat">${Object.entries(PROP_STATS).map(([key, name]) =>
-      `<option value="${key}"${propInput.stat === key ? ' selected' : ''}>${e(name)}</option>`).join('')}</select></label>
-    <label>Line<input name="line" type="number" min="0.5" max="199.5" step="1" required value="${e(propInput.line)}"></label>
-    <label>American odds (optional)<input name="odds" inputmode="numeric" value="${e(propInput.odds)}" placeholder="-110"></label>
-    <div class="model-prop-actions"><button class="button primary" type="submit"${pending ? ' disabled' : ''}>Evaluate</button></div>
-  </form>`;
-  const summary = data ? `<p><a href="https://www.espn.com/nba/player/gamelog/_/id/${data.id}" target="_blank" rel="noopener noreferrer">ESPN player game log</a>
-    · ${e(PROP_STATS[data.stat])} ${data.line} · Over ${asPercent(data.estimate.over, 1)} · Under ${asPercent(1 - data.estimate.over, 1)}
-    · ${data.estimate.average.toFixed(1)} average across ${data.estimate.sample} games</p>` : '';
-  return `<section class="panel model-panel"><h2>NBA player props</h2>
-    <p>Shadow mode. The player-case model reads the game log, then anchors to the two-way price when both sides are posted. Nothing here is a live pick, and NBA points are never published.</p>
-    ${form}<p role="status">${e(pending ? 'Loading ESPN game logs…' : error || data?.tracking || '')}</p>${summary}</section>
-    ${renderModelCalendar(modelCalendar, picks.map(pick => ({ ...pick, label: `Player ${pick.player} · ${PROP_STATS[pick.stat]} ${pick.side} ${pick.line}` })), 'NBA player props')}
-    <div class="model-grid model-prop-results">
-    <section class="panel model-panel"><h2>Backtest</h2><p>Tests the entered line using earlier games only. Historical prices are unavailable.</p>
-    <dl><div><dt>Games</dt><dd>${tests.length}</dd></div><div><dt>Accuracy</dt><dd>${tests.length ? asPercent(tests.filter(row => row.result === 'Won').length / tests.length, 1) : '—'}</dd></div></dl>
-    ${tests.length ? `<div class="model-table" tabindex="0" aria-label="Prop backtest"><table><thead><tr><th>Game</th><th>Pick</th><th>Actual</th><th>Result</th></tr></thead>
-    <tbody>${tests.toReversed().map(row => `<tr><td>${e(row.opponent)}<small>${dateLabel.format(row.starts)}</small></td><td>${row.side} ${data.line}</td><td>${row.value}</td><td>${row.result}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
-    <section class="panel model-panel"><h2>Forward test</h2><p>Graded from ESPN appearances when you check the player again. Unit P&amp;L uses one unit per pick with a recorded price.</p>
-    <dl>${modelUnits(profit, loss)}</dl>
-    ${picks.length ? `<div class="model-table" tabindex="0" aria-label="Tracked props"><table><thead><tr><th>Selection</th><th>Odds</th><th>Result</th></tr></thead>
-    <tbody>${picks.map(row => `<tr><td><a href="https://www.espn.com/nba/player/gamelog/_/id/${row.player}" target="_blank" rel="noopener noreferrer">Player ${row.player}</a><small>${e(PROP_STATS[row.stat])} · ${e(row.side)} ${row.line}</small></td><td>${e(formatOdds(row.odds))}</td><td>${e(row.result ?? 'Pending')}${Number.isFinite(row.actual) ? ` · ${row.actual}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</section></div>`;
 }
 
 function ensureLedgerMonth(scope) {
@@ -1722,13 +1713,13 @@ function playVisible(play) {
 }
 
 function activeLearning() {
-  if (selectedModel === 'all' || selectedModel === 'props') return teamModels.all;
+  if (selectedModel === 'all') return teamModels.all;
   return teamModels[selectedModel];
 }
 
 function syncedModelPlays() {
   if (ledgerView.model.track === 'nba') return nbaModelPlays();
-  const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
+  const sport = selectedModel === 'all' ? '' : selectedModel;
   const ledger = comparison.runs
     .filter(run => run.mode === 'forward' && (!sport || run.sport === sport))
     .flatMap(run => (run.picks || []).filter(pick => pick.model === 'Current Verdict'));
@@ -1777,7 +1768,7 @@ function modelLedgerHtml() {
   const snap = activeLearning().snapshot();
   const month = ensureLedgerMonth('model');
   const today = pacificDayKey(Date.now());
-  const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
+  const sport = selectedModel === 'all' ? '' : selectedModel;
   const merged = syncedModelPlays();
   const visible = merged.filter(playVisible);
   const groups = new Map();
@@ -1860,11 +1851,11 @@ function handleLedgerClick(button) {
 }
 
 function modelPage() {
-  const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Prop testing']]
+  // The pick workflow only bets NBA and NFL, so those are the only sports worth filtering by.
+  const tabs = `<div class="chips model-tabs" aria-label="Sport">${[['all', 'All sports'], ['nba', 'NBA'], ['nfl', 'NFL']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
-  const heading = pageTitle('Model Learning', 'See what Verdict picked, why it passed, and how its picks did.') + tabs;
+  const heading = pageTitle('Model Learning', 'See what Verdict picked, why it passed, and how its picks did.');
   const nba = renderNbaModel(nbaModel.data, { notice: nbaModel.notice, loading: Boolean(nbaModel.loading) });
-  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}</div>`;
   const sportSnaps = selectedModel === 'all'
     ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
     : [teamModels[selectedModel].snapshot()];
@@ -1881,6 +1872,7 @@ function modelPage() {
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${nba}
     <div class="chips model-tabs" role="group" aria-label="Which calendar to show">${trackChips}</div>
+    ${track === 'nba' ? '' : tabs}
     ${modelLedgerHtml()}
     ${renderLearningPanels(model.learning)}
   </div>`;
@@ -2118,21 +2110,11 @@ document.addEventListener('click', (event) => {
   const { page, sport, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
-  if (state.page === 'models' && (model === 'props' || model === 'all' || MODEL_SPORTS.includes(model))) {
+  if (state.page === 'models' && (model === 'all' || MODEL_SPORTS.includes(model))) {
     selectedModel = model;
     render();
     refreshModelPage();
     $app.querySelector(`[data-model="${model}"]`)?.focus({ preventScroll: true });
-  }
-  if (state.page === 'models') {
-    const calendarControl = [['view', button.dataset.calendarView], ['move', button.dataset.calendarMove],
-      ['select', button.dataset.calendarSelect]].find(([, value]) => value !== undefined);
-    if (calendarControl) {
-      const [command, value] = calendarControl;
-      setModelCalendar(modelCalendar, command, value);
-      render();
-      $app.querySelector(`[data-calendar-${command}="${CSS.escape(value)}"]`)?.focus({ preventScroll: true });
-    }
   }
   if (allSports.includes(sport) || sport === 'all') {
     state.oddsSport = sport;
@@ -2170,7 +2152,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'refresh-model' && state.page === 'models') refreshModelPage(true);
   if (action === 'learn-rollback' && state.page === 'models') {
-    const model = teamModels[selectedModel === 'props' || selectedModel === 'all' ? 'nba' : selectedModel];
+    const model = teamModels[selectedModel === 'all' ? 'nba' : selectedModel];
     model.rollback();
     render();
   }
@@ -2182,22 +2164,6 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('toggle', onMatchupToggle, true);
 document.addEventListener('submit', (event) => {
-  if (event.target.id === 'prop-model-form') {
-    event.preventDefault();
-    if (propStudy.pending) return;
-    const data = new FormData(event.target);
-    propInput = Object.fromEntries(['player', 'stat', 'line', 'odds'].map(key => [key, String(data.get(key) ?? '').trim()]));
-    propStudy = { ...propStudy, pending: true, error: '' };
-    render();
-    const odds = propInput.odds ? Number(propInput.odds.replace('−', '-')) : null;
-    void evaluatePlayerProp({ ...propInput, line: Number(propInput.line), odds,
-      track: event.submitter?.name === 'track' }).then(result => {
-      propStudy = { pending: false, data: result, error: '' };
-    }).catch(error => {
-      propStudy = { ...propStudy, pending: false, error: error.message };
-    }).finally(() => { if (state.page === 'models' && selectedModel === 'props') render(); });
-    return;
-  }
   if (event.target.id === 'research-form') {
     event.preventDefault();
     const input = event.target.elements.namedItem('question');
@@ -2237,6 +2203,13 @@ document.addEventListener('change', async (event) => {
   if (event.target.id === 'odds-sort') {
     state.oddsSort = event.target.value === 'edge' ? 'edge' : 'start';
     refreshOddsMatches();
+    return;
+  }
+  if (event.target.id === 'odds-show-all') {
+    state.oddsShowAll = event.target.checked;
+    render();
+    refreshOddsPage();
+    $app.querySelector('#odds-show-all')?.focus({ preventScroll: true });
     return;
   }
   if (event.target.id === 'odds-time-window') {
