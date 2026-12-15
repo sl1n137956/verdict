@@ -22623,12 +22623,65 @@
           "fair": 0.4935895859535201
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-15",
+      "mode": "forward",
+      "time": "2026-12-15T13:20:26.644Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 232.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-16T04:00:00.000Z",
+          "gameId": "nba:denvernuggets-portlandtrailblazers:2026-12-16",
+          "recordedAt": "2026-12-15T13:20:26.644Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fb6c997cb5cf835bf8cd939e14469a8419e149f1",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4999,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49985047735869864
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 232.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Portland Trail Blazers",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-16T04:00:00.000Z",
+          "gameId": "nba:denvernuggets-portlandtrailblazers:2026-12-16",
+          "recordedAt": "2026-12-15T13:20:26.644Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "fb6c997cb5cf835bf8cd939e14469a8419e149f1",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5001,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5001495226413013
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-15T13:10:45.577Z",
-  "lastGradingAt": "2026-12-15T13:10:45.841Z",
+  "lastCaptureAt": "2026-12-15T13:20:37.305Z",
+  "lastGradingAt": "2026-12-15T13:20:37.468Z",
   "lastGradingRun": {
-    "at": "2026-12-15T13:10:45.841Z",
+    "at": "2026-12-15T13:20:37.468Z",
     "successful": true,
     "settled": 0
   }
