@@ -349,10 +349,10 @@ export function originalLine(play) {
   const team = play?.side === 'home' ? play.home : play?.side === 'away' ? play.away : play?.selection;
   const market = play?.mk === 'spread' || play?.mk === 'sp' ? 'Spread' : play?.mk === 'total' ? 'Total' : 'ML';
   const point = play?.point;
-  const odds = formatOdds(play?.odds);
-  if (market === 'Total' && Number.isFinite(point)) return `${play.side === 'under' ? 'Under' : 'Over'} ${point} · ${odds}`;
-  if (market === 'Spread' && Number.isFinite(point)) return `${nickname(team)} ${point > 0 ? '+' : ''}${point} · ${odds}`;
-  return `${nickname(team)} ${market} ${odds}`;
+  const odds = play?.odds == null ? '' : formatOdds(play.odds);  // the NBA model's calls carry no price
+  if (market === 'Total' && Number.isFinite(point)) return `${play.side === 'under' ? 'Under' : 'Over'} ${point}${odds && ` · ${odds}`}`;
+  if (market === 'Spread' && Number.isFinite(point)) return `${nickname(team)} ${point > 0 ? '+' : ''}${point}${odds && ` · ${odds}`}`;
+  return `${nickname(team)} ${market}${odds && ` ${odds}`}`;
 }
 
 export function playUnits(play) {

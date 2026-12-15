@@ -1,7 +1,7 @@
 import { matchesTeamSearch, updateQuoteMoves, pricesMoved } from './odds-board-tools.js';
 import { loadOddsPreferences, saveOddsPreferences } from './odds-preferences.js';
 import { slateDecisions } from './model-board-plays.js';
-import { readComparison, comparisonRows, comparisonCsv, renderComparison, renderStarPerformance } from './model-comparison.js';
+import { readComparison } from './model-comparison.js';
 import { acceptNbaModel, renderNbaModel } from './nba-model.js';
 import { comparePrice, matchupFollowUp, previousMatchup } from './price-check.js';
 import { compareBooksAnswer, parseChipQuestion, sideThreshold } from './follow-ups.js';
@@ -92,7 +92,7 @@ let modelWork = 0;
 let lastInteraction = 0;
 const modelCalendar = createModelCalendar();
 const ledgerView = {
-  model: { month: '', filter: 'all', track: 'all', layout: 'month' },
+  model: { month: '', track: 'all', layout: 'month' },
   open: null,
 };
 let propStudy = { pending: false, data: null, error: '' };
@@ -122,8 +122,6 @@ function setActivePage(page) {
     if (page === 'scores') scoresView.live = true;
     if (page === 'models') {
       selectedModel = 'all';
-      ledgerView.model.filter = 'all';
-      comparison.mode = 'forward';
     }
   }
   state.page = page;
@@ -1574,7 +1572,7 @@ function refreshModelSlates(force = false) {
   }
 }
 
-const comparison = { runs: [], mode: 'forward', show: 'bets', loading: null, notice: '' };
+const comparison = { runs: [], loading: null, notice: '' };
 const nbaModel = { data: null, notice: '', loading: null, checkedAt: 0 };
 
 function comparisonStatus(message) {
@@ -1593,7 +1591,7 @@ function loadModelComparison(force = false) {
       comparison.runs = readComparison(await response.json());
       comparison.notice = comparisonStatus('Synced from the private GitHub ledger.');
     } catch {
-      if (!comparison.runs.length && !comparison.imported) {
+      if (!comparison.runs.length) {
         try {
           const seed = await fetch('./model-comparison-seed.json');
           if (!seed.ok) throw new Error();
@@ -1706,18 +1704,21 @@ function syncLedger(scope) {
   else if (open.day) openModelDay(open.day);
 }
 
-function playInTrack(play) {
-  const track = ledgerView.model.track;
-  return track === 'all'
-    || (track === 'main' && play.verdict === 'good' && play.ms !== 'model' && play.ms !== 'coord')
-    || (track === 'model' && play.ms === 'model')
-    || (track === 'coord' && play.ms === 'coord');
+// NBA model calls as calendar rows: one pick per game, the side it favors, graded on the winner. No price.
+function nbaModelPlays() {
+  return (nbaModel.data?.history || []).map(h => {
+    const home = h.homeWin >= 0.5;
+    return {
+      gameId: h.id, sport: 'nba', mk: 'ml', side: home ? 'home' : 'away', home: h.home, away: h.away,
+      startsAt: h.startsAt, decision: 'Bet', verdict: 'good', model: 'NBA model', odds: null,
+      probability: home ? h.homeWin : 1 - h.homeWin, result: h.result || '',
+      reason: `${home ? h.home : h.away} by ${Math.abs(h.margin).toFixed(1)}${h.backtest ? ' · backtest call: model trained on earlier seasons only' : ''}`,
+    };
+  });
 }
 
 function playVisible(play) {
-  const filter = ledgerView.model.filter;
-  const verdictOk = filter === 'all' || (filter === 'pass' ? play.verdict === 'avoid' || play.verdict === 'none' || play.verdict === 'pass' : play.verdict === filter || (filter === 'good' && play.verdict === 'qualified'));
-  return verdictOk && playInTrack(play);
+  return play.verdict === 'good' || play.verdict === 'qualified';
 }
 
 function activeLearning() {
@@ -1726,6 +1727,7 @@ function activeLearning() {
 }
 
 function syncedModelPlays() {
+  if (ledgerView.model.track === 'nba') return nbaModelPlays();
   const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
   const ledger = comparison.runs
     .filter(run => run.mode === 'forward' && (!sport || run.sport === sport))
@@ -1734,9 +1736,9 @@ function syncedModelPlays() {
 }
 
 function modelDayPlays(day) {
-  const plays = syncedModelPlays().filter(play => ledgerDayKey(play) === day && playInTrack(play));
+  const plays = syncedModelPlays().filter(play => ledgerDayKey(play) === day);
   const visible = plays.filter(playVisible);
-  return visible.length || ledgerView.model.filter !== 'good' ? visible : plays;
+  return visible.length ? visible : plays;  // a day with no picks shows what was passed on, and why
 }
 
 function modelPlayCard(row) {
@@ -1750,7 +1752,7 @@ function modelPlayCard(row) {
     <dl>
       <div><dt>Model chance</dt><dd>${row.probability == null ? '—' : e(asPercent(row.probability, 1))}</dd></div>
       ${isPick ? `<div><dt>Result</dt><dd class="${resultClass}">${e(row.result)}</dd></div>
-      <div><dt>Profit / loss</dt><dd class="${resultClass}">${e(row.unitsText)}</dd></div>` : ''}
+      ${row.units == null ? '' : `<div><dt>Profit / loss</dt><dd class="${resultClass}">${e(row.unitsText)}</dd></div>`}` : ''}
     </dl>
   </article>`;
 }
@@ -1771,32 +1773,10 @@ function openMissedDay(day) {
     <p>There are no saved evaluations for this day in the synced ledger or this browser.</p>`);
 }
 
-function modelMarketResults(plays) {
-  const qualified = plays.filter(play => decisionOf(play) === 'Bet');
-  const rows = [
-    ['Moneyline', ['ml', 'moneyline']],
-    ['Spread', ['sp', 'spread']],
-    ['Total', ['total']],
-  ].map(([label, keys]) => {
-    const summary = summarizeModelPlays(qualified.filter(play => keys.includes(play.mk ?? 'ml')));
-    if (!summary.count) return '';
-    const settled = summary.wins + summary.losses + summary.pushes;
-    const {units, tone} = summaryLabel(summary);
-    return `<tr><th scope="row">${label}</th><td>${settled}</td><td>${summary.pending}</td>
-      <td class="${tone}">${summary.staked ? e(units) : '—'}</td>
-      <td class="${tone}">${Number.isFinite(summary.roi) ? asPercent(summary.roi, 1) : '—'}</td></tr>`;
-  }).join('');
-  return `<section class="panel model-panel"><h2>Results by market</h2>
-    <p>Qualifying bets for this month and track. ROI uses settled picks with recorded odds.</p>
-    ${rows ? `<div class="model-table"><table><thead><tr><th>Market</th><th>Settled</th><th>Open</th><th>Units</th><th>ROI</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>` : '<p>No qualifying bets recorded for these markets.</p>'}</section>`;
-}
-
 function modelLedgerHtml() {
   const snap = activeLearning().snapshot();
   const month = ensureLedgerMonth('model');
   const today = pacificDayKey(Date.now());
-  const filter = ledgerView.model.filter;
   const sport = selectedModel === 'all' || selectedModel === 'props' ? '' : selectedModel;
   const merged = syncedModelPlays();
   const visible = merged.filter(playVisible);
@@ -1807,7 +1787,8 @@ function modelLedgerHtml() {
     groups.get(day).push(play);
   }
   const evaluationDays = new Set(merged.map(play => ledgerDayKey(play)).filter(Boolean));
-  for (const run of comparison.runs) {
+  const nba = ledgerView.model.track === 'nba';
+  for (const run of nba ? [] : comparison.runs) {
     if (sport && run.sport !== sport) continue;
     if (run.quoted > 0) {
       const day = pacificDayKey(Date.parse(run.time));
@@ -1815,46 +1796,34 @@ function modelLedgerHtml() {
     }
   }
   const days = {};
-  const simulatedPlays = [];
-  const monthReview = merged.filter(play => ledgerDayKey(play)?.startsWith(month) && playInTrack(play));
+  const monthReview = merged.filter(play => ledgerDayKey(play)?.startsWith(month));
   const marketPlays = monthReview.filter(play => decisionOf(play) === 'Bet');
   for (const [day, plays] of groups) {
     if (!day.startsWith(month)) continue;
-    const summary = summarizeModelPlays(plays.filter(play => decisionOf(play) === 'Bet'));
-    const simulated = filter === 'all' && !summary.count;
-    const reviewedResults = simulated ? plays.filter(play => play.result) : [];
-    simulatedPlays.push(...reviewedResults);
-    const reviewSummary = simulated ? summarizeModelPlays(reviewedResults) : null;
-    days[day] = { summary, reviewSummary, reviewed: plays.length };
+    days[day] = { summary: summarizeModelPlays(plays.filter(play => decisionOf(play) === 'Bet')), reviewed: plays.length };
   }
-  for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
-  if (filter === 'good') {
-    for (const day of evaluationDays) {
-      if (day.startsWith(month) && !days[day]) {
-        days[day] = { noBets: true, reviewed: monthReview.filter(play => ledgerDayKey(play) === day).length };
-      }
+  if (!nba) for (const day of missedDays(month, snap.coverage, evaluationDays, today)) days[day] = { missed: true };
+  for (const day of evaluationDays) {
+    if (day.startsWith(month) && !days[day]) {
+      days[day] = { noBets: true, reviewed: monthReview.filter(play => ledgerDayKey(play) === day).length };
     }
   }
   return renderLedgerCalendar({
     scope: 'model',
     layout: ledgerView.model.layout,
-    title: 'Picks calendar',
-    note: [
+    title: nba ? 'NBA model calendar' : 'Picks calendar',
+    note: nba ? 'One call per game: the team the model favors, graded on who won. No bets or prices. Dates are Pacific time.' : [
       monthReview.length && !marketPlays.length
         ? 'Verdict reviewed lines this month, and none qualified as picks. Select a day to see why.'
         : 'Select a day to see what Verdict picked or passed on.',
-      'Dates are Pacific time. Pick results use one unit per pick. Simulated results show what reviewed lines would have returned and do not count toward monthly profit.',
+      'Dates are Pacific time. One unit per pick.',
     ].join(' '),
     monthKey: month,
     todayKey: today,
     openDay: ledgerView.open?.scope === 'model' ? ledgerView.open.day || ledgerView.open.missed : '',
     days,
     periodSummary: summarizeModelPlays(marketPlays),
-    simulatedSummary: filter === 'all' && simulatedPlays.length ? summarizeModelPlays(simulatedPlays) : null,
-    filters: [
-      ['all', `Live reviews · ${monthReview.length}`, filter === 'all'],
-      ['good', `Picks only · ${marketPlays.length}`, filter === 'good'],
-    ],
+    filters: [],
   });
 }
 
@@ -1879,12 +1848,6 @@ function handleLedgerClick(button) {
     if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
     return true;
   }
-  if (button.dataset.calFilter) {
-    ledgerView.model.filter = button.dataset.calFilter;
-    render();
-    if (ledgerView.open?.scope === 'model' && ledgerView.open.day) openModelDay(ledgerView.open.day);
-    return true;
-  }
   if (button.dataset.calDay) {
     openModelDay(button.dataset.calDay);
     return true;
@@ -1896,23 +1859,12 @@ function handleLedgerClick(button) {
   return false;
 }
 
-function modelDiagnostics(learning, evaluations) {
-  const open = $app.querySelector('#model-diagnostics')?.open;
-  return `<details class="panel model-panel model-method" id="model-diagnostics"${open ? ' open' : ''}>
-    <summary>Model settings and ratings</summary>
-    <div class="model-stack">
-      ${evaluations ? renderStarPerformance(evaluations) : ''}
-      ${renderLearningPanels(learning)}
-    </div>
-  </details>`;
-}
-
 function modelPage() {
   const tabs = `<div class="chips model-tabs" aria-label="Model">${[['all', 'All Sports'], ...MODEL_SPORTS.map(sport => [sport, TEAM_MODELS[sport].label]), ['props', 'Prop testing']]
     .map(([key, label]) => `<button class="chip ${selectedModel === key ? 'active' : ''}" data-model="${key}" aria-pressed="${selectedModel === key}">${label}</button>`).join('')}</div>`;
   const heading = pageTitle('Model Learning', 'See what Verdict picked, why it passed, and how its picks did.') + tabs;
   const nba = renderNbaModel(nbaModel.data, { notice: nbaModel.notice, loading: Boolean(nbaModel.loading) });
-  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}${modelDiagnostics(teamModels.all.snapshot().learning)}</div>`;
+  if (selectedModel === 'props') return `${heading}<div class="model-stack">${propsModelPage()}</div>`;
   const sportSnaps = selectedModel === 'all'
     ? MODEL_SPORTS.map(id => teamModels[id].snapshot())
     : [teamModels[selectedModel].snapshot()];
@@ -1921,32 +1873,16 @@ function modelPage() {
   const model = activeLearning().snapshot();
   const busy = modelWork > 0 || sportSnaps.some(snap => snap.pending);
   const track = ledgerView.model.track;
-  const trackChips = [['all', 'All tracks'], ['main', 'Main Game Picks'], ['model', 'Model-only'], ['coord', 'Coordinator']]
+  const trackChips = [['all', 'Betting picks'], ['nba', 'NBA model']]
     .map(([key, name]) => `<button type="button" class="chip${track === key ? ' active' : ''}" data-cal-scope="model" data-cal-track="${key}" aria-pressed="${track === key}">${name}</button>`).join('');
   return `${heading}<div class="model-stack">
     <div class="model-toolbar"><p role="status">${busy ? 'Loading model results…' : error ? e(error)
       : lastLoaded ? `ESPN results checked ${timeLabel.format(new Date(lastLoaded))} ET` : 'Waiting for the odds board'}</p>
       <button type="button" class="button compact" data-action="refresh-model"${busy ? ' disabled' : ''}>${icon('refresh')} Refresh results</button></div>
     ${nba}
+    <div class="chips model-tabs" role="group" aria-label="Which calendar to show">${trackChips}</div>
     ${modelLedgerHtml()}
-    <details class="panel model-panel model-method" id="model-results-detail"${$app.querySelector('#model-results-detail')?.open ? ' open' : ''}>
-      <summary>Results breakdown</summary>
-      <div class="model-stack">
-        <div class="chips model-tabs" aria-label="Which track to show on the calendar">${trackChips}</div>
-        ${modelMarketResults(syncedModelPlays().filter(play => ledgerDayKey(play)?.startsWith(ensureLedgerMonth('model')) && playInTrack(play)))}
-      </div>
-    </details>
-    <details class="panel model-panel model-method" id="model-comparison-detail"${$app.querySelector('#model-comparison-detail')?.open ? ' open' : ''}>
-      <summary>Model comparison and testing</summary>
-      ${renderComparison(comparison.runs, comparison.mode, comparison.show, selectedModel, comparison.notice, {
-      matched: $app.querySelector('#model-matched')?.open,
-      calibration: $app.querySelector('#model-probability-calibration')?.open,
-    })}
-    </details>
-    ${modelDiagnostics(model.learning, model.evaluations)}
-    <details class="panel model-panel model-method"><summary>How picks qualify</summary>
-      <p>A pick needs enough advantage at the posted price. A watch is worth following, and a pass falls short of the model’s requirements. Both appear under All reviews. Profit or loss is measured in units, with one unit risked per pick. Return is profit or loss divided by units risked on settled picks.</p>
-    </details>
+    ${renderLearningPanels(model.learning)}
   </div>`;
 }
 
@@ -2179,29 +2115,6 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action === 'chat-jump') { scrollChat(); return; }
   if (button.dataset.quoteRecheck) { void recheckResearchPrice(button); return; }
   if (handleLedgerClick(button)) return;
-  if (button.dataset.action === 'export-comparison') {
-    const rows = comparisonRows(comparison.runs, comparison.mode, comparison.show, selectedModel);
-    if (!rows.length) return;
-    const url = URL.createObjectURL(new Blob([comparisonCsv(rows)], {type:'text/csv;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `verdict-${comparison.mode}-${selectedModel}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return;
-  }
-  if (button.dataset.action === 'import-comparison') {
-    $app.querySelector('#model-comparison-file')?.click();
-    return;
-  }
-  if (button.dataset.comparisonMode || button.dataset.comparisonShow) {
-    const key = button.dataset.comparisonMode ? 'mode' : 'show';
-    const value = button.dataset.comparisonMode ?? button.dataset.comparisonShow;
-    comparison[key] = value;
-    render();
-    $app.querySelector(`[data-comparison-${key}="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
-    return;
-  }
   const { page, sport, game, market, ask, action } = button.dataset;
   if (page) choosePage(page, { focus: true });
   const model = button.dataset.model;
@@ -2333,23 +2246,6 @@ document.addEventListener('change', async (event) => {
       saveOddsPreferences(state);
       render();
       $app.querySelector('#odds-time-window')?.focus({ preventScroll: true });
-    }
-    return;
-  }
-  if (event.target.id === 'model-comparison-file') {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 25 * 1024 * 1024) throw new Error();
-      comparison.runs = readComparison(JSON.parse(await file.text()));
-      comparison.imported = true;
-      comparison.notice = 'Updated ledger loaded.';
-    } catch {
-      comparison.notice = 'Choose a valid Verdict ledger JSON file.';
-    }
-    if (state.page === 'models') {
-      render();
-      $app.querySelector('[data-action="import-comparison"]')?.focus({ preventScroll: true });
     }
     return;
   }
