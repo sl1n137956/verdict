@@ -4,7 +4,7 @@ import { HARD_FLOOR, DOG_MAX, pacificDayKey } from './odds.js';
 
 export const LOCK_LEAD = 30;
 export const POD_PRIOR = {
-  G: { p: 0.58, lo: -250, hi: 150 },
+  G: { p: 0.58, lo: HARD_FLOOR, hi: 150 },
   P: { kinds: ['ast', 'threes'], edge: 0.12, lo: -140, hi: 150 },
   capG: 4,
   capP: 4,
@@ -41,7 +41,9 @@ export function qualifiesGame(play, pod = POD_PRIOR) {
   if (play.verdict !== 'good' || play.started) return false;
   if (play.ms === 'model' || play.ms === 'coord') return false;
   if ((play.est ?? 0) < pod.G.p) return false;
-  if (!(play.price > pod.G.lo && play.price <= pod.G.hi)) return false;
+  // Inclusive at the floor: a −150 Pick has always qualified. Saved states may still carry the old −250.
+  const lo = Math.max(pod.G.lo ?? HARD_FLOOR, HARD_FLOOR);
+  if (!(play.price >= lo && play.price <= pod.G.hi)) return false;
   return play.ms === 'sharp' || play.strictClean;
 }
 

@@ -44,7 +44,9 @@ export function bandScore(rows, lo, hi) {
   return { n: kept.length, u, s: u / (kept.length + 30) };
 }
 
-export function learnBand(rows, current = { lo: HARD_FLOOR, hi: null }) {
+export function learnBand(rows, saved = { lo: HARD_FLOOR, hi: null }) {
+  // Saved states from before the −150 floor may still carry −250. Nothing below the floor can be bet.
+  const current = { ...saved, lo: Math.max(saved.lo ?? HARD_FLOOR, HARD_FLOOR) };
   if (rows.length < 80) return { ...current, adopted: false };
   const base = bandScore(rows, current.lo, current.hi);
   let best = { ...current, s: base.s, adopted: false };
@@ -332,7 +334,7 @@ export function defaultLearnState() {
     autoOff: {},
     moves: {},
     band: { lo: HARD_FLOOR, hi: null, at: 0 },
-    pod: structuredClone({ G: { p: 0.58, lo: -250, hi: 150 }, P: { kinds: ['ast', 'threes'], edge: 0.12, lo: -140, hi: 150 }, capG: 4, capP: 4 }),
+    pod: structuredClone({ G: { p: 0.58, lo: HARD_FLOOR, hi: 150 }, P: { kinds: ['ast', 'threes'], edge: 0.12, lo: -140, hi: 150 }, capG: 4, capP: 4 }),
     props: { thr: 0.60, sig: '', at: 0 },
     log: [],
     prev: null,

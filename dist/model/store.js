@@ -383,7 +383,7 @@ function lockRank(plays) {
     || String(a.side).localeCompare(String(b.side)));
 }
 
-/** Prefer a high-probability DraftKings price at or above −250. Never promote a longshot flyer when a shorter price exists. */
+/** Prefer a high-probability DraftKings price at or above the −150 floor. Never promote a longshot flyer when a shorter price exists. */
 function fallbackLocks(plays) {
   let pool = plays.filter(play => priceOf(play) != null);
   if (!pool.length) pool = plays;
