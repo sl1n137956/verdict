@@ -73,7 +73,7 @@ jobs:
               -f body="$(jq -r .body <<<"$alert")"$'\n\n'"@${OWNER}" >/dev/null
           done
 
-  # The Cloudflare scheduler dispatches this workflow every 10 minutes; the cron above is the fallback.
+  # The cron above runs this twice an hour. The Cloudflare scheduler dispatches it only when a cron run is missing or failed.
   # The NBA price history stays at every 30 minutes (cron and manual runs) to keep Actions minutes flat.
   # Odds history is committed to odds-history, not main.
   odds-history:

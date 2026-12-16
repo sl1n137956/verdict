@@ -35,7 +35,7 @@ node --test scripts/*.test.mjs
 
 ## Ledger and alerts
 
-The workflow `record-model-comparison.yml` runs every 10 minutes (sent by the Cloudflare `collector-scheduler`), with a GitHub cron every 30 minutes as a backup. It saves NBA and NFL picks to `data/model-comparison.json` on the **`ledger` branch**, so bot commits stay off `main`. It also saves the fair line at the close and grades results from ESPN.
+The workflow `record-model-comparison.yml` runs twice an hour on a GitHub cron (:17 and :47). The Cloudflare `collector-scheduler` checks at :00 and :30 and starts a run only when the last 25 minutes have none, so a dropped cron run is filled in without spending extra Actions minutes. It saves NBA and NFL picks to `data/model-comparison.json` on the **`ledger` branch**, so bot commits stay off `main`. It also saves the fair line at the close and grades results from ESPN.
 
 Each new pick opens a GitHub issue that mentions the repo owner. Watch the repo in the GitHub mobile app to get it as a phone alert.
 
