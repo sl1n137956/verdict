@@ -18,7 +18,7 @@ node --test scripts/*.test.mjs
 
 ## 🍏 New computer
 
-1. Clone this repo (and `ai-video` and `trading-tool` next to it if you use the hub; see `ai-video/HUB_SETUP.md`).
+1. Clone this repo (and `ai-video` next to it if you use the hub; see `ai-video/HUB_SETUP.md`).
 2. Install **Node.js 22+** and **git**. That is all the site needs; run and test it with the two commands above.
 3. Only for the old NBA research scripts: Python 3 and `pip install -r scripts/requirements-features.txt` (or `requirements-odds.txt`).
 4. No secrets are needed locally. `VERDICT_LEDGER_GITHUB_TOKEN` and the optional `VERDICT_OPENAI_API_KEY` live in Cloudflare/GitHub, not in this repo.
