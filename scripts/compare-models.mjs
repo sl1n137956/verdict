@@ -86,7 +86,11 @@ export async function finish(rows, loadResults = loadModelScoreboardResults, clo
   for (const sport of sportsToGrade) {
     let finals;
     try {
-      finals = await loadResults(sport);
+      const now = clock().getTime();
+      // Older than 60 days is a game that was never played; stop asking ESPN for it.
+      const starts = pending.filter(row => row.sport === sport).map(row => Date.parse(row.startsAt))
+        .filter(start => start > now - 60 * 86_400_000);
+      finals = await loadResults(sport, now, starts);
       if (!Array.isArray(finals)) throw new Error('unreadable scoreboard');
     } catch (error) {
       clean = false;
