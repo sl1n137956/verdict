@@ -647,7 +647,7 @@ function todaysPicks() {
       <span>${e([play.sport?.toUpperCase(), `${play.away} at ${play.home}`, Number.isFinite(time) ? `${timeLabel.format(time)} ET` : '', play.book, play.ms === 'sharp' ? 'Main pick' : 'Daily pick'].filter(Boolean).join(' · '))}</span></div>`;
   };
   const body = comparison.loading && !comparison.runs.length ? '<p>Loading picks…</p>'
-    : today.length ? today.map(row).join('') : '<p>No picks yet today. Verdict checks the odds every 10 minutes.</p>';
+    : today.length ? today.map(row).join('') : '<p>No picks yet today. Verdict checks the odds about twice an hour.</p>';
   return `<section class="todays-picks" aria-label="Today's picks"><h2>Today's picks</h2>${body}${record ? `<p>${e(record)}</p>` : ''}</section>`;
 }
 
