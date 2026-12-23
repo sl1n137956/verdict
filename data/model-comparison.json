@@ -22264,7 +22264,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.643779286602276
+          "fair": 0.643779286602276,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.974Z"
         },
         {
           "side": "home",
@@ -22286,7 +22288,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.35622071339772404
+          "fair": 0.35622071339772404,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "away",
@@ -22308,7 +22312,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5072197921368864
+          "fair": 0.5072197921368864,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "home",
@@ -22330,7 +22336,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49278020786311355
+          "fair": 0.49278020786311355,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "over",
@@ -22352,7 +22360,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.495457651903298
+          "fair": 0.495457651903298,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22374,7 +22384,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5045423480967021
+          "fair": 0.5045423480967021,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "away",
@@ -22396,7 +22408,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5215734916275362
+          "fair": 0.5215734916275362,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "home",
@@ -22418,7 +22432,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4784265083724639
+          "fair": 0.4784265083724639,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "away",
@@ -22440,7 +22456,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4977100984657659
+          "fair": 0.4977100984657659,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "home",
@@ -22462,7 +22480,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5022899015342339
+          "fair": 0.5022899015342339,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22501,7 +22521,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5044523597506678
+          "fair": 0.5044523597506678,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22523,7 +22545,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.49554764024933207
+          "fair": 0.49554764024933207,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "over",
@@ -22545,7 +22569,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.500824632103413
+          "fair": 0.500824632103413,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22567,7 +22593,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.499175367896587
+          "fair": 0.499175367896587,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22598,7 +22626,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5064104140464799
+          "fair": 0.5064104140464799,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22620,7 +22650,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4935895859535201
+          "fair": 0.4935895859535201,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22651,7 +22683,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49985047735869864
+          "fair": 0.49985047735869864,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22673,7 +22707,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5001495226413013
+          "fair": 0.5001495226413013,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22704,7 +22740,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22726,7 +22764,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22757,7 +22797,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49541956760718214
+          "fair": 0.49541956760718214,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22779,7 +22821,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.504580432392818
+          "fair": 0.504580432392818,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22810,7 +22854,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49745162973591805
+          "fair": 0.49745162973591805,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "home",
@@ -22832,7 +22878,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.502548370264082
+          "fair": 0.502548370264082,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "over",
@@ -22854,7 +22902,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.504912805112018
+          "fair": 0.504912805112018,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         },
         {
           "side": "under",
@@ -22876,7 +22926,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.495087194887982
+          "fair": 0.495087194887982,
+          "result": "Lost",
+          "settledAt": "2026-12-23T06:59:55.975Z"
         }
       ]
     },
@@ -22907,7 +22959,9 @@
           "stars": 3,
           "ms": "lean",
           "book": "Novig after fees",
-          "fair": 0.4917152788822135
+          "fair": 0.4917152788822135,
+          "result": "Won",
+          "settledAt": "2026-12-23T06:59:55.976Z"
         }
       ]
     },
@@ -23191,13 +23245,154 @@
       "sport": "nfl",
       "quoted": 0,
       "picks": []
+    },
+    {
+      "key": "forward|nba|2026-12-23",
+      "mode": "forward",
+      "time": "2026-12-23T06:59:40.774Z",
+      "sport": "nba",
+      "quoted": 15,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": 104,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Watch",
+          "reason": "Not a Bet: you'd overpay",
+          "probability": 0.474,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4739750849782259
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": -117,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Watch",
+          "reason": "Not a Bet: you'd overpay",
+          "probability": 0.526,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5260249150217741
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 1.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4992,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.499245785372238
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -1.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5008,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5007542146277619
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 219.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4992,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.4992340001109494
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 219.5,
+          "odds": -105,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Detroit Pistons",
+          "startsAt": "2026-12-24T00:00:00.000Z",
+          "gameId": "nba:atlantahawks-detroitpistons:2026-12-24",
+          "recordedAt": "2026-12-23T06:59:40.774Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "b0880e9d49d4263a4a0eecb5a822a1d2d256a035",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5008,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5007659998890506
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-23T06:10:13.286Z",
-  "lastGradingAt": "2026-12-23T06:10:13.478Z",
+  "lastCaptureAt": "2026-12-23T06:59:55.711Z",
+  "lastGradingAt": "2026-12-23T06:59:55.976Z",
   "lastGradingRun": {
-    "at": "2026-12-23T06:10:13.478Z",
+    "at": "2026-12-23T06:59:55.976Z",
     "successful": true,
-    "settled": 0
+    "settled": 1
   }
 }
