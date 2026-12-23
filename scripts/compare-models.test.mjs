@@ -143,3 +143,31 @@ test('a new pick becomes a short alert with the price, book and edge', () => {
     home: 'Jacksonville Jaguars', away: 'Pittsburgh Steelers', startsAt: '2026-12-15T01:15:00.000Z' });
   assert.equal(under.title, 'Pick: Pittsburgh Steelers @ Jacksonville Jaguars Under 37.5 +102 at Novig after fees');
 });
+
+test('games older than the 8-day window are still graded after an outage, but not after 60 days', async () => {
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  const team = (homeAway, name, abbreviation, score, winner) => ({
+    homeAway, score: String(score), winner, team: { id: String(score), displayName: name, shortDisplayName: name.split(' ').at(-1), abbreviation },
+  });
+  globalThis.fetch = async url => {
+    const day = new URL(url).searchParams.get('dates');
+    asked.push(day);
+    const status = { type: { state: 'post', completed: true, name: 'STATUS_FINAL' } };
+    return new Response(JSON.stringify({ events: day !== '20261215' ? [] : [{
+      id: '1', date: '2026-12-16T01:00:00Z', status,
+      competitions: [{ id: '1', date: '2026-12-16T01:00:00Z', status, competitors: [
+        team('home', 'Cleveland Cavaliers', 'CLE', 113, false), team('away', 'San Antonio Spurs', 'SA', 117, true)] }],
+    }] }));
+  };
+  try {
+    const pick = { sport: 'nba', mk: 'total', side: 'over', point: 224.5, home: 'Cleveland Cavaliers', away: 'San Antonio Spurs' };
+    const picks = [{ ...pick, startsAt: '2026-12-16T01:00:00.000Z' }, { ...pick, startsAt: '2026-10-01T01:00:00.000Z' }];
+    await finish(picks, undefined, () => new Date('2026-12-30T12:00:00.000Z'));
+    assert.deepEqual(picks.map(row => row.result), ['Won', undefined]);
+    assert.equal(asked.length, 9);
+    assert.ok(!asked.includes('20260930'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

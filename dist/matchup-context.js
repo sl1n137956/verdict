@@ -357,10 +357,13 @@ export async function loadScoresDay(sport, day, end = day) {
   return { games, unavailableDays };
 }
 
-export async function loadModelScoreboardResults(sport, now = Date.now()) {
+// The last 8 days, plus the day of each older start time in `starts`, so ungraded games are still found after an outage.
+export async function loadModelScoreboardResults(sport, now = Date.now(), starts = []) {
   const config = SUPPORTED_CONTEXT[sport];
-  const days = Array.from(new Set(Array.from({ length: 8 }, (_, index) =>
-    easternContextDay(now - index * 86_400_000))));
+  const days = Array.from(new Set([
+    ...Array.from({ length: 8 }, (_, index) => now - index * 86_400_000),
+    ...starts.filter(start => start < now),
+  ].map(easternContextDay)));
   const batches = await Promise.allSettled(days.map((day, index) =>
     contextBoard(sport, config, day, index < 2 ? 60_000 : 900_000)));
   if (batches.every(batch => batch.status === 'rejected')) throw new Error('ESPN results unavailable.');
