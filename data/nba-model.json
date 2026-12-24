@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-24T07:51:52+00:00",
+ "generatedAt": "2026-12-24T20:51:05+00:00",
  "trainedGames": 27590,
  "backtest": {
   "tested_games": 20938,
@@ -79,11 +79,11 @@
     ]
    },
    "line": {
-    "spread": 4.5,
-    "book": "DraftKings",
-    "details": "SA -4.5"
+    "spread": 5.5,
+    "book": "Draft Kings",
+    "details": "SA -5.5"
    },
-   "vsLine": 3.5
+   "vsLine": 4.5
   },
   {
    "id": "401909098",
@@ -106,7 +106,7 @@
    },
    "line": {
     "spread": -6.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "BOS -6.5"
    },
    "vsLine": 1.0
@@ -116,11 +116,11 @@
    "startsAt": "2026-12-25T22:00Z",
    "home": "LAL",
    "away": "PHI",
-   "homeWin": 0.814,
-   "margin": 11.2,
+   "homeWin": 0.752,
+   "margin": 8.5,
    "why": {
-    "Injuries": 5.5,
     "Team rating": 3.4,
+    "Injuries": 2.9,
     "Home court": 2.6,
     "Player quality": -0.9,
     "Recent form": 0.8,
@@ -130,10 +130,6 @@
     "home": [],
     "away": [
      {
-      "name": "L. James",
-      "min": 29
-     },
-     {
       "name": "J. Embiid",
       "min": 23
      }
@@ -141,33 +137,28 @@
    },
    "line": {
     "spread": -3.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "LAL -3.5"
    },
-   "vsLine": 7.7
+   "vsLine": 5.0
   },
   {
    "id": "401909100",
    "startsAt": "2026-12-26T01:00Z",
    "home": "MIN",
    "away": "OKC",
-   "homeWin": 0.623,
-   "margin": 3.9,
+   "homeWin": 0.635,
+   "margin": 4.3,
    "why": {
     "Home court": 2.6,
-    "Injuries": 2.0,
+    "Injuries": 2.4,
     "Team rating": -0.3,
     "Player quality": -0.3,
     "Rest": 0.1,
     "Recent form": -0.0
    },
    "out": {
-    "home": [
-     {
-      "name": "T. Shannon Jr.",
-      "min": 17
-     }
-    ],
+    "home": [],
     "away": [
      {
       "name": "A. Mitchell",
@@ -180,11 +171,11 @@
     ]
    },
    "line": {
-    "spread": -4.5,
-    "book": "DraftKings",
-    "details": "MIN -4.5"
+    "spread": -5.5,
+    "book": "Draft Kings",
+    "details": "MIN -5.5"
    },
-   "vsLine": -0.6
+   "vsLine": -1.2
   },
   {
    "id": "401909101",
@@ -217,7 +208,7 @@
    },
    "line": {
     "spread": 2.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "DEN -2.5"
    },
    "vsLine": -1.8
@@ -5459,16 +5450,16 @@
    "startsAt": "2026-12-25T22:00Z",
    "home": "LAL",
    "away": "PHI",
-   "homeWin": 0.814,
-   "margin": 11.2
+   "homeWin": 0.752,
+   "margin": 8.5
   },
   {
    "id": "401909100",
    "startsAt": "2026-12-26T01:00Z",
    "home": "MIN",
    "away": "OKC",
-   "homeWin": 0.623,
-   "margin": 3.9
+   "homeWin": 0.635,
+   "margin": 4.3
   },
   {
    "id": "401909101",
