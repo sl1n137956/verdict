@@ -22992,7 +22992,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4238894441189648
+          "fair": 0.4238894441189648,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "home",
@@ -23014,7 +23016,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5761105558810353
+          "fair": 0.5761105558810353,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "away",
@@ -23036,7 +23040,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.511676733995141
+          "fair": 0.511676733995141,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "home",
@@ -23058,7 +23064,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48832326600485904
+          "fair": 0.48832326600485904,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "over",
@@ -23080,7 +23088,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4954843079701965
+          "fair": 0.4954843079701965,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "under",
@@ -23102,7 +23112,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5045156920298035
+          "fair": 0.5045156920298035,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "away",
@@ -23124,7 +23136,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7249074112117195
+          "fair": 0.7249074112117195,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.287Z"
         },
         {
           "side": "home",
@@ -23146,7 +23160,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.27509258878828075
+          "fair": 0.27509258878828075,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "away",
@@ -23168,7 +23184,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5027011911184479
+          "fair": 0.5027011911184479,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "home",
@@ -23190,7 +23208,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4972988088815521
+          "fair": 0.4972988088815521,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "over",
@@ -23212,7 +23232,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49620905107153357
+          "fair": 0.49620905107153357,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "under",
@@ -23234,7 +23256,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5037909489284664
+          "fair": 0.5037909489284664,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         }
       ]
     },
@@ -23273,7 +23297,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4739750849782259
+          "fair": 0.4739750849782259,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "home",
@@ -23295,7 +23321,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5260249150217741
+          "fair": 0.5260249150217741,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.288Z"
         },
         {
           "side": "away",
@@ -23317,7 +23345,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.499245785372238
+          "fair": 0.499245785372238,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "home",
@@ -23339,7 +23369,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5007542146277619
+          "fair": 0.5007542146277619,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "over",
@@ -23361,7 +23393,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.4992340001109494
+          "fair": 0.4992340001109494,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "under",
@@ -23383,7 +23417,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5007659998890506
+          "fair": 0.5007659998890506,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         }
       ]
     },
@@ -23414,7 +23450,9 @@
           "stars": 3,
           "ms": "",
           "book": "Polymarket after fees",
-          "fair": 0.5036398708928963
+          "fair": 0.5036398708928963,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "under",
@@ -23436,7 +23474,9 @@
           "stars": 3,
           "ms": "",
           "book": "Polymarket after fees",
-          "fair": 0.4963601291071036
+          "fair": 0.4963601291071036,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "over",
@@ -23458,7 +23498,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         },
         {
           "side": "under",
@@ -23480,7 +23522,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.289Z"
         }
       ]
     },
@@ -23511,7 +23555,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "home",
@@ -23533,7 +23579,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "under",
@@ -23555,7 +23603,9 @@
           "stars": 3,
           "ms": "lean",
           "book": "Novig after fees",
-          "fair": 0.4967192060850544
+          "fair": 0.4967192060850544,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "away",
@@ -23577,7 +23627,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "home",
@@ -23599,7 +23651,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5
+          "fair": 0.5,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "over",
@@ -23621,7 +23675,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.501506536958425
+          "fair": 0.501506536958425,
+          "result": "Won",
+          "settledAt": "2026-12-24T06:46:40.290Z"
         },
         {
           "side": "under",
@@ -23643,16 +23699,167 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4984934630415751
+          "fair": 0.4984934630415751,
+          "result": "Lost",
+          "settledAt": "2026-12-24T06:46:40.290Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-24",
+      "mode": "forward",
+      "time": "2026-12-24T06:46:35.486Z",
+      "sport": "nba",
+      "quoted": 0,
+      "picks": []
+    },
+    {
+      "key": "forward|nfl|2026-12-24",
+      "mode": "forward",
+      "time": "2026-12-24T06:46:35.556Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -318,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": 0.743432821768195,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.7434,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.7434328217681951
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 291,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": 0.2565671782318049,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Longshot without enough edge",
+          "probability": 0.2566,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.2565671782318049
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -7,
+          "odds": -105,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4875,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4874783717329934
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 7,
+          "odds": -115,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5125,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5125216282670066
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 35.5,
+          "odds": -102,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5022,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.502225882562436
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 35.5,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Philadelphia Eagles",
+          "away": "Houston Texans",
+          "startsAt": "2026-12-25T01:15:00.000Z",
+          "gameId": "nfl:houstontexans-philadelphiaeagles:2026-12-25",
+          "recordedAt": "2026-12-24T06:46:35.556Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4978,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49777411743756406
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-24T00:24:01.628Z",
-  "lastGradingAt": "2026-12-24T00:24:01.807Z",
+  "lastCaptureAt": "2026-12-24T06:46:40.064Z",
+  "lastGradingAt": "2026-12-24T06:46:40.381Z",
   "lastGradingRun": {
-    "at": "2026-12-24T00:24:01.807Z",
+    "at": "2026-12-24T06:46:40.381Z",
     "successful": true,
-    "settled": 0
+    "settled": 1
   }
 }
