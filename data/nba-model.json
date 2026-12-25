@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-24T20:51:05+00:00",
+ "generatedAt": "2026-12-25T03:02:34+00:00",
  "trainedGames": 27590,
  "backtest": {
   "tested_games": 20938,
@@ -80,7 +80,7 @@
    },
    "line": {
     "spread": 5.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "SA -5.5"
    },
    "vsLine": 4.5
@@ -106,7 +106,7 @@
    },
    "line": {
     "spread": -6.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "BOS -6.5"
    },
    "vsLine": 1.0
@@ -116,18 +116,23 @@
    "startsAt": "2026-12-25T22:00Z",
    "home": "LAL",
    "away": "PHI",
-   "homeWin": 0.752,
-   "margin": 8.5,
+   "homeWin": 0.629,
+   "margin": 4.1,
    "why": {
     "Team rating": 3.4,
-    "Injuries": 2.9,
     "Home court": 2.6,
+    "Injuries": -1.5,
     "Player quality": -0.9,
     "Recent form": 0.8,
     "Rest": -0.2
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "L. Doncic",
+      "min": 29
+     }
+    ],
     "away": [
      {
       "name": "J. Embiid",
@@ -136,64 +141,73 @@
     ]
    },
    "line": {
-    "spread": -3.5,
-    "book": "Draft Kings",
-    "details": "LAL -3.5"
+    "spread": 1.5,
+    "book": "DraftKings",
+    "details": "PHI -1.5"
    },
-   "vsLine": 5.0
+   "vsLine": 5.6
   },
   {
    "id": "401909100",
    "startsAt": "2026-12-26T01:00Z",
    "home": "MIN",
    "away": "OKC",
-   "homeWin": 0.635,
-   "margin": 4.3,
+   "homeWin": 0.561,
+   "margin": 1.9,
    "why": {
     "Home court": 2.6,
-    "Injuries": 2.4,
     "Team rating": -0.3,
     "Player quality": -0.3,
     "Rest": 0.1,
-    "Recent form": -0.0
+    "Recent form": -0.0,
+    "Injuries": -0.0
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "B. Hyland",
+      "min": 20
+     },
+     {
+      "name": "T. Shannon Jr.",
+      "min": 17
+     }
+    ],
     "away": [
      {
       "name": "A. Mitchell",
       "min": 20
-     },
-     {
-      "name": "A. Caruso",
-      "min": 14
      }
     ]
    },
    "line": {
     "spread": -5.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "MIN -5.5"
    },
-   "vsLine": -1.2
+   "vsLine": -3.6
   },
   {
    "id": "401909101",
    "startsAt": "2026-12-26T03:30Z",
    "home": "GS",
    "away": "DEN",
-   "homeWin": 0.366,
-   "margin": -4.3,
+   "homeWin": 0.375,
+   "margin": -4.0,
    "why": {
     "Team rating": -2.7,
     "Home court": 2.6,
     "Player quality": -1.9,
     "Recent form": -0.9,
-    "Injuries": -0.8,
+    "Injuries": -0.5,
     "Rest": -0.5
    },
    "out": {
     "home": [
+     {
+      "name": "D. Green",
+      "min": 20
+     },
      {
       "name": "D. Melton",
       "min": 14
@@ -201,17 +215,21 @@
     ],
     "away": [
      {
+      "name": "D. DeRozan",
+      "min": 16
+     },
+     {
       "name": "T. Brazile",
       "min": 15
      }
     ]
    },
    "line": {
-    "spread": 2.5,
-    "book": "Draft Kings",
-    "details": "DEN -2.5"
+    "spread": 4.5,
+    "book": "DraftKings",
+    "details": "DEN -4.5"
    },
-   "vsLine": -1.8
+   "vsLine": 0.5
   },
   {
    "id": "401910187",
@@ -5450,24 +5468,24 @@
    "startsAt": "2026-12-25T22:00Z",
    "home": "LAL",
    "away": "PHI",
-   "homeWin": 0.752,
-   "margin": 8.5
+   "homeWin": 0.629,
+   "margin": 4.1
   },
   {
    "id": "401909100",
    "startsAt": "2026-12-26T01:00Z",
    "home": "MIN",
    "away": "OKC",
-   "homeWin": 0.635,
-   "margin": 4.3
+   "homeWin": 0.561,
+   "margin": 1.9
   },
   {
    "id": "401909101",
    "startsAt": "2026-12-26T03:30Z",
    "home": "GS",
    "away": "DEN",
-   "homeWin": 0.366,
-   "margin": -4.3
+   "homeWin": 0.375,
+   "margin": -4.0
   },
   {
    "id": "401910187",
