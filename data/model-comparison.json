@@ -23740,7 +23740,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7434328217681951
+          "fair": 0.7434328217681951,
+          "closingOdds": -273,
+          "closingFair": 0.7151211298942416,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         },
         {
           "side": "home",
@@ -23762,7 +23765,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2565671782318049
+          "fair": 0.2565671782318049,
+          "closingOdds": 249,
+          "closingFair": 0.28487887010575846,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         },
         {
           "side": "away",
@@ -23828,7 +23834,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.502225882562436
+          "fair": 0.502225882562436,
+          "closingOdds": -102,
+          "closingFair": 0.5003526998782606,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         },
         {
           "side": "under",
@@ -23850,7 +23859,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49777411743756406
+          "fair": 0.49777411743756406,
+          "closingOdds": -108,
+          "closingFair": 0.49964730012173936,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         }
       ]
     },
@@ -23881,7 +23893,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4953533757725013
+          "fair": 0.4953533757725013,
+          "closingOdds": 100,
+          "closingFair": 0.49070156678599663,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         },
         {
           "side": "home",
@@ -23903,15 +23918,18 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5046466242274987
+          "fair": 0.5046466242274987,
+          "closingOdds": -110,
+          "closingFair": 0.5092984332140034,
+          "closingAt": "2026-12-25T00:50:38.810Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-24T20:17:30.255Z",
-  "lastGradingAt": "2026-12-24T20:17:30.364Z",
+  "lastCaptureAt": "2026-12-25T00:50:40.559Z",
+  "lastGradingAt": "2026-12-25T00:50:40.979Z",
   "lastGradingRun": {
-    "at": "2026-12-24T20:17:30.364Z",
+    "at": "2026-12-25T00:50:40.979Z",
     "successful": true,
     "settled": 0
   }
