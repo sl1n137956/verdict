@@ -24750,12 +24750,118 @@
           "fair": 0.48868393924329634
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-25",
+      "mode": "forward",
+      "time": "2026-12-25T15:13:24.961Z",
+      "sport": "nba",
+      "quoted": 5,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -4.5,
+          "odds": -115,
+          "sport": "nba",
+          "home": "New York Knicks",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-25T17:00:00.000Z",
+          "gameId": "nba:newyorkknicks-sanantoniospurs:2026-12-25",
+          "recordedAt": "2026-12-25T15:13:24.961Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5105,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5105083433776861
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 4.5,
+          "odds": 102,
+          "sport": "nba",
+          "home": "New York Knicks",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-25T17:00:00.000Z",
+          "gameId": "nba:newyorkknicks-sanantoniospurs:2026-12-25",
+          "recordedAt": "2026-12-25T15:13:24.961Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4895,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.48949165662231375
+        }
+      ]
+    },
+    {
+      "key": "forward|nfl|2026-12-25",
+      "mode": "forward",
+      "time": "2026-12-25T15:13:58.124Z",
+      "sport": "nfl",
+      "quoted": 3,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 47.5,
+          "odds": -110,
+          "sport": "nfl",
+          "home": "Chicago Bears",
+          "away": "Green Bay Packers",
+          "startsAt": "2026-12-25T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-greenbaypackers:2026-12-25",
+          "recordedAt": "2026-12-25T15:13:58.124Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5074,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.507393030267451
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 47.5,
+          "odds": 100,
+          "sport": "nfl",
+          "home": "Chicago Bears",
+          "away": "Green Bay Packers",
+          "startsAt": "2026-12-25T18:00:00.000Z",
+          "gameId": "nfl:chicagobears-greenbaypackers:2026-12-25",
+          "recordedAt": "2026-12-25T15:13:58.124Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4926,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49260696973254897
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-25T07:41:51.614Z",
-  "lastGradingAt": "2026-12-25T07:41:51.900Z",
+  "lastCaptureAt": "2026-12-25T15:13:59.514Z",
+  "lastGradingAt": "2026-12-25T15:13:59.932Z",
   "lastGradingRun": {
-    "at": "2026-12-25T07:41:51.900Z",
+    "at": "2026-12-25T15:13:59.932Z",
     "successful": true,
     "settled": 0
   }
