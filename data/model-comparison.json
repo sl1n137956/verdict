@@ -25384,7 +25384,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6626906010917333
+          "fair": 0.6626906010917333,
+          "result": "Lost",
+          "settledAt": "2026-12-26T22:27:37.116Z"
         },
         {
           "side": "home",
@@ -25406,7 +25408,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.3373093989082668
+          "fair": 0.3373093989082668,
+          "result": "Won",
+          "settledAt": "2026-12-26T22:27:37.116Z"
         },
         {
           "side": "away",
@@ -25428,7 +25432,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5070327747585857
+          "fair": 0.5070327747585857,
+          "result": "Lost",
+          "settledAt": "2026-12-26T22:27:37.116Z"
         },
         {
           "side": "home",
@@ -25450,7 +25456,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49296722524141445
+          "fair": 0.49296722524141445,
+          "result": "Won",
+          "settledAt": "2026-12-26T22:27:37.116Z"
         },
         {
           "side": "over",
@@ -25472,7 +25480,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4941258251247508
+          "fair": 0.4941258251247508,
+          "result": "Won",
+          "settledAt": "2026-12-26T22:27:37.116Z"
         },
         {
           "side": "under",
@@ -25494,7 +25504,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5058741748752492
+          "fair": 0.5058741748752492,
+          "result": "Lost",
+          "settledAt": "2026-12-26T22:27:37.117Z"
         },
         {
           "side": "away",
@@ -26246,12 +26258,153 @@
           "fair": 0.5022899015342339
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-26",
+      "mode": "forward",
+      "time": "2026-12-26T22:27:34.524Z",
+      "sport": "nba",
+      "quoted": 5,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": 121,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": 0.4418710955355783,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Watch",
+          "reason": "Not a Bet: you'd overpay",
+          "probability": 0.4419,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.44187109553557824
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": -131,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": 0.5581289044644218,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Watch",
+          "reason": "Not a Bet: you'd overpay",
+          "probability": 0.5581,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5581289044644218
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 2.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5046,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.504580432392818
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -2.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4954,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.49541956760718214
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 223.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4946,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4946037153717769
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 223.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Brooklyn Nets",
+          "away": "New Orleans Pelicans",
+          "startsAt": "2026-12-26T23:00:00.000Z",
+          "gameId": "nba:brooklynnets-neworleanspelicans:2026-12-26",
+          "recordedAt": "2026-12-26T22:27:34.524Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5054,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5053962846282232
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-26T18:28:34.539Z",
-  "lastGradingAt": "2026-12-26T18:28:34.726Z",
+  "lastCaptureAt": "2026-12-26T22:27:36.810Z",
+  "lastGradingAt": "2026-12-26T22:27:37.388Z",
   "lastGradingRun": {
-    "at": "2026-12-26T18:28:34.726Z",
+    "at": "2026-12-26T22:27:37.388Z",
     "successful": true,
     "settled": 0
   }
