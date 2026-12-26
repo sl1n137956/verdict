@@ -26140,12 +26140,118 @@
           "fair": 0.504747512700743
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-26",
+      "mode": "forward",
+      "time": "2026-12-26T18:28:28.348Z",
+      "sport": "nba",
+      "quoted": 7,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 211.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-26T20:30:00.000Z",
+          "gameId": "nba:atlantahawks-charlottehornets:2026-12-26",
+          "recordedAt": "2026-12-26T18:28:28.348Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5022899015342339
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 211.5,
+          "odds": -106,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Charlotte Hornets",
+          "startsAt": "2026-12-26T20:30:00.000Z",
+          "gameId": "nba:atlantahawks-charlottehornets:2026-12-26",
+          "recordedAt": "2026-12-26T18:28:28.348Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4977100984657659
+        }
+      ]
+    },
+    {
+      "key": "forward|nfl|2026-12-26",
+      "mode": "forward",
+      "time": "2026-12-26T18:28:13.687Z",
+      "sport": "nfl",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 42,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Minnesota Vikings",
+          "away": "Washington Commanders",
+          "startsAt": "2026-12-27T01:00:00.000Z",
+          "gameId": "nfl:minnesotavikings-washingtoncommanders:2026-12-27",
+          "recordedAt": "2026-12-26T18:28:13.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4977100984657659
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 42,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Minnesota Vikings",
+          "away": "Washington Commanders",
+          "startsAt": "2026-12-27T01:00:00.000Z",
+          "gameId": "nfl:minnesotavikings-washingtoncommanders:2026-12-27",
+          "recordedAt": "2026-12-26T18:28:13.687Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5022899015342339
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-26T13:46:24.726Z",
-  "lastGradingAt": "2026-12-26T13:46:24.983Z",
+  "lastCaptureAt": "2026-12-26T18:28:34.539Z",
+  "lastGradingAt": "2026-12-26T18:28:34.726Z",
   "lastGradingRun": {
-    "at": "2026-12-26T13:46:24.983Z",
+    "at": "2026-12-26T18:28:34.726Z",
     "successful": true,
     "settled": 0
   }
