@@ -24112,7 +24112,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.33402922755741127
+          "fair": 0.33402922755741127,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "home",
@@ -24134,7 +24136,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6659707724425887
+          "fair": 0.6659707724425887,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "away",
@@ -24156,7 +24160,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5100960244099434
+          "fair": 0.5100960244099434,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "home",
@@ -24178,7 +24184,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48990397559005655
+          "fair": 0.48990397559005655,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "over",
@@ -24200,7 +24208,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5083083266066719
+          "fair": 0.5083083266066719,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "under",
@@ -24222,7 +24232,9 @@
           "stars": 3,
           "ms": "",
           "book": "Polymarket after fees",
-          "fair": 0.49169167339332814
+          "fair": 0.49169167339332814,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:15.906Z"
         },
         {
           "side": "away",
@@ -24397,7 +24409,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.3658922580236754
+          "fair": 0.3658922580236754,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "home",
@@ -24419,7 +24433,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6341077419763247
+          "fair": 0.6341077419763247,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "away",
@@ -24441,7 +24457,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5237886235955056
+          "fair": 0.5237886235955056,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "home",
@@ -24463,7 +24481,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.47621137640449435
+          "fair": 0.47621137640449435,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "over",
@@ -24485,7 +24505,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5044523597506678
+          "fair": 0.5044523597506678,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "under",
@@ -24507,7 +24529,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49554764024933207
+          "fair": 0.49554764024933207,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "away",
@@ -24679,7 +24703,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.3658922580236754
+          "fair": 0.3658922580236754,
+          "closingOdds": 180,
+          "closingFair": 0.3504672897196262,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         },
         {
           "side": "home",
@@ -24701,7 +24728,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6341077419763247
+          "fair": 0.6341077419763247,
+          "closingOdds": -196,
+          "closingFair": 0.6495327102803738,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         },
         {
           "side": "away",
@@ -24723,7 +24753,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4931277775232511
+          "fair": 0.4931277775232511,
+          "closingOdds": 104,
+          "closingFair": 0.4928336782699244,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         },
         {
           "side": "home",
@@ -24745,7 +24778,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.506872222476749
+          "fair": 0.506872222476749,
+          "closingOdds": -115,
+          "closingFair": 0.5071663217300756,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         },
         {
           "side": "over",
@@ -24767,7 +24803,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5113160607567037
+          "fair": 0.5113160607567037,
+          "closingOdds": -102,
+          "closingFair": 0.49096371933312244,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         },
         {
           "side": "under",
@@ -24789,7 +24828,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48868393924329634
+          "fair": 0.48868393924329634,
+          "closingOdds": -108,
+          "closingFair": 0.5090362806668774,
+          "closingAt": "2026-12-26T00:37:57.895Z"
         }
       ]
     },
@@ -24877,7 +24919,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.507393030267451
+          "fair": 0.507393030267451,
+          "result": "Lost",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         },
         {
           "side": "under",
@@ -24899,7 +24943,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49260696973254897
+          "fair": 0.49260696973254897,
+          "result": "Won",
+          "settledAt": "2026-12-26T00:38:16.266Z"
         }
       ]
     },
@@ -24974,7 +25020,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.3901936243834204
+          "fair": 0.3901936243834204,
+          "closingOdds": 151,
+          "closingFair": 0.39375995671646274,
+          "closingAt": "2026-12-26T00:37:46.172Z"
         },
         {
           "side": "home",
@@ -24996,7 +25045,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6098063756165796
+          "fair": 0.6098063756165796,
+          "closingOdds": -165,
+          "closingFair": 0.6062400432835372,
+          "closingAt": "2026-12-26T00:37:46.172Z"
         },
         {
           "side": "away",
@@ -25018,7 +25070,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5069715560513107
+          "fair": 0.5069715560513107,
+          "closingOdds": -110,
+          "closingFair": 0.5059076830786112,
+          "closingAt": "2026-12-26T00:37:46.172Z"
         },
         {
           "side": "home",
@@ -25040,7 +25095,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4930284439486894
+          "fair": 0.4930284439486894,
+          "closingOdds": 100,
+          "closingFair": 0.4940923169213887,
+          "closingAt": "2026-12-26T00:37:46.172Z"
         },
         {
           "side": "over",
@@ -25062,7 +25120,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49522634929737286
+          "fair": 0.49522634929737286,
+          "closingOdds": -108,
+          "closingFair": 0.4977100984657659,
+          "closingAt": "2026-12-26T00:37:46.172Z"
         },
         {
           "side": "under",
@@ -25084,15 +25145,159 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5047736507026273
+          "fair": 0.5047736507026273,
+          "closingOdds": -110,
+          "closingFair": 0.5022899015342339,
+          "closingAt": "2026-12-26T00:37:46.172Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-25",
+      "mode": "forward",
+      "time": "2026-12-26T00:37:46.172Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -173,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": 0.6154278014821469,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.6154,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.6154278014821469
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 158,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": 0.3845721985178531,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.3846,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.3845721985178531
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -4.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4908,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4908340971585702
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 4.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5092,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5091659028414299
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 235.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5051,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5050521127647399
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 235.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Golden State Warriors",
+          "away": "Denver Nuggets",
+          "startsAt": "2026-12-26T03:30:00.000Z",
+          "gameId": "nba:denvernuggets-goldenstatewarriors:2026-12-26",
+          "recordedAt": "2026-12-26T00:37:46.172Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4949,
+          "stars": 3,
+          "ms": "",
+          "book": "Kalshi after fees",
+          "fair": 0.49494788723526006
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-25T20:36:47.226Z",
-  "lastGradingAt": "2026-12-25T20:36:47.547Z",
+  "lastCaptureAt": "2026-12-26T00:38:15.650Z",
+  "lastGradingAt": "2026-12-26T00:38:16.266Z",
   "lastGradingRun": {
-    "at": "2026-12-25T20:36:47.547Z",
+    "at": "2026-12-26T00:38:16.266Z",
     "successful": true,
     "settled": 0
   }
