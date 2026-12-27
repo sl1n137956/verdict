@@ -25528,7 +25528,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.3497951857136282
+          "fair": 0.3497951857136282,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.616Z"
         },
         {
           "side": "home",
@@ -25550,7 +25552,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6502048142863718
+          "fair": 0.6502048142863718,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.616Z"
         },
         {
           "side": "away",
@@ -25572,7 +25576,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.506872222476749
+          "fair": 0.506872222476749,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.616Z"
         },
         {
           "side": "home",
@@ -25594,7 +25600,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4931277775232511
+          "fair": 0.4931277775232511,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "over",
@@ -25616,7 +25624,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49865615295044646
+          "fair": 0.49865615295044646,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "under",
@@ -25638,7 +25648,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5013438470495536
+          "fair": 0.5013438470495536,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "away",
@@ -25660,7 +25672,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5795755068827559
+          "fair": 0.5795755068827559,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "home",
@@ -25682,7 +25696,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4204244931172442
+          "fair": 0.4204244931172442,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "away",
@@ -25704,7 +25720,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48511450063604783
+          "fair": 0.48511450063604783,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "home",
@@ -25726,7 +25744,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5148854993639522
+          "fair": 0.5148854993639522,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "over",
@@ -25748,7 +25768,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5059156225446636
+          "fair": 0.5059156225446636,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "under",
@@ -25770,7 +25792,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49408437745533645
+          "fair": 0.49408437745533645,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         }
       ]
     },
@@ -25801,7 +25825,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7757926081625504
+          "fair": 0.7757926081625504,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         },
         {
           "side": "home",
@@ -25823,7 +25849,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.22420739183744964
+          "fair": 0.22420739183744964,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         },
         {
           "side": "over",
@@ -25845,7 +25873,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5067750677506776
+          "fair": 0.5067750677506776,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         },
         {
           "side": "under",
@@ -25867,7 +25897,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4932249322493225
+          "fair": 0.4932249322493225,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         },
         {
           "side": "away",
@@ -26030,7 +26062,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4954843079701965
+          "fair": 0.4954843079701965,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "under",
@@ -26052,7 +26086,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5045156920298035
+          "fair": 0.5045156920298035,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "away",
@@ -26074,7 +26110,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5080764260660882
+          "fair": 0.5080764260660882,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "home",
@@ -26096,7 +26134,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4919235739339118
+          "fair": 0.4919235739339118,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         }
       ]
     },
@@ -26127,7 +26167,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.4952524872992568
+          "fair": 0.4952524872992568,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         },
         {
           "side": "home",
@@ -26149,7 +26191,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.504747512700743
+          "fair": 0.504747512700743,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.738Z"
         }
       ]
     },
@@ -26180,7 +26224,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5022899015342339
+          "fair": 0.5022899015342339,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.617Z"
         },
         {
           "side": "under",
@@ -26202,7 +26248,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4977100984657659
+          "fair": 0.4977100984657659,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         }
       ]
     },
@@ -26286,7 +26334,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.44187109553557824
+          "fair": 0.44187109553557824,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         },
         {
           "side": "home",
@@ -26308,7 +26358,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5581289044644218
+          "fair": 0.5581289044644218,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         },
         {
           "side": "away",
@@ -26330,7 +26382,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.504580432392818
+          "fair": 0.504580432392818,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         },
         {
           "side": "home",
@@ -26352,7 +26406,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.49541956760718214
+          "fair": 0.49541956760718214,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         },
         {
           "side": "over",
@@ -26374,7 +26430,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4946037153717769
+          "fair": 0.4946037153717769,
+          "result": "Lost",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         },
         {
           "side": "under",
@@ -26396,15 +26454,17 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5053962846282232
+          "fair": 0.5053962846282232,
+          "result": "Won",
+          "settledAt": "2026-12-27T01:56:21.618Z"
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-26T22:27:36.810Z",
-  "lastGradingAt": "2026-12-26T22:27:37.388Z",
+  "lastCaptureAt": "2026-12-27T01:56:21.453Z",
+  "lastGradingAt": "2026-12-27T01:56:21.738Z",
   "lastGradingRun": {
-    "at": "2026-12-26T22:27:37.388Z",
+    "at": "2026-12-27T01:56:21.738Z",
     "successful": true,
     "settled": 0
   }
