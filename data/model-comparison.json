@@ -26503,7 +26503,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.1258152017083165
+          "fair": 0.1258152017083165,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.021Z"
         },
         {
           "side": "home",
@@ -26525,7 +26527,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.8741847982916834
+          "fair": 0.8741847982916834,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.021Z"
         },
         {
           "side": "over",
@@ -26547,7 +26551,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49777411743756406
+          "fair": 0.49777411743756406,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.021Z"
         },
         {
           "side": "under",
@@ -26569,7 +26575,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.502225882562436
+          "fair": 0.502225882562436,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.021Z"
         },
         {
           "side": "away",
@@ -26864,7 +26872,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2782618472089493
+          "fair": 0.2782618472089493,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.242Z"
         },
         {
           "side": "home",
@@ -26886,7 +26896,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7217381527910506
+          "fair": 0.7217381527910506,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "away",
@@ -26908,7 +26920,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49431456381333577
+          "fair": 0.49431456381333577,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "home",
@@ -26930,7 +26944,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5056854361866643
+          "fair": 0.5056854361866643,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "over",
@@ -26952,7 +26968,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5022575401842152
+          "fair": 0.5022575401842152,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "under",
@@ -26974,7 +26992,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49774245981578463
+          "fair": 0.49774245981578463,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "away",
@@ -26996,7 +27016,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6243215059226183
+          "fair": 0.6243215059226183,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "home",
@@ -27018,7 +27040,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.37567849407738174
+          "fair": 0.37567849407738174,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "away",
@@ -27040,7 +27064,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48066174826738206
+          "fair": 0.48066174826738206,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "home",
@@ -27062,7 +27088,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5193382517326178
+          "fair": 0.5193382517326178,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "over",
@@ -27084,7 +27112,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49774245981578463
+          "fair": 0.49774245981578463,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.243Z"
         },
         {
           "side": "under",
@@ -27106,7 +27136,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5022575401842152
+          "fair": 0.5022575401842152,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "away",
@@ -27128,7 +27160,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.39959735228624593
+          "fair": 0.39959735228624593,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "home",
@@ -27150,7 +27184,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6004026477137542
+          "fair": 0.6004026477137542,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "away",
@@ -27172,7 +27208,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4977100984657659
+          "fair": 0.4977100984657659,
+          "result": "Push",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "home",
@@ -27194,7 +27232,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5022899015342339
+          "fair": 0.5022899015342339,
+          "result": "Push",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "over",
@@ -27216,7 +27256,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5012409477437069
+          "fair": 0.5012409477437069,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "under",
@@ -27238,7 +27280,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4987590522562931
+          "fair": 0.4987590522562931,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         }
       ]
     },
@@ -27269,7 +27313,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4907758724593294
+          "fair": 0.4907758724593294,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.022Z"
         },
         {
           "side": "home",
@@ -27291,7 +27337,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5092241275406706
+          "fair": 0.5092241275406706,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.022Z"
         },
         {
           "side": "away",
@@ -27498,7 +27546,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5069715560513107
+          "fair": 0.5069715560513107,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "home",
@@ -27520,7 +27570,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4930284439486894
+          "fair": 0.4930284439486894,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "over",
@@ -27542,7 +27594,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5125678138772912
+          "fair": 0.5125678138772912,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "under",
@@ -27564,7 +27618,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48743218612270867
+          "fair": 0.48743218612270867,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "over",
@@ -27586,7 +27642,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.49096371933312244
+          "fair": 0.49096371933312244,
+          "result": "Won",
+          "settledAt": "2026-12-28T00:19:09.244Z"
         },
         {
           "side": "under",
@@ -27608,7 +27666,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5090362806668774
+          "fair": 0.5090362806668774,
+          "result": "Lost",
+          "settledAt": "2026-12-28T00:19:09.245Z"
         }
       ]
     },
@@ -27752,12 +27812,153 @@
           "fair": 0.5022899015342339
         }
       ]
+    },
+    {
+      "key": "forward|nfl|2026-12-27",
+      "mode": "forward",
+      "time": "2026-12-28T00:19:03.668Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -168,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": 0.6148543979079913,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.6149,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.6148543979079913
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 155,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": 0.3851456020920085,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.3851,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.38514560209200854
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -3,
+          "odds": -115,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5081,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5080764260660882
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 3,
+          "odds": -105,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4919,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4919235739339118
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 56.5,
+          "odds": -110,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.508,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5079617834394904
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 56.5,
+          "odds": 100,
+          "sport": "nfl",
+          "home": "Dallas Cowboys",
+          "away": "Jacksonville Jaguars",
+          "startsAt": "2026-12-28T01:20:00.000Z",
+          "gameId": "nfl:dallascowboys-jacksonvillejaguars:2026-12-28",
+          "recordedAt": "2026-12-28T00:19:03.668Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.492,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49203821656050956
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-27T20:41:51.657Z",
-  "lastGradingAt": "2026-12-27T20:41:51.994Z",
+  "lastCaptureAt": "2026-12-28T00:19:08.608Z",
+  "lastGradingAt": "2026-12-28T00:19:09.245Z",
   "lastGradingRun": {
-    "at": "2026-12-27T20:41:51.994Z",
+    "at": "2026-12-28T00:19:09.245Z",
     "successful": true,
     "settled": 0
   }
