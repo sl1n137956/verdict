@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-29T08:49:27+00:00",
+ "generatedAt": "2026-12-29T21:55:45+00:00",
  "trainedGames": 27619,
  "backtest": {
   "tested_games": 20938,
@@ -84,7 +84,7 @@
    },
    "line": {
     "spread": -5.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "ATL -5.5"
    },
    "vsLine": -3.3
@@ -128,7 +128,7 @@
    },
    "line": {
     "spread": -1.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "CHA -1.5"
    },
    "vsLine": -0.4
@@ -153,11 +153,11 @@
     "away": []
    },
    "line": {
-    "spread": -7.5,
-    "book": "DraftKings",
-    "details": "IND -7.5"
+    "spread": -8.5,
+    "book": "Draft Kings",
+    "details": "IND -8.5"
    },
-   "vsLine": 0.0
+   "vsLine": -1.0
   },
   {
    "id": "401910214",
@@ -189,7 +189,7 @@
    },
    "line": {
     "spread": 1.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "MIA -1.5"
    },
    "vsLine": 0.8
@@ -214,25 +214,25 @@
     "away": []
    },
    "line": {
-    "spread": 4.5,
-    "book": "DraftKings",
-    "details": "SA -4.5"
+    "spread": 3.5,
+    "book": "Draft Kings",
+    "details": "SA -3.5"
    },
-   "vsLine": -0.6
+   "vsLine": -1.6
   },
   {
    "id": "401910216",
    "startsAt": "2026-12-30T01:00Z",
    "home": "OKC",
    "away": "MIL",
-   "homeWin": 0.851,
-   "margin": 13.0,
+   "homeWin": 0.871,
+   "margin": 14.2,
    "why": {
     "Team rating": 8.3,
     "Home court": 2.6,
     "Player quality": 2.3,
+    "Injuries": 0.8,
     "Recent form": 0.5,
-    "Injuries": -0.4,
     "Rest": -0.2
    },
    "out": {
@@ -243,6 +243,10 @@
      }
     ],
     "away": [
+     {
+      "name": "R. Rollins",
+      "min": 29
+     },
      {
       "name": "K. Kuzma",
       "min": 20
@@ -255,10 +259,10 @@
    },
    "line": {
     "spread": -12.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "OKC -12.5"
    },
-   "vsLine": 0.5
+   "vsLine": 1.7
   },
   {
    "id": "401910217",
@@ -280,24 +284,24 @@
     "away": []
    },
    "line": {
-    "spread": -6.5,
-    "book": "DraftKings",
-    "details": "POR -6.5"
+    "spread": -9.5,
+    "book": "Draft Kings",
+    "details": "POR -9.5"
    },
-   "vsLine": 1.3
+   "vsLine": -1.7
   },
   {
    "id": "401910218",
    "startsAt": "2026-12-30T03:00Z",
    "home": "SAC",
    "away": "PHI",
-   "homeWin": 0.282,
-   "margin": -7.2,
+   "homeWin": 0.341,
+   "margin": -5.1,
    "why": {
     "Team rating": -5.7,
     "Player quality": -3.8,
     "Home court": 2.6,
-    "Injuries": -0.3,
+    "Injuries": 1.8,
     "Rest": -0.2,
     "Recent form": 0.2
    },
@@ -308,14 +312,19 @@
       "min": 15
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "J. Brown",
+      "min": 23
+     }
+    ]
    },
    "line": {
     "spread": 8.5,
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "details": "PHI -8.5"
    },
-   "vsLine": 1.3
+   "vsLine": 3.4
   },
   {
    "id": "401910219",
@@ -337,29 +346,34 @@
     "away": []
    },
    "line": {
-    "spread": 2.5,
-    "book": "DraftKings",
-    "details": "HOU -2.5"
+    "spread": 1.5,
+    "book": "Draft Kings",
+    "details": "HOU -1.5"
    },
-   "vsLine": 0.7
+   "vsLine": -0.3
   },
   {
    "id": "401910220",
    "startsAt": "2026-12-31T00:00Z",
    "home": "DET",
    "away": "NO",
-   "homeWin": 0.752,
-   "margin": 8.5,
+   "homeWin": 0.728,
+   "margin": 7.6,
    "why": {
     "Team rating": 6.8,
     "Home court": 2.6,
+    "Injuries": -1.0,
     "Rest": -0.4,
     "Recent form": -0.2,
-    "Player quality": -0.2,
-    "Injuries": -0.1
+    "Player quality": -0.2
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "J. Collins",
+      "min": 19
+     }
+    ],
     "away": []
    },
    "line": null,
@@ -424,12 +438,12 @@
    "startsAt": "2026-12-31T02:00Z",
    "home": "PHX",
    "away": "PHI",
-   "homeWin": 0.494,
-   "margin": -0.2,
+   "homeWin": 0.561,
+   "margin": 1.9,
    "why": {
     "Home court": 2.6,
     "Player quality": -1.6,
-    "Injuries": -0.7,
+    "Injuries": 1.4,
     "Team rating": -0.4,
     "Rest": -0.3,
     "Recent form": 0.2
@@ -441,7 +455,12 @@
       "min": 16
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "J. Brown",
+      "min": 23
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -478,35 +497,18 @@
    "startsAt": "2026-12-31T03:00Z",
    "home": "GS",
    "away": "HOU",
-   "homeWin": 0.226,
-   "margin": -9.4,
+   "homeWin": 0.334,
+   "margin": -5.4,
    "why": {
     "Team rating": -4.2,
-    "Injuries": -4.1,
     "Player quality": -2.7,
     "Home court": 2.6,
     "Rest": -0.6,
-    "Recent form": -0.3
+    "Recent form": -0.3,
+    "Injuries": -0.1
    },
    "out": {
-    "home": [
-     {
-      "name": "S. Curry",
-      "min": 24
-     },
-     {
-      "name": "D. Green",
-      "min": 19
-     },
-     {
-      "name": "A. Horford",
-      "min": 15
-     },
-     {
-      "name": "W. Richard",
-      "min": 15
-     }
-    ],
+    "home": [],
     "away": []
    },
    "line": null,
@@ -548,13 +550,13 @@
    "startsAt": "2026-12-31T20:00Z",
    "home": "ATL",
    "away": "MIL",
-   "homeWin": 0.77,
-   "margin": 9.3,
+   "homeWin": 0.798,
+   "margin": 10.4,
    "why": {
     "Team rating": 6.2,
     "Home court": 2.6,
     "Player quality": 1.6,
-    "Injuries": -0.9,
+    "Injuries": 0.3,
     "Rest": -0.2,
     "Recent form": -0.0
    },
@@ -570,6 +572,10 @@
      }
     ],
     "away": [
+     {
+      "name": "R. Rollins",
+      "min": 29
+     },
      {
       "name": "K. Kuzma",
       "min": 20
@@ -6062,8 +6068,8 @@
    "startsAt": "2026-12-30T01:00Z",
    "home": "OKC",
    "away": "MIL",
-   "homeWin": 0.851,
-   "margin": 13.0
+   "homeWin": 0.871,
+   "margin": 14.2
   },
   {
    "id": "401910217",
@@ -6078,8 +6084,8 @@
    "startsAt": "2026-12-30T03:00Z",
    "home": "SAC",
    "away": "PHI",
-   "homeWin": 0.282,
-   "margin": -7.2
+   "homeWin": 0.341,
+   "margin": -5.1
   },
   {
    "id": "401910219",
@@ -6094,8 +6100,8 @@
    "startsAt": "2026-12-31T00:00Z",
    "home": "DET",
    "away": "NO",
-   "homeWin": 0.752,
-   "margin": 8.5
+   "homeWin": 0.728,
+   "margin": 7.6
   },
   {
    "id": "401910221",
@@ -6118,8 +6124,8 @@
    "startsAt": "2026-12-31T02:00Z",
    "home": "PHX",
    "away": "PHI",
-   "homeWin": 0.494,
-   "margin": -0.2
+   "homeWin": 0.561,
+   "margin": 1.9
   },
   {
    "id": "401910224",
@@ -6134,8 +6140,8 @@
    "startsAt": "2026-12-31T03:00Z",
    "home": "GS",
    "away": "HOU",
-   "homeWin": 0.226,
-   "margin": -9.4
+   "homeWin": 0.334,
+   "margin": -5.4
   },
   {
    "id": "401910226",
@@ -6150,8 +6156,8 @@
    "startsAt": "2026-12-31T20:00Z",
    "home": "ATL",
    "away": "MIL",
-   "homeWin": 0.77,
-   "margin": 9.3
+   "homeWin": 0.798,
+   "margin": 10.4
   },
   {
    "id": "401910228",
