@@ -28309,7 +28309,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2380417695935324
+          "fair": 0.2380417695935324,
+          "closingOdds": 276,
+          "closingFair": 0.26462805057336075,
+          "closingAt": "2026-12-29T01:58:11.182Z"
         },
         {
           "side": "home",
@@ -28331,7 +28334,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7619582304064675
+          "fair": 0.7619582304064675,
+          "closingOdds": -301,
+          "closingFair": 0.7353719494266393,
+          "closingAt": "2026-12-29T01:58:11.182Z"
         },
         {
           "side": "away",
@@ -28635,7 +28641,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5017011412296337
+          "fair": 0.5017011412296337,
+          "closingOdds": -108,
+          "closingFair": 0.5022899015342339,
+          "closingAt": "2026-12-29T01:58:11.182Z"
         },
         {
           "side": "under",
@@ -28657,7 +28666,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4982988587703663
+          "fair": 0.4982988587703663,
+          "closingOdds": -102,
+          "closingFair": 0.4977100984657659,
+          "closingAt": "2026-12-29T01:58:11.182Z"
         }
       ]
     },
@@ -28713,12 +28725,65 @@
           "fair": 0.5011531365313653
         }
       ]
+    },
+    {
+      "key": "forward|nba|2026-12-28",
+      "mode": "forward",
+      "time": "2026-12-29T01:58:11.182Z",
+      "sport": "nba",
+      "quoted": 2,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 8.5,
+          "odds": 100,
+          "sport": "nba",
+          "home": "Phoenix Suns",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-29T02:00:00.000Z",
+          "gameId": "nba:goldenstatewarriors-phoenixsuns:2026-12-29",
+          "recordedAt": "2026-12-29T01:58:11.182Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4908,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4908340971585702
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -8.5,
+          "odds": -112,
+          "sport": "nba",
+          "home": "Phoenix Suns",
+          "away": "Golden State Warriors",
+          "startsAt": "2026-12-29T02:00:00.000Z",
+          "gameId": "nba:goldenstatewarriors-phoenixsuns:2026-12-29",
+          "recordedAt": "2026-12-29T01:58:11.182Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5092,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5091659028414299
+        }
+      ]
     }
   ],
-  "lastCaptureAt": "2026-12-28T18:13:08.269Z",
-  "lastGradingAt": "2026-12-28T18:13:08.778Z",
+  "lastCaptureAt": "2026-12-29T01:58:25.116Z",
+  "lastGradingAt": "2026-12-29T01:58:25.675Z",
   "lastGradingRun": {
-    "at": "2026-12-28T18:13:08.778Z",
+    "at": "2026-12-29T01:58:25.675Z",
     "successful": true,
     "settled": 0
   }
