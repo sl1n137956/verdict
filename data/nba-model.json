@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-30T08:37:34+00:00",
+ "generatedAt": "2026-12-30T21:40:11+00:00",
  "trainedGames": 27628,
  "backtest": {
   "tested_games": 20938,
@@ -54,15 +54,15 @@
    "startsAt": "2026-12-31T00:00Z",
    "home": "DET",
    "away": "NO",
-   "homeWin": 0.728,
-   "margin": 7.6,
+   "homeWin": 0.753,
+   "margin": 8.6,
    "why": {
     "Team rating": 6.8,
     "Home court": 2.6,
-    "Injuries": -1.0,
     "Rest": -0.4,
     "Recent form": -0.2,
-    "Player quality": -0.2
+    "Player quality": -0.2,
+    "Injuries": -0.0
    },
    "out": {
     "home": [
@@ -71,12 +71,17 @@
       "min": 19
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "S. Bey",
+      "min": 25
+     }
+    ]
    },
    "line": {
-    "spread": -8.5,
+    "spread": -9.5,
     "book": "DraftKings",
-    "details": "DET -8.5"
+    "details": "DET -9.5"
    },
    "vsLine": -0.9
   },
@@ -85,12 +90,12 @@
    "startsAt": "2026-12-31T00:30Z",
    "home": "TOR",
    "away": "WSH",
-   "homeWin": 0.62,
-   "margin": 3.8,
+   "homeWin": 0.623,
+   "margin": 3.9,
    "why": {
     "Team rating": 3.9,
     "Home court": 2.6,
-    "Injuries": -1.6,
+    "Injuries": -1.5,
     "Recent form": -0.9,
     "Rest": -0.3,
     "Player quality": 0.1
@@ -102,14 +107,23 @@
       "min": 17
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "K. George",
+      "min": 28
+     },
+     {
+      "name": "W. Riley",
+      "min": 26
+     }
+    ]
    },
    "line": {
     "spread": -8.5,
     "book": "DraftKings",
     "details": "TOR -8.5"
    },
-   "vsLine": -4.7
+   "vsLine": -4.6
   },
   {
    "id": "401910222",
@@ -136,24 +150,24 @@
     "away": []
    },
    "line": {
-    "spread": 11.5,
+    "spread": 12.5,
     "book": "DraftKings",
-    "details": "BOS -11.5"
+    "details": "BOS -12.5"
    },
-   "vsLine": 1.5
+   "vsLine": 2.5
   },
   {
    "id": "401910223",
    "startsAt": "2026-12-31T02:00Z",
    "home": "PHX",
    "away": "PHI",
-   "homeWin": 0.528,
-   "margin": 0.9,
+   "homeWin": 0.693,
+   "margin": 6.3,
    "why": {
+    "Injuries": 4.8,
     "Home court": 2.6,
     "Rest": 1.8,
     "Player quality": -1.6,
-    "Injuries": -0.7,
     "Team rating": -0.7,
     "Recent form": -0.5
    },
@@ -164,14 +178,23 @@
       "min": 16
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "L. James",
+      "min": 26
+     },
+     {
+      "name": "J. Embiid",
+      "min": 24
+     }
+    ]
    },
    "line": {
     "spread": -4.5,
     "book": "DraftKings",
     "details": "PHX -4.5"
    },
-   "vsLine": -3.6
+   "vsLine": 1.8
   },
   {
    "id": "401910224",
@@ -213,13 +236,13 @@
    "startsAt": "2026-12-31T03:00Z",
    "home": "GS",
    "away": "HOU",
-   "homeWin": 0.33,
-   "margin": -5.5,
+   "homeWin": 0.48,
+   "margin": -0.6,
    "why": {
     "Team rating": -4.0,
-    "Injuries": -3.0,
     "Home court": 2.6,
     "Player quality": -2.5,
+    "Injuries": 1.9,
     "Rest": 1.5,
     "Recent form": -0.1
    },
@@ -230,14 +253,23 @@
       "min": 24
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "K. Durant",
+      "min": 33
+     },
+     {
+      "name": "F. VanVleet",
+      "min": 28
+     }
+    ]
    },
    "line": {
-    "spread": 6.5,
+    "spread": 4.5,
     "book": "DraftKings",
-    "details": "HOU -6.5"
+    "details": "HOU -4.5"
    },
-   "vsLine": 1.0
+   "vsLine": 3.9
   },
   {
    "id": "401910226",
@@ -360,12 +392,12 @@
    "startsAt": "2026-12-31T21:00Z",
    "home": "MIN",
    "away": "DEN",
-   "homeWin": 0.43,
-   "margin": -2.2,
+   "homeWin": 0.452,
+   "margin": -1.5,
    "why": {
     "Player quality": -2.8,
     "Home court": 2.6,
-    "Injuries": -1.8,
+    "Injuries": -1.1,
     "Recent form": -0.7,
     "Team rating": 0.7,
     "Rest": -0.2
@@ -389,6 +421,10 @@
      {
       "name": "R. Hachimura",
       "min": 22
+     },
+     {
+      "name": "D. Jones Jr.",
+      "min": 21
      }
     ]
    },
@@ -427,18 +463,23 @@
    "startsAt": "2027-01-01T01:00Z",
    "home": "NO",
    "away": "LAL",
-   "homeWin": 0.349,
-   "margin": -4.9,
+   "homeWin": 0.32,
+   "margin": -5.9,
    "why": {
     "Team rating": -7.0,
     "Home court": 2.6,
+    "Injuries": -1.1,
     "Player quality": -0.6,
     "Rest": 0.1,
-    "Recent form": 0.1,
-    "Injuries": -0.1
+    "Recent form": 0.1
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "S. Bey",
+      "min": 25
+     }
+    ],
     "away": []
    },
    "line": null,
@@ -503,18 +544,27 @@
    "startsAt": "2027-01-01T22:00Z",
    "home": "WSH",
    "away": "SA",
-   "homeWin": 0.16,
-   "margin": -12.4,
+   "homeWin": 0.158,
+   "margin": -12.5,
    "why": {
     "Team rating": -10.0,
     "Player quality": -4.6,
     "Home court": 2.6,
+    "Injuries": -0.2,
     "Rest": -0.2,
-    "Recent form": -0.1,
-    "Injuries": -0.1
+    "Recent form": -0.1
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "K. George",
+      "min": 28
+     },
+     {
+      "name": "W. Riley",
+      "min": 26
+     }
+    ],
     "away": []
    },
    "line": null,
@@ -593,19 +643,28 @@
    "startsAt": "2027-01-02T01:00Z",
    "home": "MIL",
    "away": "PHI",
-   "homeWin": 0.26,
-   "margin": -8.1,
+   "homeWin": 0.418,
+   "margin": -2.6,
    "why": {
     "Team rating": -5.4,
+    "Injuries": 5.4,
     "Player quality": -4.5,
     "Home court": 2.6,
     "Recent form": -0.5,
-    "Rest": -0.2,
-    "Injuries": -0.1
+    "Rest": -0.2
    },
    "out": {
     "home": [],
-    "away": []
+    "away": [
+     {
+      "name": "L. James",
+      "min": 26
+     },
+     {
+      "name": "J. Embiid",
+      "min": 24
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -615,18 +674,27 @@
    "startsAt": "2027-01-02T01:30Z",
    "home": "HOU",
    "away": "DAL",
-   "homeWin": 0.764,
-   "margin": 9.0,
+   "homeWin": 0.629,
+   "margin": 4.1,
    "why": {
     "Player quality": 3.4,
+    "Injuries": -3.3,
     "Team rating": 2.7,
     "Home court": 2.6,
-    "Injuries": 1.6,
     "Recent form": -0.9,
     "Rest": -0.2
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "K. Durant",
+      "min": 33
+     },
+     {
+      "name": "F. VanVleet",
+      "min": 28
+     }
+    ],
     "away": [
      {
       "name": "K. Irving",
@@ -6005,16 +6073,16 @@
    "startsAt": "2026-12-31T00:00Z",
    "home": "DET",
    "away": "NO",
-   "homeWin": 0.728,
-   "margin": 7.6
+   "homeWin": 0.753,
+   "margin": 8.6
   },
   {
    "id": "401910221",
    "startsAt": "2026-12-31T00:30Z",
    "home": "TOR",
    "away": "WSH",
-   "homeWin": 0.62,
-   "margin": 3.8
+   "homeWin": 0.623,
+   "margin": 3.9
   },
   {
    "id": "401910222",
@@ -6029,8 +6097,8 @@
    "startsAt": "2026-12-31T02:00Z",
    "home": "PHX",
    "away": "PHI",
-   "homeWin": 0.528,
-   "margin": 0.9
+   "homeWin": 0.693,
+   "margin": 6.3
   },
   {
    "id": "401910224",
@@ -6045,8 +6113,8 @@
    "startsAt": "2026-12-31T03:00Z",
    "home": "GS",
    "away": "HOU",
-   "homeWin": 0.33,
-   "margin": -5.5
+   "homeWin": 0.48,
+   "margin": -0.6
   },
   {
    "id": "401910226",
@@ -6085,8 +6153,8 @@
    "startsAt": "2026-12-31T21:00Z",
    "home": "MIN",
    "away": "DEN",
-   "homeWin": 0.43,
-   "margin": -2.2
+   "homeWin": 0.452,
+   "margin": -1.5
   },
   {
    "id": "401910231",
@@ -6101,8 +6169,8 @@
    "startsAt": "2027-01-01T01:00Z",
    "home": "NO",
    "away": "LAL",
-   "homeWin": 0.349,
-   "margin": -4.9
+   "homeWin": 0.32,
+   "margin": -5.9
   },
   {
    "id": "401910233",
@@ -6125,8 +6193,8 @@
    "startsAt": "2027-01-01T22:00Z",
    "home": "WSH",
    "away": "SA",
-   "homeWin": 0.16,
-   "margin": -12.4
+   "homeWin": 0.158,
+   "margin": -12.5
   },
   {
    "id": "401910236",
@@ -6149,16 +6217,16 @@
    "startsAt": "2027-01-02T01:00Z",
    "home": "MIL",
    "away": "PHI",
-   "homeWin": 0.26,
-   "margin": -8.1
+   "homeWin": 0.418,
+   "margin": -2.6
   },
   {
    "id": "401910239",
    "startsAt": "2027-01-02T01:30Z",
    "home": "HOU",
    "away": "DAL",
-   "homeWin": 0.764,
-   "margin": 9.0
+   "homeWin": 0.629,
+   "margin": 4.1
   },
   {
    "id": "401910240",
