@@ -30350,7 +30350,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7526501766784454
+          "fair": 0.7526501766784454,
+          "result": "Won",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "home",
@@ -30372,7 +30374,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.24734982332155478
+          "fair": 0.24734982332155478,
+          "result": "Lost",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "away",
@@ -30394,7 +30398,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5085169883038969
+          "fair": 0.5085169883038969,
+          "result": "Won",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "home",
@@ -30416,7 +30422,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4914830116961031
+          "fair": 0.4914830116961031,
+          "result": "Lost",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "over",
@@ -30438,7 +30446,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4954843079701965
+          "fair": 0.4954843079701965,
+          "result": "Lost",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "under",
@@ -30460,7 +30470,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5045156920298035
+          "fair": 0.5045156920298035,
+          "result": "Won",
+          "settledAt": "2026-12-31T21:24:52.976Z"
         },
         {
           "side": "away",
@@ -31081,7 +31093,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49946148415136665
+          "fair": 0.49946148415136665,
+          "result": "Won",
+          "settledAt": "2026-12-31T21:24:52.977Z"
         },
         {
           "side": "under",
@@ -31103,15 +31117,70 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5005385158486334
+          "fair": 0.5005385158486334,
+          "result": "Lost",
+          "settledAt": "2026-12-31T21:24:52.977Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nfl|2026-12-31",
+      "mode": "forward",
+      "time": "2026-12-31T21:24:51.736Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 10.5,
+          "odds": -102,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T21:24:51.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4911,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4911305818859835
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -10.5,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T21:24:51.736Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5089,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5088694181140164
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-31T14:56:00.071Z",
-  "lastGradingAt": "2026-12-31T14:56:00.324Z",
+  "lastCaptureAt": "2026-12-31T21:24:52.726Z",
+  "lastGradingAt": "2026-12-31T21:24:55.497Z",
   "lastGradingRun": {
-    "at": "2026-12-31T14:56:00.324Z",
+    "at": "2026-12-31T21:24:55.497Z",
     "successful": true,
     "settled": 0
   }
