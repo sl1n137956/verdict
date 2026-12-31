@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2026-12-31T08:34:58+00:00",
+ "generatedAt": "2026-12-31T10:02:08+00:00",
  "trainedGames": 27634,
  "backtest": {
   "tested_games": 20938,
@@ -75,7 +75,7 @@
    },
    "line": {
     "spread": 8.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "SA -8.5"
    },
    "vsLine": 1.4
@@ -119,7 +119,7 @@
    },
    "line": {
     "spread": -10.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "ATL -10.5"
    },
    "vsLine": -0.4
@@ -150,7 +150,7 @@
    },
    "line": {
     "spread": -11.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "CLE -11.5"
    },
    "vsLine": 0.3
@@ -185,7 +185,7 @@
    },
    "line": {
     "spread": -2.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "IND -2.5"
    },
    "vsLine": 1.2
@@ -233,7 +233,7 @@
    },
    "line": {
     "spread": 2.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "DEN -2.5"
    },
    "vsLine": 1.0
@@ -264,7 +264,7 @@
    },
    "line": {
     "spread": 4.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "BKN -4.5"
    },
    "vsLine": 2.3
@@ -290,7 +290,7 @@
    },
    "line": {
     "spread": 12.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "LAL -12.5"
    },
    "vsLine": 5.3
@@ -321,7 +321,7 @@
    },
    "line": {
     "spread": -2.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "OKC -2.5"
    },
    "vsLine": 1.1
@@ -352,7 +352,7 @@
    },
    "line": {
     "spread": 2.5,
-    "book": "Draft Kings",
+    "book": "DraftKings",
     "details": "NY -2.5"
    },
    "vsLine": -0.5
