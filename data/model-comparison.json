@@ -29619,7 +29619,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2545412472521116
+          "fair": 0.2545412472521116,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "home",
@@ -29641,7 +29643,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7454587527478885
+          "fair": 0.7454587527478885,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "away",
@@ -29663,7 +29667,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5116472756510612
+          "fair": 0.5116472756510612,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "home",
@@ -29685,7 +29691,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48835272434893895
+          "fair": 0.48835272434893895,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "over",
@@ -29707,7 +29715,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4942255045954147
+          "fair": 0.4942255045954147,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "under",
@@ -29729,7 +29739,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5057744954045853
+          "fair": 0.5057744954045853,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.007Z"
         },
         {
           "side": "away",
@@ -29754,7 +29766,9 @@
           "fair": 0.27936137846713777,
           "closingOdds": 237,
           "closingFair": 0.29820068737785566,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "home",
@@ -29779,7 +29793,9 @@
           "fair": 0.7206386215328623,
           "closingOdds": -259,
           "closingFair": 0.7017993126221445,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "away",
@@ -29801,7 +29817,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5077532392879257
+          "fair": 0.5077532392879257,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "home",
@@ -29823,7 +29841,9 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.4922467607120744
+          "fair": 0.4922467607120744,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "over",
@@ -29845,7 +29865,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5066685979821841
+          "fair": 0.5066685979821841,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "under",
@@ -29867,7 +29889,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49333140201781595
+          "fair": 0.49333140201781595,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "away",
@@ -29892,7 +29916,9 @@
           "fair": 0.8126377135757723,
           "closingOdds": -562,
           "closingFair": 0.8268600719358304,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "home",
@@ -29917,7 +29943,9 @@
           "fair": 0.18736228642422786,
           "closingOdds": 491,
           "closingFair": 0.1731399280641695,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "away",
@@ -29939,7 +29967,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5040542518484128
+          "fair": 0.5040542518484128,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.008Z"
         },
         {
           "side": "home",
@@ -29961,7 +29991,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4959457481515872
+          "fair": 0.4959457481515872,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         }
       ]
     },
@@ -30000,7 +30032,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.490989602076833
+          "fair": 0.490989602076833,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "under",
@@ -30022,7 +30056,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5090103979231668
+          "fair": 0.5090103979231668,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "over",
@@ -30044,7 +30080,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5047641510106851
+          "fair": 0.5047641510106851,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "under",
@@ -30066,7 +30104,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49523584898931494
+          "fair": 0.49523584898931494,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "away",
@@ -30091,7 +30131,9 @@
           "fair": 0.4908340971585702,
           "closingOdds": -104,
           "closingFair": 0.4930284439486894,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "home",
@@ -30116,7 +30158,9 @@
           "fair": 0.5091659028414299,
           "closingOdds": -106,
           "closingFair": 0.5069715560513107,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "over",
@@ -30141,7 +30185,9 @@
           "fair": 0.5045156920298035,
           "closingOdds": -110,
           "closingFair": 0.5006897420910467,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.009Z"
         },
         {
           "side": "under",
@@ -30166,7 +30212,9 @@
           "fair": 0.4954843079701965,
           "closingOdds": 100,
           "closingFair": 0.4993102579089534,
-          "closingAt": "2026-12-31T00:07:50.446Z"
+          "closingAt": "2026-12-31T00:07:50.446Z",
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.010Z"
         }
       ]
     },
@@ -30197,7 +30245,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5023229882921391
+          "fair": 0.5023229882921391,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.010Z"
         },
         {
           "side": "home",
@@ -30219,7 +30269,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.497677011707861
+          "fair": 0.497677011707861,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.010Z"
         },
         {
           "side": "over",
@@ -30241,7 +30293,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5022575401842152
+          "fair": 0.5022575401842152,
+          "result": "Lost",
+          "settledAt": "2026-12-31T06:25:38.010Z"
         },
         {
           "side": "under",
@@ -30263,15 +30317,563 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49774245981578463
+          "fair": 0.49774245981578463,
+          "result": "Won",
+          "settledAt": "2026-12-31T06:25:38.010Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2026-12-31",
+      "mode": "forward",
+      "time": "2026-12-31T06:25:33.616Z",
+      "sport": "nba",
+      "quoted": 9,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": -346,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.7526501766784451,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.7527,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.7526501766784454
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": 316,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.24734982332155478,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Longshot without enough edge",
+          "probability": 0.2473,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.24734982332155478
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": -8.5,
+          "odds": -119,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5085,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5085169883038969
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": 8.5,
+          "odds": 107,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4915,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4914830116961031
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 208.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4954843079701965
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 208.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Charlotte Hornets",
+          "away": "San Antonio Spurs",
+          "startsAt": "2026-12-31T18:00:00.000Z",
+          "gameId": "nba:charlottehornets-sanantoniospurs:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5045156920298035
+        },
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": 376,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.22683885457608083,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Longshot without enough edge",
+          "probability": 0.2268,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.22683885457608083
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": -413,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.7731611454239191,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.7732,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.7731611454239191
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 9.5,
+          "odds": 107,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4887,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.48865389033264894
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -9.5,
+          "odds": -117,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5113,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.511346109667351
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5044,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.504351564448979
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 228.5,
+          "odds": -102,
+          "sport": "nba",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:atlantahawks-milwaukeebucks:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4956,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.495648435551021
+        },
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": 457,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.19249845009299446,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Longshot without enough edge",
+          "probability": 0.1925,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.19249845009299446
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": -504,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": 0.8075015499070056,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.8075,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.8075015499070056
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 11.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4898,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4897596941561988
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -11.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5102,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5102403058438012
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 229.5,
+          "odds": -104,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5045156920298035
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 229.5,
+          "odds": -108,
+          "sport": "nba",
+          "home": "Cleveland Cavaliers",
+          "away": "Los Angeles Clippers",
+          "startsAt": "2026-12-31T20:00:00.000Z",
+          "gameId": "nba:clevelandcavaliers-losangelesclippers:2026-12-31",
+          "recordedAt": "2026-12-31T06:25:33.616Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.4954843079701965
+        }
+      ]
+    },
+    {
+      "key": "forward|nfl|2026-12-31",
+      "mode": "forward",
+      "time": "2026-12-31T06:25:33.439Z",
+      "sport": "nfl",
+      "quoted": 1,
+      "picks": [
+        {
+          "side": "away",
+          "mk": "ml",
+          "point": null,
+          "odds": 491,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": 0.18481144697158666,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Longshot without enough edge",
+          "probability": 0.1848,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.18481144697158666
+        },
+        {
+          "side": "home",
+          "mk": "ml",
+          "point": null,
+          "odds": -542,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": 0.8151885530284134,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Avoid",
+          "reason": "Extreme favorite",
+          "probability": 0.8152,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.8151885530284133
+        },
+        {
+          "side": "away",
+          "mk": "spread",
+          "point": 11.5,
+          "odds": -112,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5023,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5022899015342339
+        },
+        {
+          "side": "home",
+          "mk": "spread",
+          "point": -11.5,
+          "odds": -108,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4977,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4977100984657659
+        },
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 51.5,
+          "odds": -106,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.5044523597506678
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 51.5,
+          "odds": -104,
+          "sport": "nfl",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "startsAt": "2027-01-01T01:15:00.000Z",
+          "gameId": "nfl:baltimoreravens-cincinnatibengals:2027-01-01",
+          "recordedAt": "2026-12-31T06:25:33.439Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Novig after fees",
+          "fair": 0.49554764024933207
         }
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-31T00:08:21.654Z",
-  "lastGradingAt": "2026-12-31T00:08:21.857Z",
+  "lastCaptureAt": "2026-12-31T06:25:37.813Z",
+  "lastGradingAt": "2026-12-31T06:25:38.343Z",
   "lastGradingRun": {
-    "at": "2026-12-31T00:08:21.857Z",
+    "at": "2026-12-31T06:25:38.343Z",
     "successful": true,
     "settled": 0
   }
