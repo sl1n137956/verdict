@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2027-01-01T08:53:54+00:00",
+ "generatedAt": "2027-01-01T21:49:56+00:00",
  "trainedGames": 27643,
  "backtest": {
   "tested_games": 20938,
@@ -54,31 +54,44 @@
    "startsAt": "2027-01-01T22:00Z",
    "home": "WSH",
    "away": "SA",
-   "homeWin": 0.172,
-   "margin": -11.9,
+   "homeWin": 0.266,
+   "margin": -7.8,
    "why": {
     "Team rating": -10.3,
     "Player quality": -5.0,
+    "Injuries": 3.7,
     "Home court": 2.6,
     "Rest": 1.7,
-    "Recent form": -0.5,
-    "Injuries": -0.4
+    "Recent form": -0.5
    },
    "out": {
     "home": [
      {
       "name": "K. George",
       "min": 25
+     },
+     {
+      "name": "W. Riley",
+      "min": 23
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "S. Castle",
+      "min": 32
+     },
+     {
+      "name": "J. Champagnie",
+      "min": 31
+     }
+    ]
    },
    "line": {
-    "spread": 12.5,
+    "spread": 11.5,
     "book": "DraftKings",
-    "details": "SA -12.5"
+    "details": "SA -11.5"
    },
-   "vsLine": 0.6
+   "vsLine": 3.7
   },
   {
    "id": "401910236",
@@ -110,24 +123,24 @@
     ]
    },
    "line": {
-    "spread": -7.5,
+    "spread": -6.5,
     "book": "DraftKings",
-    "details": "DET -7.5"
+    "details": "DET -6.5"
    },
-   "vsLine": -1.8
+   "vsLine": -0.8
   },
   {
    "id": "401910237",
    "startsAt": "2027-01-02T00:30Z",
    "home": "TOR",
    "away": "LAC",
-   "homeWin": 0.673,
-   "margin": 5.6,
+   "homeWin": 0.706,
+   "margin": 6.8,
    "why": {
     "Home court": 2.6,
     "Team rating": 2.5,
     "Rest": 1.7,
-    "Injuries": -1.4,
+    "Injuries": -0.3,
     "Recent form": 0.2,
     "Player quality": 0.1
    },
@@ -138,14 +151,23 @@
       "min": 16
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "D. Garland",
+      "min": 20
+     },
+     {
+      "name": "B. Miller",
+      "min": 17
+     }
+    ]
    },
    "line": {
-    "spread": -8.5,
+    "spread": -9.5,
     "book": "DraftKings",
-    "details": "TOR -8.5"
+    "details": "TOR -9.5"
    },
-   "vsLine": -2.9
+   "vsLine": -2.7
   },
   {
    "id": "401910238",
@@ -172,11 +194,11 @@
     "away": []
    },
    "line": {
-    "spread": 11.5,
+    "spread": 12.5,
     "book": "DraftKings",
-    "details": "PHI -11.5"
+    "details": "PHI -12.5"
    },
-   "vsLine": 1.7
+   "vsLine": 2.7
   },
   {
    "id": "401910239",
@@ -207,24 +229,24 @@
     ]
    },
    "line": {
-    "spread": -14.5,
+    "spread": -13.5,
     "book": "DraftKings",
-    "details": "HOU -14.5"
+    "details": "HOU -13.5"
    },
-   "vsLine": -6.1
+   "vsLine": -5.1
   },
   {
    "id": "401910240",
    "startsAt": "2027-01-02T02:30Z",
    "home": "UTAH",
    "away": "BOS",
-   "homeWin": 0.156,
-   "margin": -12.7,
+   "homeWin": 0.276,
+   "margin": -7.5,
    "why": {
     "Team rating": -8.9,
     "Player quality": -3.5,
+    "Injuries": 2.7,
     "Home court": 2.6,
-    "Injuries": -2.5,
     "Rest": -0.2,
     "Recent form": -0.1
    },
@@ -247,14 +269,23 @@
       "min": 14
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "J. Tatum",
+      "min": 34
+     },
+     {
+      "name": "M. Robinson",
+      "min": 19
+     }
+    ]
    },
    "line": {
     "spread": 8.5,
     "book": "DraftKings",
     "details": "BOS -8.5"
    },
-   "vsLine": -4.2
+   "vsLine": 1.0
   },
   {
    "id": "401910241",
@@ -529,19 +560,28 @@
    "startsAt": "2027-01-03T03:00Z",
    "home": "POR",
    "away": "BOS",
-   "homeWin": 0.319,
-   "margin": -5.9,
+   "homeWin": 0.478,
+   "margin": -0.7,
    "why": {
+    "Injuries": 5.1,
     "Team rating": -4.6,
     "Player quality": -2.6,
     "Home court": 2.6,
     "Recent form": -1.0,
-    "Rest": -0.2,
-    "Injuries": -0.1
+    "Rest": -0.2
    },
    "out": {
     "home": [],
-    "away": []
+    "away": [
+     {
+      "name": "J. Tatum",
+      "min": 34
+     },
+     {
+      "name": "M. Robinson",
+      "min": 19
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -674,14 +714,14 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "WSH",
    "away": "LAC",
-   "homeWin": 0.526,
-   "margin": 0.8,
+   "homeWin": 0.569,
+   "margin": 2.2,
    "why": {
     "Home court": 2.6,
     "Team rating": -1.6,
+    "Injuries": 1.0,
     "Recent form": 0.9,
     "Player quality": -0.4,
-    "Injuries": -0.4,
     "Rest": -0.2
    },
    "out": {
@@ -689,9 +729,22 @@
      {
       "name": "K. George",
       "min": 25
+     },
+     {
+      "name": "W. Riley",
+      "min": 23
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "D. Garland",
+      "min": 20
+     },
+     {
+      "name": "B. Miller",
+      "min": 17
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -723,13 +776,13 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "MIN",
    "away": "SA",
-   "homeWin": 0.274,
-   "margin": -7.5,
+   "homeWin": 0.385,
+   "margin": -3.7,
    "why": {
     "Team rating": -3.5,
     "Player quality": -3.3,
     "Home court": 2.6,
-    "Injuries": -1.9,
+    "Injuries": 1.9,
     "Recent form": -1.1,
     "Rest": -0.2
    },
@@ -744,7 +797,16 @@
       "min": 13
      }
     ],
-    "away": []
+    "away": [
+     {
+      "name": "S. Castle",
+      "min": 32
+     },
+     {
+      "name": "J. Champagnie",
+      "min": 31
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -20735,8 +20797,8 @@
    "startsAt": "2027-01-01T22:00Z",
    "home": "WSH",
    "away": "SA",
-   "homeWin": 0.172,
-   "margin": -11.9
+   "homeWin": 0.266,
+   "margin": -7.8
   },
   {
    "id": "401910236",
@@ -20751,8 +20813,8 @@
    "startsAt": "2027-01-02T00:30Z",
    "home": "TOR",
    "away": "LAC",
-   "homeWin": 0.673,
-   "margin": 5.6
+   "homeWin": 0.706,
+   "margin": 6.8
   },
   {
    "id": "401910238",
@@ -20775,8 +20837,8 @@
    "startsAt": "2027-01-02T02:30Z",
    "home": "UTAH",
    "away": "BOS",
-   "homeWin": 0.156,
-   "margin": -12.7
+   "homeWin": 0.276,
+   "margin": -7.5
   },
   {
    "id": "401910241",
@@ -20855,8 +20917,8 @@
    "startsAt": "2027-01-03T03:00Z",
    "home": "POR",
    "away": "BOS",
-   "homeWin": 0.319,
-   "margin": -5.9
+   "homeWin": 0.478,
+   "margin": -0.7
   },
   {
    "id": "401910251",
@@ -20895,8 +20957,8 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "WSH",
    "away": "LAC",
-   "homeWin": 0.526,
-   "margin": 0.8
+   "homeWin": 0.569,
+   "margin": 2.2
   },
   {
    "id": "401910256",
@@ -20911,8 +20973,8 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "MIN",
    "away": "SA",
-   "homeWin": 0.274,
-   "margin": -7.5
+   "homeWin": 0.385,
+   "margin": -3.7
   },
   {
    "id": "401910258",
