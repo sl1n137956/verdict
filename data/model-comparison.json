@@ -31391,7 +31391,10 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.31563041074781495
+          "fair": 0.31563041074781495,
+          "closingOdds": 221,
+          "closingFair": 0.30868052457846373,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "home",
@@ -31413,7 +31416,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.6843695892521849
+          "fair": 0.6843695892521849,
+          "closingOdds": -241,
+          "closingFair": 0.6913194754215363,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "away",
@@ -31435,7 +31441,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49060365256334987
+          "fair": 0.49060365256334987,
+          "closingOdds": -104,
+          "closingFair": 0.4930284439486894,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "home",
@@ -31457,7 +31466,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5093963474366502
+          "fair": 0.5093963474366502,
+          "closingOdds": -108,
+          "closingFair": 0.5069715560513107,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "over",
@@ -31523,7 +31535,10 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.2637519154916935
+          "fair": 0.2637519154916935,
+          "closingOdds": 325,
+          "closingFair": 0.2342786683107275,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "home",
@@ -31545,7 +31560,10 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.7362480845083066
+          "fair": 0.7362480845083066,
+          "closingOdds": -355,
+          "closingFair": 0.7657213316892726,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "away",
@@ -31804,7 +31822,10 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5
+          "fair": 0.5,
+          "closingOdds": -106,
+          "closingFair": 0.5046466242274987,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "home",
@@ -31826,7 +31847,10 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.5
+          "fair": 0.5,
+          "closingOdds": -104,
+          "closingFair": 0.4953533757725013,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "over",
@@ -31848,7 +31872,10 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.4978050921861282
+          "fair": 0.4978050921861282,
+          "closingOdds": -108,
+          "closingFair": 0.5030678214838331,
+          "closingAt": "2027-01-01T23:47:48.874Z"
         },
         {
           "side": "under",
@@ -31870,15 +31897,71 @@
           "stars": 3,
           "ms": "",
           "book": "Kalshi after fees",
-          "fair": 0.5021949078138718
+          "fair": 0.5021949078138718,
+          "closingOdds": -102,
+          "closingFair": 0.49693217851616683,
+          "closingAt": "2027-01-01T23:47:48.874Z"
+        }
+      ]
+    },
+    {
+      "key": "forward|nba|2027-01-01",
+      "mode": "forward",
+      "time": "2027-01-01T23:47:48.874Z",
+      "sport": "nba",
+      "quoted": 5,
+      "picks": [
+        {
+          "side": "over",
+          "mk": "total",
+          "point": 212.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Orlando Magic",
+          "startsAt": "2027-01-02T00:30:00.000Z",
+          "gameId": "nba:detroitpistons-orlandomagic:2027-01-02",
+          "recordedAt": "2027-01-01T23:47:48.874Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.4955,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.4954843079701965
+        },
+        {
+          "side": "under",
+          "mk": "total",
+          "point": 212.5,
+          "odds": -110,
+          "sport": "nba",
+          "home": "Detroit Pistons",
+          "away": "Orlando Magic",
+          "startsAt": "2027-01-02T00:30:00.000Z",
+          "gameId": "nba:detroitpistons-orlandomagic:2027-01-02",
+          "recordedAt": "2027-01-01T23:47:48.874Z",
+          "pinnacle": null,
+          "model": "Current Verdict",
+          "modelVersion": "f69fe10ff62c05b25ec32454bfc6bc09c997c29f",
+          "decision": "Pass",
+          "reason": "No edge",
+          "probability": 0.5045,
+          "stars": 3,
+          "ms": "",
+          "book": "Bovada",
+          "fair": 0.5045156920298035
         }
       ]
     }
   ],
-  "lastCaptureAt": "2027-01-01T18:14:46.803Z",
-  "lastGradingAt": "2027-01-01T18:14:46.914Z",
+  "lastCaptureAt": "2027-01-01T23:48:08.209Z",
+  "lastGradingAt": "2027-01-01T23:48:08.401Z",
   "lastGradingRun": {
-    "at": "2027-01-01T18:14:46.914Z",
+    "at": "2027-01-01T23:48:08.401Z",
     "successful": true,
     "settled": 0
   }
