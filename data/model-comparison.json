@@ -30494,7 +30494,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.22683885457608083
+          "fair": 0.22683885457608083,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30516,7 +30518,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.7731611454239191
+          "fair": 0.7731611454239191,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "away",
@@ -30538,7 +30542,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.48865389033264894
+          "fair": 0.48865389033264894,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30560,7 +30566,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.511346109667351
+          "fair": 0.511346109667351,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "over",
@@ -30582,7 +30590,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.504351564448979
+          "fair": 0.504351564448979,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "under",
@@ -30604,7 +30614,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.495648435551021
+          "fair": 0.495648435551021,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "away",
@@ -30626,7 +30638,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.19249845009299446
+          "fair": 0.19249845009299446,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30648,7 +30662,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.8075015499070056
+          "fair": 0.8075015499070056,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "away",
@@ -30670,7 +30686,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4897596941561988
+          "fair": 0.4897596941561988,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30692,7 +30710,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5102403058438012
+          "fair": 0.5102403058438012,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "over",
@@ -30714,7 +30734,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5045156920298035
+          "fair": 0.5045156920298035,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "under",
@@ -30736,7 +30758,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4954843079701965
+          "fair": 0.4954843079701965,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         }
       ]
     },
@@ -30908,7 +30932,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.4908340971585702
+          "fair": 0.4908340971585702,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30930,7 +30956,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5091659028414299
+          "fair": 0.5091659028414299,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "away",
@@ -30952,7 +30980,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.42811085076020505
+          "fair": 0.42811085076020505,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "home",
@@ -30974,7 +31004,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.571889149239795
+          "fair": 0.571889149239795,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.691Z"
         },
         {
           "side": "away",
@@ -30996,7 +31028,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49161156103098097
+          "fair": 0.49161156103098097,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.692Z"
         },
         {
           "side": "home",
@@ -31018,7 +31052,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.5083884389690191
+          "fair": 0.5083884389690191,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.692Z"
         },
         {
           "side": "over",
@@ -31040,7 +31076,9 @@
           "stars": 3,
           "ms": "",
           "book": "Bovada",
-          "fair": 0.502225882562436
+          "fair": 0.502225882562436,
+          "result": "Won",
+          "settledAt": "2027-01-01T02:11:40.692Z"
         },
         {
           "side": "under",
@@ -31062,7 +31100,9 @@
           "stars": 3,
           "ms": "",
           "book": "Novig after fees",
-          "fair": 0.49777411743756406
+          "fair": 0.49777411743756406,
+          "result": "Lost",
+          "settledAt": "2027-01-01T02:11:40.692Z"
         }
       ]
     },
@@ -31177,10 +31217,10 @@
       ]
     }
   ],
-  "lastCaptureAt": "2026-12-31T21:24:52.726Z",
-  "lastGradingAt": "2026-12-31T21:24:55.497Z",
+  "lastCaptureAt": "2027-01-01T02:11:40.527Z",
+  "lastGradingAt": "2027-01-01T02:11:41.014Z",
   "lastGradingRun": {
-    "at": "2026-12-31T21:24:55.497Z",
+    "at": "2027-01-01T02:11:41.014Z",
     "successful": true,
     "settled": 0
   }
