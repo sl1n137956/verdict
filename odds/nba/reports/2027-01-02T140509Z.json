@@ -1,0 +1,1398 @@
+{
+  "board_games_outside_today_tomorrow": [],
+  "capture_utc": "2027-01-02T14:05:09Z",
+  "draftkings_games": 10,
+  "errors": [],
+  "finals_first_seen": 0,
+  "kalshi_games": 10,
+  "kalshi_series": "KXNBAGAME",
+  "live_elo_forecasts": {
+    "eligible_pregame": 20,
+    "missing": 0,
+    "ok": 20,
+    "page": 10,
+    "pick_engine": 10,
+    "primary_model": "verdict_live_elo_pick_engine"
+  },
+  "polymarket_us_events_outside_window": 32,
+  "polymarket_us_games": 10,
+  "polymarket_us_league": "nba",
+  "polymarket_us_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key.",
+  "priced_rows": 388,
+  "rows_with_missing_price": 0,
+  "run_id": "53307912350.1",
+  "samples": {
+    "draftkings": [
+      {
+        "ask_size": null,
+        "away": "Cleveland Cavaliers",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "capture_utc": "2027-01-02T14:05:10Z",
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.574468,
+        "minutes_to_start": 234.83,
+        "observation": "live",
+        "outcome": "Cleveland Cavaliers",
+        "price_format": "american",
+        "provider_timestamp": "2027-01-02T14:05:02Z",
+        "provider_timestamp_source": "book_last_update",
+        "raw_price": -135,
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "away",
+        "source": "verdict",
+        "sport": "nba",
+        "venue": "draftkings",
+        "venue_market_id": "draftkings:nba:charlottehornets-clevelandcavaliers:2027-01-02:h2h"
+      },
+      {
+        "ask_size": null,
+        "away": "Cleveland Cavaliers",
+        "best_ask": null,
+        "best_bid": null,
+        "bid_size": null,
+        "capture_utc": "2027-01-02T14:05:10Z",
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.46729,
+        "minutes_to_start": 234.83,
+        "observation": "live",
+        "outcome": "Charlotte Hornets",
+        "price_format": "american",
+        "provider_timestamp": "2027-01-02T14:05:02Z",
+        "provider_timestamp_source": "book_last_update",
+        "raw_price": 114,
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "home",
+        "source": "verdict",
+        "sport": "nba",
+        "venue": "draftkings",
+        "venue_market_id": "draftkings:nba:charlottehornets-clevelandcavaliers:2027-01-02:h2h"
+      }
+    ],
+    "kalshi": [
+      {
+        "ask_derived": true,
+        "ask_size": "63903.55",
+        "away": "Cleveland Cavaliers",
+        "best_ask": "0.5700",
+        "best_bid": "0.5600",
+        "bid_size": "523.44",
+        "capture_utc": "2027-01-02T14:05:10Z",
+        "fee_schedule": {
+          "contract_terms_url": "https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",
+          "fee_multiplier": 1,
+          "fee_type": "quadratic_with_maker_fees",
+          "series_ticker": "KXNBAGAME",
+          "series_updated_ts": "2026-12-28T20:59:17.910371Z",
+          "venue": "kalshi"
+        },
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.57,
+        "minutes_to_start": 234.82,
+        "observation": "live",
+        "ot_check": "series",
+        "outcome": "Cleveland Cavaliers",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": "yes ask = 1 - best no bid; ask size is that no bid size",
+        "provider_timestamp": null,
+        "raw_price": "0.5700",
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "away",
+        "source": "kalshi",
+        "sport": "nba",
+        "venue": "kalshi",
+        "venue_market_id": "KXNBAGAME-27JAN02CLECHA-CLE"
+      },
+      {
+        "ask_derived": true,
+        "ask_size": "64255.98",
+        "away": "Cleveland Cavaliers",
+        "best_ask": "0.4500",
+        "best_bid": "0.4300",
+        "bid_size": "14066.15",
+        "capture_utc": "2027-01-02T14:05:11Z",
+        "fee_schedule": {
+          "contract_terms_url": "https://assets.kalshi.com/contract_terms/BASKETBALLGAMEWIN.pdf",
+          "fee_multiplier": 1,
+          "fee_type": "quadratic_with_maker_fees",
+          "series_ticker": "KXNBAGAME",
+          "series_updated_ts": "2026-12-28T20:59:17.910371Z",
+          "venue": "kalshi"
+        },
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.45,
+        "minutes_to_start": 234.81,
+        "observation": "live",
+        "ot_check": "series",
+        "outcome": "Charlotte Hornets",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": "yes ask = 1 - best no bid; ask size is that no bid size",
+        "provider_timestamp": null,
+        "raw_price": "0.4500",
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "home",
+        "source": "kalshi",
+        "sport": "nba",
+        "venue": "kalshi",
+        "venue_market_id": "KXNBAGAME-27JAN02CLECHA-CHA"
+      }
+    ],
+    "polymarket_us": [
+      {
+        "ask_derived": false,
+        "ask_size": "17367.1700",
+        "away": "Cleveland Cavaliers",
+        "best_ask": "0.5680",
+        "best_bid": "0.5670",
+        "bid_size": "4724.2800",
+        "book_state": "MARKET_STATE_OPEN",
+        "capture_utc": "2027-01-02T14:05:15Z",
+        "fee_schedule": {
+          "fee_coefficient": 0.11,
+          "schedule_note": "feeCoefficient is the number on this market. The published schedule is fee = coefficient * contracts * price * (1 - price). This collector does not turn that into a dollar fee.",
+          "schedule_url": "https://docs.polymarket.us/fees.md",
+          "venue": "polymarket_us"
+        },
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.568,
+        "minutes_to_start": 234.74,
+        "observation": "live",
+        "ot_check": "explicit",
+        "outcome": "Cleveland Cavaliers",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": null,
+        "provider_timestamp": "2027-01-02T14:04:34Z",
+        "raw_price": "0.5680",
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "away",
+        "source": "polymarket_us",
+        "sport": "nba",
+        "venue": "polymarket_us",
+        "venue_market_id": "aec-nba-cle-cha-2027-01-02-v2:yes",
+        "venue_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key."
+      },
+      {
+        "ask_derived": true,
+        "ask_size": "4724.2800",
+        "away": "Cleveland Cavaliers",
+        "best_ask": "0.4330",
+        "best_bid": "0.4320",
+        "bid_size": "17367.1700",
+        "book_state": "MARKET_STATE_OPEN",
+        "capture_utc": "2027-01-02T14:05:15Z",
+        "fee_schedule": {
+          "fee_coefficient": 0.11,
+          "schedule_note": "feeCoefficient is the number on this market. The published schedule is fee = coefficient * contracts * price * (1 - price). This collector does not turn that into a dollar fee.",
+          "schedule_url": "https://docs.polymarket.us/fees.md",
+          "venue": "polymarket_us"
+        },
+        "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+        "game_status": "pre",
+        "home": "Charlotte Hornets",
+        "implied_prob": 0.433,
+        "minutes_to_start": 234.74,
+        "observation": "live",
+        "ot_check": "explicit",
+        "outcome": "Charlotte Hornets",
+        "price_format": "probability",
+        "price_missing_reason": null,
+        "price_note": "short-side bid and ask are 1 minus the other side of the yes book",
+        "provider_timestamp": "2027-01-02T14:04:34Z",
+        "raw_price": "0.4330",
+        "run_id": "53307912350.1",
+        "scheduled_start_utc": "2027-01-02T18:00:00Z",
+        "side": "home",
+        "source": "polymarket_us",
+        "sport": "nba",
+        "venue": "polymarket_us",
+        "venue_market_id": "aec-nba-cle-cha-2027-01-02-v2:no",
+        "venue_note": "Polymarket US (gateway.polymarket.us), the US-regulated exchange. Public market data, no API key."
+      }
+    ]
+  },
+  "slate": [
+    {
+      "away": "Cleveland Cavaliers",
+      "draftkings": true,
+      "game_id": "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+      "home": "Charlotte Hornets",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-02T18:00:00Z",
+      "venues": [
+        "10bet",
+        "1win",
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bcgame",
+        "bet105",
+        "bet365",
+        "bet99",
+        "betano",
+        "betfred",
+        "betjack",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betparx",
+        "betr",
+        "betrivers",
+        "betsson",
+        "betuk",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "boylesports",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "coral",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "heritage",
+        "kalshi",
+        "ladbrokes",
+        "leovegas",
+        "lowvig",
+        "onyxodds",
+        "paddypower",
+        "pinnacle",
+        "pointsbet",
+        "polymarket_us",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "tonybet",
+        "virginbet",
+        "williamhillus"
+      ]
+    },
+    {
+      "away": "New York Knicks",
+      "draftkings": true,
+      "game_id": "nba:denvernuggets-newyorkknicks:2027-01-02",
+      "home": "Denver Nuggets",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-02T22:00:00Z",
+      "venues": [
+        "10bet",
+        "1win",
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bcgame",
+        "bet105",
+        "bet365",
+        "bet99",
+        "betano",
+        "betfred",
+        "betjack",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betparx",
+        "betr",
+        "betrivers",
+        "betsson",
+        "betuk",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "boylesports",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "coral",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "heritage",
+        "kalshi",
+        "ladbrokes",
+        "leovegas",
+        "lowvig",
+        "onyxodds",
+        "paddypower",
+        "pinnacle",
+        "pointsbet",
+        "polymarket_us",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "tonybet",
+        "unibet",
+        "virginbet",
+        "williamhillus"
+      ]
+    },
+    {
+      "away": "Minnesota Timberwolves",
+      "draftkings": true,
+      "game_id": "nba:indianapacers-minnesotatimberwolves:2027-01-03",
+      "home": "Indiana Pacers",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T00:00:00Z",
+      "venues": [
+        "10bet",
+        "1win",
+        "1xbet",
+        "888sport",
+        "ballybet",
+        "bcgame",
+        "bet105",
+        "bet365",
+        "bet99",
+        "betano",
+        "betfred",
+        "betjack",
+        "betmgm",
+        "betonline",
+        "betopenly",
+        "betparx",
+        "betr",
+        "betrivers",
+        "betsson",
+        "betuk",
+        "betus",
+        "betvictor",
+        "betway",
+        "bovada",
+        "boylesports",
+        "bwin",
+        "caesars",
+        "circa",
+        "cloudbet",
+        "coral",
+        "draftkings",
+        "fanatics",
+        "fanduel",
+        "fliff",
+        "hardrock",
+        "heritage",
+        "kalshi",
+        "ladbrokes",
+        "leovegas",
+        "lowvig",
+        "onyxodds",
+        "paddypower",
+        "pinnacle",
+        "pointsbet",
+        "polymarket_us",
+        "rainbet",
+        "rebet",
+        "sbobet",
+        "shuffle",
+        "skybet",
+        "sportbet",
+        "stake",
+        "thescore",
+        "thunderpick",
+        "tonybet",
+        "unibet",
+        "virginbet",
+        "williamhillus"
+      ]
+    },
+    {
+      "away": "Miami Heat",
+      "draftkings": true,
+      "game_id": "espn:nba:401910244",
+      "home": "New Orleans Pelicans",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T00:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Dallas Mavericks",
+      "draftkings": true,
+      "game_id": "espn:nba:401910245",
+      "home": "Atlanta Hawks",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T00:30:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Los Angeles Lakers",
+      "draftkings": true,
+      "game_id": "espn:nba:401910246",
+      "home": "Chicago Bulls",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T01:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Utah Jazz",
+      "draftkings": true,
+      "game_id": "espn:nba:401910247",
+      "home": "Oklahoma City Thunder",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T01:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Brooklyn Nets",
+      "draftkings": true,
+      "game_id": "espn:nba:401910248",
+      "home": "Golden State Warriors",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T01:30:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Sacramento Kings",
+      "draftkings": true,
+      "game_id": "espn:nba:401910249",
+      "home": "Phoenix Suns",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T02:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    },
+    {
+      "away": "Boston Celtics",
+      "draftkings": true,
+      "game_id": "espn:nba:401910250",
+      "home": "Portland Trail Blazers",
+      "kalshi": true,
+      "polymarket_us": true,
+      "scheduled_start_utc": "2027-01-03T03:00:00Z",
+      "venues": [
+        "draftkings",
+        "kalshi",
+        "polymarket_us"
+      ]
+    }
+  ],
+  "slate_game_ids": [
+    "nba:charlottehornets-clevelandcavaliers:2027-01-02",
+    "nba:denvernuggets-newyorkknicks:2027-01-02",
+    "nba:indianapacers-minnesotatimberwolves:2027-01-03",
+    "espn:nba:401910244",
+    "espn:nba:401910245",
+    "espn:nba:401910246",
+    "espn:nba:401910247",
+    "espn:nba:401910248",
+    "espn:nba:401910249",
+    "espn:nba:401910250"
+  ],
+  "slate_games": 10,
+  "sport": "nba",
+  "unmatched": [
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Denver"
+      ],
+      "title": "Detroit wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03DETDEN-DET"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Denver"
+      ],
+      "title": "Denver wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03DETDEN-DEN"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Charlotte",
+        "Milwaukee"
+      ],
+      "title": "Charlotte wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03CHAMIL-CHA"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Charlotte",
+        "Milwaukee"
+      ],
+      "title": "Milwaukee wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03CHAMIL-MIL"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Memphis",
+        "Orlando"
+      ],
+      "title": "Memphis wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03MEMORL-MEM"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Memphis",
+        "Orlando"
+      ],
+      "title": "Orlando wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03MEMORL-ORL"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Cleveland",
+        "Houston"
+      ],
+      "title": "Cleveland wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03CLEHOU-CLE"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Cleveland",
+        "Houston"
+      ],
+      "title": "Houston wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03CLEHOU-HOU"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "Washington"
+      ],
+      "title": "Los Angeles C wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03LACWAS-LAC"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "Washington"
+      ],
+      "title": "Washington wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03LACWAS-WAS"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles L",
+        "Toronto"
+      ],
+      "title": "Los Angeles L wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03LALTOR-LAL"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles L",
+        "Toronto"
+      ],
+      "title": "Toronto wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03LALTOR-TOR"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "San Antonio",
+        "Minnesota"
+      ],
+      "title": "San Antonio wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03SASMIN-SAS"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "San Antonio",
+        "Minnesota"
+      ],
+      "title": "Minnesota wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03SASMIN-MIN"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Sacramento",
+        "Oklahoma City"
+      ],
+      "title": "Sacramento wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03SACOKC-SAC"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Sacramento",
+        "Oklahoma City"
+      ],
+      "title": "Oklahoma City wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN03SACOKC-OKC"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Philadelphia"
+      ],
+      "title": "Atlanta wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04ATLPHI-ATL"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Philadelphia"
+      ],
+      "title": "Philadelphia wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04ATLPHI-PHI"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Chicago",
+        "Indiana"
+      ],
+      "title": "Chicago wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04CHIIND-CHI"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Chicago",
+        "Indiana"
+      ],
+      "title": "Indiana wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04CHIIND-IND"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Dallas",
+        "New Orleans"
+      ],
+      "title": "Dallas wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04DALNOP-DAL"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Dallas",
+        "New Orleans"
+      ],
+      "title": "New Orleans wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04DALNOP-NOP"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Brooklyn",
+        "Utah"
+      ],
+      "title": "Brooklyn wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04BKNUTA-BKN"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Brooklyn",
+        "Utah"
+      ],
+      "title": "Utah wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04BKNUTA-UTA"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Boston",
+        "Phoenix"
+      ],
+      "title": "Boston wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04BOSPHX-BOS"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Boston",
+        "Phoenix"
+      ],
+      "title": "Phoenix wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04BOSPHX-PHX"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Portland"
+      ],
+      "title": "New York wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04NYKPOR-NYK"
+    },
+    {
+      "listed_date": "2027-01-04",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Portland"
+      ],
+      "title": "Portland wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN04NYKPOR-POR"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Charlotte"
+      ],
+      "title": "Atlanta wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05ATLCHA-ATL"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Atlanta",
+        "Charlotte"
+      ],
+      "title": "Charlotte wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05ATLCHA-CHA"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "Orlando"
+      ],
+      "title": "Los Angeles C wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05LACORL-LAC"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles C",
+        "Orlando"
+      ],
+      "title": "Orlando wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05LACORL-ORL"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles L",
+        "Washington"
+      ],
+      "title": "Los Angeles L wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05LALWAS-LAL"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Los Angeles L",
+        "Washington"
+      ],
+      "title": "Washington wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05LALWAS-WAS"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Toronto",
+        "Cleveland"
+      ],
+      "title": "Toronto wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05TORCLE-TOR"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Toronto",
+        "Cleveland"
+      ],
+      "title": "Cleveland wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05TORCLE-CLE"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Memphis",
+        "Miami"
+      ],
+      "title": "Memphis wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MEMMIA-MEM"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Memphis",
+        "Miami"
+      ],
+      "title": "Miami wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MEMMIA-MIA"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Chicago"
+      ],
+      "title": "Milwaukee wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MILCHI-MIL"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Milwaukee",
+        "Chicago"
+      ],
+      "title": "Chicago wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MILCHI-CHI"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Minnesota",
+        "Houston"
+      ],
+      "title": "Minnesota wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MINHOU-MIN"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Minnesota",
+        "Houston"
+      ],
+      "title": "Houston wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05MINHOU-HOU"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Sacramento"
+      ],
+      "title": "Detroit wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05DETSAC-DET"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Detroit",
+        "Sacramento"
+      ],
+      "title": "Sacramento wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05DETSAC-SAC"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Phoenix",
+        "Denver"
+      ],
+      "title": "Phoenix wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05PHXDEN-PHX"
+    },
+    {
+      "listed_date": "2027-01-05",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Phoenix",
+        "Denver"
+      ],
+      "title": "Denver wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN05PHXDEN-DEN"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Oklahoma City",
+        "Philadelphia"
+      ],
+      "title": "Oklahoma City wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06OKCPHI-OKC"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Oklahoma City",
+        "Philadelphia"
+      ],
+      "title": "Philadelphia wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06OKCPHI-PHI"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Indiana",
+        "San Antonio"
+      ],
+      "title": "Indiana wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06INDSAS-IND"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "Indiana",
+        "San Antonio"
+      ],
+      "title": "San Antonio wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06INDSAS-SAS"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Golden State"
+      ],
+      "title": "New York wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06NYKGSW-NYK"
+    },
+    {
+      "listed_date": "2027-01-06",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": null,
+      "teams": [
+        "New York",
+        "Golden State"
+      ],
+      "title": "Golden State wins",
+      "venue": "kalshi",
+      "venue_market_id": "KXNBAGAME-27JAN06NYKGSW-GSW"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-03T22:00:00Z",
+      "teams": [
+        "Detroit Pistons",
+        "Denver Nuggets"
+      ],
+      "title": "Detroit Pistons vs Denver Nuggets",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-det-den-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-03T22:30:00Z",
+      "teams": [
+        "Charlotte Hornets",
+        "Milwaukee Bucks"
+      ],
+      "title": "Charlotte Hornets vs Milwaukee Bucks",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-cha-mil-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-03T23:00:00Z",
+      "teams": [
+        "Memphis Grizzlies",
+        "Orlando Magic"
+      ],
+      "title": "Memphis Grizzlies vs Orlando Magic",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-mem-orl-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-04T00:00:00Z",
+      "teams": [
+        "San Antonio Spurs",
+        "Minnesota Timberwolves"
+      ],
+      "title": "San Antonio Spurs vs Minnesota Timberwolves",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-sa-min-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-04T00:00:00Z",
+      "teams": [
+        "Los Angeles Clippers",
+        "Washington Wizards"
+      ],
+      "title": "Los Angeles Clippers vs Washington Wizards",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-lac-was-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-04T00:00:00Z",
+      "teams": [
+        "Los Angeles Lakers",
+        "Toronto Raptors"
+      ],
+      "title": "Los Angeles Lakers vs Toronto Raptors",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-lal-tor-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-04T00:00:00Z",
+      "teams": [
+        "Cleveland Cavaliers",
+        "Houston Rockets"
+      ],
+      "title": "Cleveland Cavaliers vs Houston Rockets",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-cle-hou-2027-01-03-v2"
+    },
+    {
+      "listed_date": "2027-01-03",
+      "reason": "no slate game with these teams",
+      "run_id": "53307912350.1",
+      "start": "2027-01-04T01:00:00Z",
+      "teams": [
+        "Sacramento Kings",
+        "Oklahoma City Thunder"
+      ],
+      "title": "Sacramento Kings vs Oklahoma City Thunder",
+      "venue": "polymarket_us",
+      "venue_market_id": "aec-nba-sac-okc-2027-01-03-v2"
+    }
+  ],
+  "unmatched_count": 60,
+  "unmatched_reasons": {
+    "no slate game with these teams": 60
+  },
+  "venues": {
+    "10bet": 6,
+    "1win": 6,
+    "1xbet": 6,
+    "888sport": 6,
+    "ballybet": 6,
+    "bcgame": 6,
+    "bet105": 6,
+    "bet365": 6,
+    "bet99": 6,
+    "betano": 6,
+    "betfred": 6,
+    "betjack": 6,
+    "betmgm": 6,
+    "betonline": 6,
+    "betopenly": 6,
+    "betparx": 6,
+    "betr": 6,
+    "betrivers": 6,
+    "betsson": 6,
+    "betuk": 6,
+    "betus": 6,
+    "betvictor": 6,
+    "betway": 6,
+    "bovada": 6,
+    "boylesports": 6,
+    "bwin": 6,
+    "caesars": 6,
+    "circa": 6,
+    "cloudbet": 6,
+    "coral": 6,
+    "draftkings": 20,
+    "fanatics": 6,
+    "fanduel": 6,
+    "fliff": 6,
+    "hardrock": 6,
+    "heritage": 6,
+    "kalshi": 20,
+    "ladbrokes": 6,
+    "leovegas": 6,
+    "lowvig": 6,
+    "onyxodds": 6,
+    "paddypower": 6,
+    "pinnacle": 6,
+    "pointsbet": 6,
+    "polymarket_us": 20,
+    "rainbet": 6,
+    "rebet": 6,
+    "sbobet": 6,
+    "shuffle": 6,
+    "skybet": 6,
+    "sportbet": 6,
+    "stake": 6,
+    "thescore": 6,
+    "thunderpick": 6,
+    "tonybet": 6,
+    "unibet": 4,
+    "virginbet": 6,
+    "williamhillus": 6
+  }
+}
