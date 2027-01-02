@@ -1,6 +1,6 @@
 {
  "record": "nba_model",
- "generatedAt": "2027-01-02T08:28:33+00:00",
+ "generatedAt": "2027-01-02T20:15:55+00:00",
  "trainedGames": 27649,
  "backtest": {
   "tested_games": 20938,
@@ -50,37 +50,6 @@
  },
  "games": [
   {
-   "id": "401910241",
-   "startsAt": "2027-01-02T18:00Z",
-   "home": "CHA",
-   "away": "CLE",
-   "homeWin": 0.424,
-   "margin": -2.4,
-   "why": {
-    "Player quality": -3.9,
-    "Home court": 2.6,
-    "Injuries": -1.1,
-    "Recent form": 0.5,
-    "Rest": -0.5,
-    "Team rating": -0.1
-   },
-   "out": {
-    "home": [
-     {
-      "name": "C. White",
-      "min": 16
-     }
-    ],
-    "away": []
-   },
-   "line": {
-    "spread": 3.5,
-    "book": "DraftKings",
-    "details": "CLE -3.5"
-   },
-   "vsLine": 1.1
-  },
-  {
    "id": "401910242",
    "startsAt": "2027-01-02T22:00Z",
    "home": "DEN",
@@ -114,29 +83,34 @@
     ]
    },
    "line": {
-    "spread": -4.5,
+    "spread": -3.5,
     "book": "DraftKings",
-    "details": "DEN -4.5"
+    "details": "DEN -3.5"
    },
-   "vsLine": -1.2
+   "vsLine": -0.2
   },
   {
    "id": "401910243",
    "startsAt": "2027-01-03T00:00Z",
    "home": "IND",
    "away": "MIN",
-   "homeWin": 0.55,
-   "margin": 1.6,
+   "homeWin": 0.477,
+   "margin": -0.7,
    "why": {
     "Team rating": -3.7,
     "Home court": 2.6,
-    "Injuries": 1.8,
     "Recent form": 0.6,
     "Player quality": 0.6,
+    "Injuries": -0.5,
     "Rest": -0.2
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "P. Siakam",
+      "min": 28
+     }
+    ],
     "away": [
      {
       "name": "J. Kuminga",
@@ -149,11 +123,11 @@
     ]
    },
    "line": {
-    "spread": 2.5,
+    "spread": 4.5,
     "book": "DraftKings",
-    "details": "MIN -2.5"
+    "details": "MIN -4.5"
    },
-   "vsLine": 4.1
+   "vsLine": 3.8
   },
   {
    "id": "401910244",
@@ -186,18 +160,22 @@
    "startsAt": "2027-01-03T00:30Z",
    "home": "ATL",
    "away": "DAL",
-   "homeWin": 0.633,
-   "margin": 4.3,
+   "homeWin": 0.62,
+   "margin": 3.8,
    "why": {
     "Home court": 2.6,
     "Rest": 1.8,
     "Recent form": -1.3,
     "Team rating": 0.9,
-    "Injuries": 0.8,
-    "Player quality": -0.4
+    "Player quality": -0.4,
+    "Injuries": 0.3
    },
    "out": {
     "home": [
+     {
+      "name": "C. Kispert",
+      "min": 21
+     },
      {
       "name": "J. Landale",
       "min": 14
@@ -215,11 +193,11 @@
     ]
    },
    "line": {
-    "spread": -6.5,
+    "spread": -5.5,
     "book": "DraftKings",
-    "details": "ATL -6.5"
+    "details": "ATL -5.5"
    },
-   "vsLine": -2.2
+   "vsLine": -1.7
   },
   {
    "id": "401910246",
@@ -246,26 +224,26 @@
     "away": []
    },
    "line": {
-    "spread": 7.5,
+    "spread": 8.5,
     "book": "DraftKings",
-    "details": "LAL -7.5"
+    "details": "LAL -8.5"
    },
-   "vsLine": 3.8
+   "vsLine": 4.8
   },
   {
    "id": "401910247",
    "startsAt": "2027-01-03T01:00Z",
    "home": "OKC",
    "away": "UTAH",
-   "homeWin": 0.828,
-   "margin": 11.9,
+   "homeWin": 0.836,
+   "margin": 12.3,
    "why": {
     "Team rating": 7.5,
     "Home court": 2.6,
     "Rest": 1.8,
     "Player quality": 0.6,
     "Recent form": -0.4,
-    "Injuries": -0.1
+    "Injuries": 0.3
    },
    "out": {
     "home": [
@@ -275,6 +253,10 @@
      }
     ],
     "away": [
+     {
+      "name": "A. Bailey",
+      "min": 28
+     },
      {
       "name": "J. Nurkic",
       "min": 14
@@ -290,7 +272,7 @@
     "book": "DraftKings",
     "details": "OKC -11.5"
    },
-   "vsLine": 0.4
+   "vsLine": 0.8
   },
   {
    "id": "401910248",
@@ -321,11 +303,11 @@
     "away": []
    },
    "line": {
-    "spread": -8.5,
+    "spread": -6.5,
     "book": "DraftKings",
-    "details": "GS -8.5"
+    "details": "GS -6.5"
    },
-   "vsLine": -4.6
+   "vsLine": -2.6
   },
   {
    "id": "401910249",
@@ -352,11 +334,11 @@
     "away": []
    },
    "line": {
-    "spread": -13.5,
+    "spread": -12.5,
     "book": "DraftKings",
-    "details": "PHX -13.5"
+    "details": "PHX -12.5"
    },
-   "vsLine": -0.7
+   "vsLine": 0.3
   },
   {
    "id": "401910250",
@@ -425,15 +407,15 @@
    "startsAt": "2027-01-03T22:30Z",
    "home": "MIL",
    "away": "CHA",
-   "homeWin": 0.316,
-   "margin": -6.0,
+   "homeWin": 0.335,
+   "margin": -5.3,
    "why": {
     "Team rating": -5.4,
     "Home court": 2.6,
     "Player quality": -1.5,
     "Recent form": -0.9,
     "Rest": -0.6,
-    "Injuries": -0.2
+    "Injuries": 0.4
    },
    "out": {
     "home": [
@@ -447,6 +429,10 @@
      }
     ],
     "away": [
+     {
+      "name": "R. Kalkbrenner",
+      "min": 20
+     },
      {
       "name": "C. White",
       "min": 16
@@ -547,19 +533,28 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "HOU",
    "away": "CLE",
-   "homeWin": 0.619,
-   "margin": 3.8,
+   "homeWin": 0.703,
+   "margin": 6.7,
    "why": {
+    "Injuries": 2.8,
     "Home court": 2.6,
     "Team rating": 2.1,
     "Rest": -0.6,
     "Recent form": -0.4,
-    "Player quality": 0.2,
-    "Injuries": -0.1
+    "Player quality": 0.2
    },
    "out": {
     "home": [],
-    "away": []
+    "away": [
+     {
+      "name": "J. Allen",
+      "min": 29
+     },
+     {
+      "name": "C. Porter Jr.",
+      "min": 18
+     }
+    ]
    },
    "line": null,
    "vsLine": null
@@ -627,18 +622,23 @@
    "startsAt": "2027-01-05T00:00Z",
    "home": "IND",
    "away": "CHI",
-   "homeWin": 0.611,
-   "margin": 3.5,
+   "homeWin": 0.539,
+   "margin": 1.2,
    "why": {
     "Home court": 2.6,
-    "Injuries": 0.7,
+    "Injuries": -1.6,
     "Player quality": 0.5,
     "Recent form": -0.4,
     "Team rating": 0.4,
     "Rest": -0.2
    },
    "out": {
-    "home": [],
+    "home": [
+     {
+      "name": "P. Siakam",
+      "min": 28
+     }
+    ],
     "away": [
      {
       "name": "J. Smith",
@@ -654,19 +654,23 @@
    "startsAt": "2027-01-05T00:00Z",
    "home": "PHI",
    "away": "ATL",
-   "homeWin": 0.661,
-   "margin": 5.2,
+   "homeWin": 0.673,
+   "margin": 5.6,
    "why": {
     "Player quality": 2.7,
     "Home court": 2.6,
+    "Injuries": 1.0,
     "Team rating": -1.0,
-    "Injuries": 0.6,
     "Recent form": 0.6,
     "Rest": -0.3
    },
    "out": {
     "home": [],
     "away": [
+     {
+      "name": "C. Kispert",
+      "min": 21
+     },
      {
       "name": "J. Landale",
       "min": 14
@@ -739,18 +743,22 @@
    "startsAt": "2027-01-05T02:00Z",
    "home": "UTAH",
    "away": "BKN",
-   "homeWin": 0.557,
-   "margin": 1.8,
+   "homeWin": 0.544,
+   "margin": 1.4,
    "why": {
     "Home court": 2.6,
     "Player quality": 1.8,
-    "Injuries": -1.1,
+    "Injuries": -1.4,
     "Team rating": -0.9,
     "Recent form": -0.4,
     "Rest": -0.3
    },
    "out": {
     "home": [
+     {
+      "name": "A. Bailey",
+      "min": 28
+     },
      {
       "name": "J. Nurkic",
       "min": 14
@@ -20827,8 +20835,8 @@
    "startsAt": "2027-01-03T00:00Z",
    "home": "IND",
    "away": "MIN",
-   "homeWin": 0.55,
-   "margin": 1.6
+   "homeWin": 0.477,
+   "margin": -0.7
   },
   {
    "id": "401910244",
@@ -20843,8 +20851,8 @@
    "startsAt": "2027-01-03T00:30Z",
    "home": "ATL",
    "away": "DAL",
-   "homeWin": 0.633,
-   "margin": 4.3
+   "homeWin": 0.62,
+   "margin": 3.8
   },
   {
    "id": "401910246",
@@ -20859,8 +20867,8 @@
    "startsAt": "2027-01-03T01:00Z",
    "home": "OKC",
    "away": "UTAH",
-   "homeWin": 0.828,
-   "margin": 11.9
+   "homeWin": 0.836,
+   "margin": 12.3
   },
   {
    "id": "401910248",
@@ -20899,8 +20907,8 @@
    "startsAt": "2027-01-03T22:30Z",
    "home": "MIL",
    "away": "CHA",
-   "homeWin": 0.316,
-   "margin": -6.0
+   "homeWin": 0.335,
+   "margin": -5.3
   },
   {
    "id": "401910253",
@@ -20931,8 +20939,8 @@
    "startsAt": "2027-01-04T00:00Z",
    "home": "HOU",
    "away": "CLE",
-   "homeWin": 0.619,
-   "margin": 3.8
+   "homeWin": 0.703,
+   "margin": 6.7
   },
   {
    "id": "401910257",
@@ -20955,16 +20963,16 @@
    "startsAt": "2027-01-05T00:00Z",
    "home": "IND",
    "away": "CHI",
-   "homeWin": 0.611,
-   "margin": 3.5
+   "homeWin": 0.539,
+   "margin": 1.2
   },
   {
    "id": "401910260",
    "startsAt": "2027-01-05T00:00Z",
    "home": "PHI",
    "away": "ATL",
-   "homeWin": 0.661,
-   "margin": 5.2
+   "homeWin": 0.673,
+   "margin": 5.6
   },
   {
    "id": "401910261",
@@ -20987,8 +20995,8 @@
    "startsAt": "2027-01-05T02:00Z",
    "home": "UTAH",
    "away": "BKN",
-   "homeWin": 0.557,
-   "margin": 1.8
+   "homeWin": 0.544,
+   "margin": 1.4
   },
   {
    "id": "401910264",
